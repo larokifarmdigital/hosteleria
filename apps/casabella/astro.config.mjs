@@ -7,5 +7,6 @@ export default defineConfig({
   site: "https://casabella.vercel.app",
   vite: {
     plugins: [tailwindcss()],
+    ssr: { noExternal: [/^@hosteleria\//] },
   },
 });

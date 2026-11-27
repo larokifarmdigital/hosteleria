@@ -7,5 +7,6 @@ export default defineConfig({
   site: "https://guixot.vercel.app",
   vite: {
     plugins: [tailwindcss()],
+    ssr: { noExternal: [/^@hosteleria\//] },
   },
 });

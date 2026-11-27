@@ -5,5 +5,6 @@ export default defineConfig({
   site: "https://laprincipal.vercel.app",
   vite: {
     plugins: [tailwindcss()],
+    ssr: { noExternal: [/^@hosteleria\//] },
   },
 });
