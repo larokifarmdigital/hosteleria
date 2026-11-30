@@ -1,0 +1,63 @@
+---
+// Un párrafo entre comillas («…») se lee como cita.
+import { t } from '@hosteleria/i18n-utils';
+import { extractI18nParagraphs } from '@hosteleria/utils';
+import type { Restaurant } from '../../lib/queries';
+import Photo from '../../components/Photo.astro';
+
+interface Props {
+  restaurant: Restaurant;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, locale, defaultLocale } = Astro.props;
+const title = t(restaurant.sobreTitulo, locale, defaultLocale);
+const caption = t(restaurant.sobreEyebrow, locale, defaultLocale);
+const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale).map(text => ({
+  text,
+  quote: /^[«"“]/.test(text.trim())
+}));
+const [portrait, ...more] = restaurant.sobreImagenes ?? [];
+import SplitText from '../../components/SplitText.astro';
+---
+
+{
+  (title || paragraphs.length > 0) && (
+    <section id='sobre-nosotros' aria-labelledby='story-title' class='light py-24 md:py-36'>
+      <div class='wrap grid gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-24'>
+        {portrait && (
+          <figure class='lg:sticky lg:top-[calc(var(--header-h)+40px)] lg:self-start'>
+            <div class='reveal-img parallax card'>
+              <Photo image={portrait} locale={locale} defaultLocale={defaultLocale} class='aspect-[4/5] w-full object-cover grayscale' />
+            </div>
+            {caption && <figcaption class='mt-4 text-sm text-muted'>{caption}</figcaption>}
+          </figure>
+        )}
+        <div>
+          <h2 id='story-title' class='split display text-[clamp(48px,5.8vw,84px)]'><SplitText text={title} /></h2>
+          <div class='mt-10 space-y-6 text-lg leading-[1.75] text-ink-soft'>
+            {paragraphs.map((p, i) =>
+              p.quote ? (
+                <blockquote class='reveal display my-12 border-l-2 border-accent py-1 pl-6 text-accent text-[clamp(26px,2.8vw,36px)] font-normal italic leading-[1.25]' style={`--i:${i}`}>
+                  {p.text}
+                </blockquote>
+              ) : (
+                <p class='reveal max-w-[62ch]'>{p.text}</p>
+              )
+            )}
+          </div>
+          {more.length > 0 && (
+            <div class='mt-14 grid grid-cols-2 gap-4'>
+              {more.slice(0, 2).map((image, i) => (
+                <div class='reveal-img card' style={`--i:${i}`}>
+                  <Photo image={image} locale={locale} defaultLocale={defaultLocale} class='aspect-[4/3] w-full object-cover' />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}

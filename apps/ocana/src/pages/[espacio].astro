@@ -1,11 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import EspacioPage from '../components/EspacioPage.astro';
+import SpacePage from '../components/SpacePage.astro';
 import { fetchGrupoData, fetchEspacioBySlug, fetchLegalPages } from '../lib/queries';
 import type { EspacioData, Espacio } from '../lib/queries';
 import { img } from '../lib/content';
 import { t, resolveActiveLocales, localizedPath } from '@hosteleria/i18n-utils';
 import { buildFaqJsonLd } from '@hosteleria/seo';
+import { brandIcons } from '../lib/brand';
 
 interface RouteProps {
   data: EspacioData;
@@ -63,8 +64,8 @@ const seoDescription =
   t(restaurant.seoDescripcion, locale, defaultLocale) ||
   '';
 const ogImage = img.url(espacio.heroImagen) ?? img.url(restaurant.seoImagen);
-const faviconUrl = img.url(restaurant.favicon);
-const appleTouchIconUrl = img.pngSquare(restaurant.iconoApp, 180);
+const faviconUrl = brandIcons(restaurant).favicon;
+const appleTouchIconUrl = brandIcons(restaurant).appleTouch;
 
 // JSON-LD tipado por `espacio.tipo` (Restaurant / BarOrPub / NightClub) —
 // mejora la señal para Google Maps y para las tarjetas ricas.
@@ -112,13 +113,11 @@ const jsonLd = [
     description: seoDescription,
     url: canonical,
     ...(ogImage && { image: ogImage }),
-    ...(priceRange && espacio.tipo === 'restaurant' && { priceRange }),
-    ...(espacio.tipo === 'restaurant' && restaurant.aceptaReservas != null && {
-      acceptsReservations: restaurant.aceptaReservas
-    }),
-    ...(espacio.tipo === 'restaurant' && {
-      servesCuisine: ['Mediterránea', 'Catalana', 'Contemporánea']
-    }),
+    ...(priceRange && (espacio.tipo === 'restaurant' || espacio.tipo === 'cafe') && { priceRange }),
+    ...(contacto.reservasUrl
+      ? { acceptsReservations: true, potentialAction: { '@type': 'ReserveAction', target: contacto.reservasUrl } }
+      : restaurant.aceptaReservas != null && { acceptsReservations: restaurant.aceptaReservas }),
+    ...(data.dishes.length > 0 && { servesCuisine: ['Mediterránea', 'Catalana', 'Tapas'] }),
     address: {
       '@type': 'PostalAddress',
       ...(dir.calle && { streetAddress: dir.calle }),
@@ -154,7 +153,7 @@ const jsonLd = [
   appleTouchIconUrl={appleTouchIconUrl}
   cloudflareAnalyticsToken={restaurant.cloudflareAnalyticsToken}
 >
-  <EspacioPage
+  <SpacePage
     locale={locale}
     defaultLocale={defaultLocale}
     activeLocales={activeLocales}

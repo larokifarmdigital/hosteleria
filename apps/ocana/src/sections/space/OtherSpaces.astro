@@ -1,0 +1,48 @@
+---
+import { t, localizedPath } from '@hosteleria/i18n-utils';
+import type { Espacio, Restaurant } from '../../lib/queries';
+import { copyFor, fill, spaceTypeLabel } from '../../lib/copy';
+import Photo from '../../components/Photo.astro';
+import Icon from '../../components/Icon.astro';
+import arrowRightIcon from '../../assets/icons/arrow-right.svg?raw';
+
+interface Props {
+  restaurant: Restaurant;
+  espacios: Espacio[];
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, espacios, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+---
+
+{
+  espacios.length > 0 && (
+    <section aria-labelledby='others-title' class='border-t border-line py-24 md:py-32'>
+      <div class='wrap'>
+        <h2 id='others-title' class='display reveal text-[clamp(36px,4vw,52px)]'>{fill(c.alsoAt, { name: restaurant.nombre })}</h2>
+        <ul class='mt-10 grid gap-5 md:grid-cols-2'>
+          {espacios.map((e, i) => (
+            <li class='reveal' style={`--i:${i}`}>
+              <a
+                href={localizedPath(`/${e.slug?.current ?? ''}`, locale, defaultLocale)}
+                class='card-link card lift zoom group grid grid-cols-[120px_1fr] items-center gap-5 border border-line p-3 pr-6 hover:border-line-strong sm:grid-cols-[180px_1fr]'
+              >
+                <div class='aspect-square overflow-hidden rounded-[14px]'>
+                  <Photo image={e.heroImagen ?? e.galeria?.[0]} locale={locale} defaultLocale={defaultLocale} decorative class='size-full object-cover' />
+                </div>
+                <div>
+                  <p class='text-sm text-ink-soft'>{spaceTypeLabel(e.tipo, locale)}</p>
+                  <h3 class='display mt-1 text-[clamp(30px,3vw,40px)]'>{e.nombre}</h3>
+                  <p class='mt-2 line-clamp-2 text-[15px] text-ink-soft'>{t(e.heroSubtitulo, locale, defaultLocale)}</p>
+                  <Icon svg={arrowRightIcon} size={20} class='arrow mt-3 transition-transform duration-300' />
+                </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}

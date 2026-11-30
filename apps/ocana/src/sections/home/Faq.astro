@@ -1,0 +1,138 @@
+---
+// La lista reserva el alto de «cerradas + la respuesta más larga» para que la
+// sección no salte al abrir o cerrar. Sin JS, todas abiertas.
+import { t } from '@hosteleria/i18n-utils';
+import type { Restaurant } from '../../lib/queries';
+import { copyFor } from '../../lib/copy';
+import Icon from '../../components/Icon.astro';
+import envelopeIcon from '../../assets/icons/envelope.svg?raw';
+import plusIcon from '../../assets/icons/plus.svg?raw';
+import SplitText from '../../components/SplitText.astro';
+
+interface Props {
+  restaurant: Restaurant;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const title = tt(restaurant.faqTitulo);
+const accent = tt(restaurant.faqTituloAcento);
+const email = restaurant.contacto?.email;
+const items = (restaurant.faq ?? [])
+  .map(f => ({ q: tt(f.pregunta), a: tt(f.respuesta) }))
+  .filter(f => f.q && f.a);
+---
+
+{
+  items.length > 0 && (
+    <section aria-labelledby='faq-title' class='light py-24 md:py-32'>
+      <div class='wrap'>
+        <div class='flex flex-wrap items-end justify-between gap-x-12 gap-y-6 border-b border-line-strong pb-10'>
+          <h2 id='faq-title' class='split display max-w-[16ch] text-[clamp(40px,4.6vw,64px)] leading-[1.1] pb-1'>
+            <SplitText text={title || c.faq} />{accent && <Fragment>{' '}<em><SplitText text={accent} /></em></Fragment>}
+          </h2>
+          {email && (
+            <div class='reveal max-w-[34ch]'>
+              <p class='font-semibold'>{c.faqMore}</p>
+              <p class='mt-1 text-ink-soft'>{c.faqMoreText}</p>
+              <a href={`mailto:${email}`} class='link mt-3'>
+                <Icon svg={envelopeIcon} size={16} />
+                {email}
+              </a>
+            </div>
+          )}
+        </div>
+
+        <div class='faq-list' data-faq>
+          {items.map((f, i) => (
+            <div class='faq-item border-b border-line' data-open={i === 0 ? '' : undefined}>
+              <h3>
+                <button
+                  type='button'
+                  id={`faq-q-${i}`}
+                  aria-expanded={i === 0 ? 'true' : 'false'}
+                  aria-controls={`faq-a-${i}`}
+                  class='faq-q grid w-full grid-cols-[auto_1fr_auto] items-center gap-5 py-6 text-left text-lg font-semibold md:gap-8 md:py-7'
+                >
+                  <span class='faq-n display text-[clamp(20px,1.8vw,26px)] font-normal italic text-accent' aria-hidden='true'>{String(i + 1).padStart(2, '0')}</span>
+                  <span>{f.q}</span>
+                  <span class='faq-icon' aria-hidden='true'><Icon svg={plusIcon} size={18} /></span>
+                </button>
+              </h3>
+              <div id={`faq-a-${i}`} role='region' aria-labelledby={`faq-q-${i}`} class='faq-a'>
+                <div class='faq-a-inner'>
+                  <p class='faq-text max-w-[68ch] pb-8 pr-12 text-[17px] leading-relaxed text-ink-soft'>{f.a}</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .faq-a { display: grid; grid-template-rows: 1fr; }
+  .faq-a-inner { min-height: 0; overflow: hidden; }
+  .faq-n { width: 36px; }
+  .faq-text { padding-left: 56px; }
+  @media (min-width: 768px) { .faq-n { width: 48px; } .faq-text { padding-left: 80px; } }
+
+  /* Con JS: cerradas salvo la abierta; las cerradas salen también del árbol de accesibilidad. */
+  :global(html.js) .faq-item:not([data-open]) .faq-a { grid-template-rows: 0fr; visibility: hidden; }
+
+  .faq-q { color: var(--color-ink); transition: color .2s ease; }
+  .faq-icon {
+    display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 999px;
+    border: 1px solid var(--color-line-strong); color: var(--color-accent);
+    transition: rotate .4s var(--ease-out-soft), background-color .25s ease, color .25s ease, border-color .25s ease;
+  }
+  .faq-item[data-open] .faq-icon { rotate: 45deg; background: var(--color-cta); border-color: var(--color-cta); color: var(--color-cta-ink); }
+  @media (hover: hover) and (pointer: fine) {
+    .faq-q:hover { color: var(--color-accent); }
+    .faq-q:hover .faq-icon { border-color: var(--color-accent); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .faq-a { transition: grid-template-rows .45s var(--ease-out-soft), visibility 0s; }
+    :global(html.js) .faq-item:not([data-open]) .faq-a { transition: grid-template-rows .32s var(--ease-out-soft), visibility 0s linear .32s; }
+    .faq-a p { transition: opacity .35s ease .1s, translate .45s var(--ease-out-soft) .05s; }
+    :global(html.js) .faq-item:not([data-open]) .faq-a p { opacity: 0; translate: 0 -6px; transition: opacity .15s ease, translate .2s ease; }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    var list = document.querySelector('[data-faq]');
+    if (!list) return;
+    var items = Array.from(list.querySelectorAll('.faq-item'));
+
+    function setOpen(item, open) {
+      var btn = item.querySelector('.faq-q');
+      if (open) item.setAttribute('data-open', ''); else item.removeAttribute('data-open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    items.forEach(function (item) {
+      item.querySelector('.faq-q').addEventListener('click', function () {
+        var willOpen = !item.hasAttribute('data-open');
+        items.forEach(function (other) { if (other !== item) setOpen(other, false); });
+        setOpen(item, willOpen);
+      });
+    });
+
+    // Alto fijo: preguntas cerradas + la respuesta más larga (solo hay una abierta).
+    function reserve() {
+      var questions = items.reduce(function (sum, item) { return sum + item.querySelector('h3').offsetHeight + 1; }, 0);
+      var longest = items.reduce(function (max, item) { return Math.max(max, item.querySelector('.faq-a-inner p').offsetHeight); }, 0);
+      list.style.minHeight = (questions + longest) + 'px';
+    }
+    reserve();
+    var width = window.innerWidth;
+    window.addEventListener('resize', function () { if (window.innerWidth !== width) { width = window.innerWidth; reserve(); } });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(reserve);
+  })();
+</script>

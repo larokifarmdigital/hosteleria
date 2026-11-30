@@ -1,0 +1,138 @@
+---
+import { t, localizedPath } from '@hosteleria/i18n-utils';
+import type { Espacio, LegalPageDoc, Restaurant } from '../lib/queries';
+import { copyFor } from '../lib/copy';
+import { getLocation, telHref } from '../lib/location';
+import Icon from './Icon.astro';
+import arrowUpRightIcon from '../assets/icons/arrow-up-right.svg?raw';
+import facebookIcon from '../assets/icons/facebooks.svg?raw';
+import instagramIcon from '../assets/icons/instagram.svg?raw';
+import linkedinIcon from '../assets/icons/linkedin.svg?raw';
+import pinterestIcon from '../assets/icons/pinterest.svg?raw';
+import telegramIcon from '../assets/icons/telegram.svg?raw';
+import threadsIcon from '../assets/icons/threads.svg?raw';
+import tiktokIcon from '../assets/icons/tiktok.svg?raw';
+import twitterIcon from '../assets/icons/twitter.svg?raw';
+import whatsappIcon from '../assets/icons/whatsapp.svg?raw';
+import youtubeIcon from '../assets/icons/youtube.svg?raw';
+
+interface Props {
+  restaurant: Restaurant;
+  espacios: Espacio[];
+  legalPages: LegalPageDoc[];
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, espacios, legalPages, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const { dir, mapsUrl } = getLocation(restaurant, locale);
+const contacto = restaurant.contacto ?? {};
+const NETWORKS = [
+  { key: 'instagram', label: 'Instagram', icon: instagramIcon },
+  { key: 'facebook', label: 'Facebook', icon: facebookIcon },
+  { key: 'tiktok', label: 'TikTok', icon: tiktokIcon },
+  { key: 'youtube', label: 'YouTube', icon: youtubeIcon },
+  { key: 'twitter', label: 'X (Twitter)', icon: twitterIcon },
+  { key: 'threads', label: 'Threads', icon: threadsIcon },
+  { key: 'linkedin', label: 'LinkedIn', icon: linkedinIcon },
+  { key: 'pinterest', label: 'Pinterest', icon: pinterestIcon },
+  { key: 'whatsapp', label: 'WhatsApp', icon: whatsappIcon },
+  { key: 'telegram', label: 'Telegram', icon: telegramIcon }
+] as const;
+const redes = restaurant.mostrarRedes
+  ? NETWORKS.map(n => ({ ...n, href: restaurant.redes?.[n.key] })).filter(r => r.href)
+  : [];
+const year = new Date().getFullYear();
+const footerPhrase = t(restaurant.textosFooter?.frase, locale, defaultLocale);
+---
+
+<footer class='border-t border-line bg-bg-2 pb-28 pt-20 md:pb-12'>
+  <div class='wrap'>
+    <div class='grid gap-12 md:grid-cols-[1.4fr_1fr_1fr_1fr]'>
+      <div>
+        <p class='display text-[64px] italic leading-none'>{restaurant.nombre}</p>
+        {footerPhrase && <p class='mt-4 max-w-[34ch] text-muted'>{footerPhrase}</p>}
+        {
+          mapsUrl && (
+            <a href={mapsUrl} target='_blank' rel='noopener' class='link mt-6'>
+              {c.getDirections}
+              <span class='sr-only'>{c.newTab}</span>
+              <Icon svg={arrowUpRightIcon} size={16} />
+            </a>
+          )
+        }
+      </div>
+
+      <nav aria-labelledby='footer-spaces'>
+        <h2 id='footer-spaces' class='label mb-5'>{c.ourSpaces}</h2>
+        <ul class='space-y-1 text-[15px]'>
+          {
+            espacios.map(e => (
+              <li>
+                <a href={localizedPath(`/${e.slug?.current ?? ''}`, locale, defaultLocale)} class='inline-block py-1.5 hover:text-accent'>
+                  {e.nombre}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <div>
+        <h2 class='label mb-5'>{c.contact}</h2>
+        <address class='space-y-3 text-[15px] not-italic text-ink-soft'>
+          <p>
+            {dir.calle}<br />
+            {[dir.codigoPostal, dir.ciudad].filter(Boolean).join(' ')}
+          </p>
+          {contacto.telefono && <p><a href={telHref(contacto.telefono)} class='inline-block py-1 hover:text-accent'>{contacto.telefono}</a></p>}
+          {contacto.email && <p><a href={`mailto:${contacto.email}`} class='inline-block py-1 break-all hover:text-accent'>{contacto.email}</a></p>}
+        </address>
+      </div>
+
+      {
+        redes.length > 0 && (
+          <div>
+            <h2 class='label mb-5'>{c.follow}</h2>
+            <ul class='flex flex-wrap gap-3'>
+              {redes.map(r => (
+                <li>
+                  <a href={r.href} target='_blank' rel='noopener' class='social grid size-12 place-items-center rounded-[14px] bg-ink/5 transition-[background-color,translate] duration-200 hover:bg-ink/10'>
+                    <Icon svg={r.icon} size={26} />
+                    <span class='sr-only'>{r.label} {c.newTab}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </div>
+
+    <div class='mt-16 flex flex-col gap-4 border-t border-line pt-8 text-sm text-muted md:flex-row md:items-center md:justify-between'>
+      <p>© {year} {restaurant.nombre}. {c.rights}</p>
+      {
+        legalPages.length > 0 && (
+          <nav aria-label={c.legal}>
+            <ul class='flex flex-wrap gap-x-6 gap-y-1'>
+              {legalPages.map(p => (
+                <li>
+                  <a href={localizedPath(`/legal/${p.tipo}`, locale, defaultLocale)} class='inline-block py-2 hover:text-ink'>
+                    {t(p.titulo, locale, defaultLocale)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+    </div>
+  </div>
+</footer>
+
+<style>
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .social:hover { translate: 0 -2px; }
+  }
+</style>

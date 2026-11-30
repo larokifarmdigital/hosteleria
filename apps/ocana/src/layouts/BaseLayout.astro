@@ -71,19 +71,10 @@ const skipToContent = SKIP_TO_CONTENT[locale] ?? SKIP_TO_CONTENT.es;
   <head>
     <meta charset='UTF-8' />
     <meta name='viewport' content='width=device-width, initial-scale=1.0' />
-    <script is:inline>
-      (function () {
-        var MIN = 375;
-        var w = document.documentElement.clientWidth || window.innerWidth;
-        if (w && w < MIN) {
-          document
-            .querySelector('meta[name="viewport"]')
-            .setAttribute('content', 'width=' + MIN + ', initial-scale=' + w / MIN);
-        }
-      })();
-    </script>
+    <!-- Con JS, las secciones entran al aparecer; sin él, todo se ve desde el principio. -->
+    <script is:inline>document.documentElement.classList.add('js');</script>
 
-    <link rel='icon' href={finalFavicon} />
+    <link rel='icon' href={finalFavicon} type={finalFavicon.endsWith('.svg') ? 'image/svg+xml' : 'image/png'} sizes={finalFavicon.endsWith('.svg') ? 'any' : '32x32'} />
     <link rel='apple-touch-icon' sizes='180x180' href={finalAppleTouch} />
     <link rel='manifest' href='/site.webmanifest' />
     <meta name='theme-color' content={accentColor} />
@@ -131,13 +122,24 @@ const skipToContent = SKIP_TO_CONTENT[locale] ?? SKIP_TO_CONTENT.es;
     }
   </head>
   <body>
-    {/* Skip navigation link (WCAG 2.4.1) — invisible hasta focus con teclado */}
     <a
       href='#main'
-      class='sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:bg-accent focus:text-bg focus:px-4 focus:py-2 focus:rounded focus:font-medium focus:no-underline'
+      class='sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-cta focus:px-4 focus:py-3 focus:font-semibold focus:text-cta-ink'
     >
       {skipToContent}
     </a>
     <slot />
+    <script is:inline>
+      (function () {
+        var els = document.querySelectorAll('.reveal, .reveal-img, .split');
+        if (!('IntersectionObserver' in window)) { els.forEach(function (el) { el.classList.add('in'); }); return; }
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+          });
+        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+        els.forEach(function (el) { io.observe(el); });
+      })();
+    </script>
   </body>
 </html>

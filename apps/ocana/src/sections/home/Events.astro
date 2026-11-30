@@ -1,0 +1,133 @@
+---
+import { t } from '@hosteleria/i18n-utils';
+import type { Restaurant } from '../../lib/queries';
+import { telHref } from '../../lib/location';
+import Photo from '../../components/Photo.astro';
+import Icon from '../../components/Icon.astro';
+import envelopeIcon from '../../assets/icons/envelope.svg?raw';
+import phoneIcon from '../../assets/icons/phone.svg?raw';
+import babyIcon from '../../assets/icons/baby.svg?raw';
+import cakeIcon from '../../assets/icons/cake.svg?raw';
+import calendarCheckIcon from '../../assets/icons/calendar-check.svg?raw';
+import cameraIcon from '../../assets/icons/camera.svg?raw';
+import carIcon from '../../assets/icons/car.svg?raw';
+import champagneIcon from '../../assets/icons/champagne.svg?raw';
+import chefHatIcon from '../../assets/icons/chef-hat.svg?raw';
+import clockIcon from '../../assets/icons/clock.svg?raw';
+import coffeeIcon from '../../assets/icons/coffee.svg?raw';
+import dogIcon from '../../assets/icons/dog.svg?raw';
+import forkKnifeIcon from '../../assets/icons/fork-knife.svg?raw';
+import giftIcon from '../../assets/icons/gift.svg?raw';
+import leafIcon from '../../assets/icons/leaf.svg?raw';
+import mapPinIcon from '../../assets/icons/map-pin.svg?raw';
+import martiniIcon from '../../assets/icons/martini.svg?raw';
+import microphoneStageIcon from '../../assets/icons/microphone-stage.svg?raw';
+import musicNotesIcon from '../../assets/icons/music-notes.svg?raw';
+import projectorScreenIcon from '../../assets/icons/projector-screen.svg?raw';
+import starIcon from '../../assets/icons/star.svg?raw';
+import sunIcon from '../../assets/icons/sun.svg?raw';
+import usersIcon from '../../assets/icons/users.svg?raw';
+import wheelchairIcon from '../../assets/icons/wheelchair.svg?raw';
+import wifiHighIcon from '../../assets/icons/wifi-high.svg?raw';
+import wineIcon from '../../assets/icons/wine.svg?raw';
+import SplitText from '../../components/SplitText.astro';
+
+interface Props {
+  restaurant: Restaurant;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, locale, defaultLocale } = Astro.props;
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const title = tt(restaurant.gruposTitulo);
+const lead = tt(restaurant.gruposEyebrow);
+const cta = tt(restaurant.gruposCta);
+const highlights = (restaurant.gruposDestacados ?? []).map(h => tt(h.texto)).filter(Boolean);
+const email = restaurant.contacto?.email;
+const phone = restaurant.contacto?.telefono;
+const FEATURE_ICON: Record<string, string> = {
+  users: usersIcon,
+  chef: chefHatIcon,
+  wine: wineIcon,
+  clock: clockIcon,
+  pin: mapPinIcon,
+  star: starIcon,
+  cake: cakeIcon,
+  champagne: champagneIcon,
+  cocktail: martiniIcon,
+  coffee: coffeeIcon,
+  kitchen: forkKnifeIcon,
+  vegetarian: leafIcon,
+  music: musicNotesIcon,
+  stage: microphoneStageIcon,
+  projector: projectorScreenIcon,
+  wifi: wifiHighIcon,
+  camera: cameraIcon,
+  gift: giftIcon,
+  terrace: sunIcon,
+  parking: carIcon,
+  accessible: wheelchairIcon,
+  kids: babyIcon,
+  pets: dogIcon,
+  calendar: calendarCheckIcon
+};
+const features = (restaurant.gruposFeatures ?? [])
+  .map(f => ({ icon: FEATURE_ICON[f.icon] ?? starIcon, label: tt(f.label), text: tt(f.texto) }))
+  .filter(f => f.label || f.text);
+---
+
+{
+  title && (
+    <section id='eventos' aria-labelledby='events-title' class='py-24 md:py-36'>
+      <div class='wrap'><div class='card grid items-stretch border border-line lg:grid-cols-2'>
+        {restaurant.gruposImagen && (
+          <div class='parallax relative min-h-[320px]'>
+            <Photo image={restaurant.gruposImagen} locale={locale} defaultLocale={defaultLocale} class='absolute inset-0 size-full object-cover' />
+          </div>
+        )}
+        <div class='bg-surface p-8 md:p-14'>
+          {lead && <p class='text-lg text-ink-soft'>{lead}</p>}
+          <h2 id='events-title' class='split display mt-3 text-[clamp(44px,4.8vw,68px)]'><SplitText text={title} /></h2>
+          {highlights.length > 0 && (
+            <ul class='mt-10 grid gap-x-8 sm:grid-cols-2'>
+              {highlights.map(h => (
+                <li class='border-t border-line py-4 leading-snug'>{h}</li>
+              ))}
+            </ul>
+          )}
+          <div class='mt-10 flex flex-wrap gap-3'>
+            {email && (
+              <a href={`mailto:${email}`} class='btn btn-primary'>
+                {cta || email}
+                <Icon svg={envelopeIcon} size={18} />
+              </a>
+            )}
+            {phone && (
+              <a href={telHref(phone)} class='btn btn-ghost'>
+                <Icon svg={phoneIcon} size={18} />
+                {phone}
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+      {features.length > 0 && (
+        <ul class='mt-5 grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]'>
+          {features.map(f => (
+            <li class='flex gap-4 rounded-[var(--radius-card)] border border-line bg-bg-2 p-6'>
+              <span class='grid size-12 shrink-0 place-items-center rounded-full bg-cta/20 text-accent'>
+                <Icon svg={f.icon} size={24} />
+              </span>
+              <div>
+                {f.label && <h3 class='font-semibold'>{f.label}</h3>}
+                {f.text && <p class='mt-1 text-[15px] leading-relaxed text-ink-soft'>{f.text}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      </div>
+    </section>
+  )
+}

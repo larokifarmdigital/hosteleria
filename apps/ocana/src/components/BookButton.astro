@@ -1,0 +1,35 @@
+---
+import type { Booking } from '../lib/booking';
+import { copyFor } from '../lib/copy';
+import Icon from './Icon.astro';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import arrowUpRightIcon from '../assets/icons/arrow-up-right.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+
+interface Props {
+  booking: Booking;
+  locale: string;
+  variant?: 'primary' | 'ghost' | 'glass' | 'light';
+  short?: boolean;
+  class?: string;
+}
+
+const { booking, locale, variant = 'primary', short = false, class: className = '' } = Astro.props;
+const c = copyFor(locale);
+const external = booking?.kind === 'external';
+const label = booking?.kind === 'phone' ? c.call : short ? c.bookShort : c.book;
+---
+
+{
+  booking && (
+    <a
+      href={booking.href}
+      class:list={['btn', `btn-${variant}`, className]}
+      {...(external ? { target: '_blank', rel: 'noopener' } : {})}
+    >
+      {label}
+      {external && <span class='sr-only'>{c.newTab}</span>}
+      <Icon svg={external ? arrowUpRightIcon : booking.kind === phoneIcon ? phoneIcon : arrowRightIcon} size={18} />
+    </a>
+  )
+}

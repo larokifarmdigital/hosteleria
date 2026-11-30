@@ -1,0 +1,62 @@
+---
+import { localizedPath } from '@hosteleria/i18n-utils';
+import type { GrupoData, LocaleRef, LegalPageDoc } from '../lib/queries';
+import { resolveBooking } from '../lib/booking';
+import { buildHoursUi } from '../lib/hours';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import MobileActionBar from './MobileActionBar.astro';
+import HoursScript from './HoursScript.astro';
+import HomeHero from '../sections/home/HomeHero.astro';
+import HomeBlocks from '../sections/home/HomeBlocks.astro';
+import Spaces from '../sections/home/Spaces.astro';
+import Story from '../sections/home/Story.astro';
+import Events from '../sections/home/Events.astro';
+import Faq from '../sections/home/Faq.astro';
+import Visit from '../sections/Visit.astro';
+
+interface Props extends GrupoData {
+  locale: string;
+  defaultLocale: string;
+  activeLocales: LocaleRef[];
+  legalPages?: LegalPageDoc[];
+}
+
+const { restaurant, espacios, locale, defaultLocale, activeLocales, legalPages = [] } = Astro.props;
+const mainSpace = espacios[0];
+const booking = resolveBooking(
+  restaurant,
+  mainSpace ? `${localizedPath(`/${mainSpace.slug?.current ?? ''}`, locale, defaultLocale)}#book` : '#visitanos'
+);
+const blocks = restaurant.bloquesHome ?? [];
+const heroImage = restaurant.seoImagen ?? blocks[0]?.imagen ?? mainSpace?.heroImagen;
+const hoursConfigs = Object.fromEntries(
+  espacios.map(e => [e.slug?.current ?? e._id, buildHoursUi(e.horariosSemana, locale).config])
+);
+---
+
+<Header
+  restaurant={restaurant}
+  espacios={espacios}
+  locale={locale}
+  defaultLocale={defaultLocale}
+  activeLocales={activeLocales}
+  path='/'
+  booking={booking}
+  overlay
+/>
+
+<main id='main'>
+  <HomeHero restaurant={restaurant} mainSpace={mainSpace} image={heroImage} booking={booking} locale={locale} defaultLocale={defaultLocale} />
+  <HomeBlocks blocks={blocks} part='intro' locale={locale} defaultLocale={defaultLocale} />
+  <Spaces espacios={espacios} locale={locale} defaultLocale={defaultLocale} />
+  <HomeBlocks blocks={blocks} part='rest' locale={locale} defaultLocale={defaultLocale} />
+  <Story restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
+  <Events restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
+  <Faq restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
+  <Visit restaurant={restaurant} espacios={espacios} locale={locale} defaultLocale={defaultLocale} />
+</main>
+
+<Footer restaurant={restaurant} espacios={espacios} legalPages={legalPages} locale={locale} defaultLocale={defaultLocale} />
+<MobileActionBar restaurant={restaurant} booking={booking} locale={locale} />
+<HoursScript configs={hoursConfigs} />

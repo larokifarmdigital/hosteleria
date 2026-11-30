@@ -1,0 +1,148 @@
+---
+import { t } from '@hosteleria/i18n-utils';
+import type { Espacio, Restaurant } from '../../lib/queries';
+import type { Booking } from '../../lib/booking';
+import { copyFor, fill } from '../../lib/copy';
+import { buildHoursUi } from '../../lib/hours';
+import { telHref } from '../../lib/location';
+import BookButton from '../../components/BookButton.astro';
+import Photo from '../../components/Photo.astro';
+import Icon from '../../components/Icon.astro';
+import calendarCheckIcon from '../../assets/icons/calendar-check.svg?raw';
+import musicNotesIcon from '../../assets/icons/music-notes.svg?raw';
+
+interface Props {
+  restaurant: Restaurant;
+  espacio: Espacio;
+  booking: Booking;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, espacio, booking, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const ui = buildHoursUi(espacio.horariosSemana, locale);
+const note = t(espacio.horariosTexto, locale, defaultLocale);
+const key = espacio.slug?.current ?? espacio._id;
+const phone = restaurant.contacto?.telefono;
+const photo = espacio.galeria?.[1] ?? espacio.galeria?.[0] ?? espacio.heroImagen;
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const facts = [tt(espacio.heroMetaIzq), tt(espacio.heroMetaDer)].filter(Boolean);
+// Abreviatura del día en el idioma de la página («dl», «dt», «dc»… en catalán).
+// 2024-01-07 fue domingo: sumando `day` se llega a cada día de la semana.
+const shortFmt = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
+const shortDay = (day: number) => shortFmt.format(new Date(Date.UTC(2024, 0, 7 + day))).replace(/\.$/, '');
+const days = ui.week.flatMap(row =>
+  row.days.map(day => {
+    const name = ui.config.dayNames[day];
+    return { day, name, short: shortDay(day), shifts: row.shifts.map(sh => sh.split(' - ')) };
+  })
+);
+const showBookPanel = booking?.kind === 'external' || booking?.kind === 'phone';
+---
+
+<section id='horario' aria-labelledby='hours-title' class='py-24 md:py-32'>
+  <div class='wrap'>
+    <div class='card grid border border-line bg-surface lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
+      <div class='parallax relative isolate flex min-h-[340px] flex-col justify-end p-7 md:p-10'>
+        <div class='absolute inset-0 -z-10'>
+          <Photo image={photo} locale={locale} defaultLocale={defaultLocale} decorative class='size-full object-cover' sizes='(min-width: 1024px) 40vw, 100vw' />
+          <div class='absolute inset-0 bg-[linear-gradient(to_top,rgb(20_11_15/0.92),rgb(20_11_15/0.6)_55%,rgb(20_11_15/0.1))]'></div>
+        </div>
+        {ui.hasHours && (
+          <Fragment>
+            <p class='status text-[15px] font-semibold' data-open-status={key} hidden>
+              <span data-status-label />
+              <span class='font-normal text-ink' data-status-detail />
+            </p>
+            <p class='mt-3'>
+              <span class='label !text-ink-soft'>{c.today}</span>
+              <span class='display mt-1 block text-[clamp(44px,5vw,68px)] leading-none lining-nums tabular-nums' data-today-hours={key}>{ui.week[0]?.shifts.join(', ')}</span>
+            </p>
+          </Fragment>
+        )}
+      </div>
+
+      <div class='grid'>
+        <div class='p-8 md:p-12'>
+          <h2 id='hours-title' class='display text-[clamp(36px,4vw,52px)]'>{c.hours}</h2>
+          {ui.hasHours && (
+            <ol class='week mt-8 grid gap-1.5 sm:grid-cols-7 md:gap-2' data-hours-week={key} aria-label={c.wholeWeek}>
+              {days.map(d => (
+                <li class='day' data-hours-row={d.day}>
+                  <span class='day-name'><span class='day-short' aria-hidden='true'>{d.short}</span><span class='day-full'>{d.name}</span></span>
+                  {d.shifts.length ? (
+                    d.shifts.map(sh => (
+                      <span class='day-hours'>
+                        <span>{sh[0]}</span>
+                        <span class='day-sep' aria-hidden='true' />
+                        <span class='sr-only'>-</span>
+                        <span>{sh[1]}</span>
+                      </span>
+                    ))
+                  ) : (
+                    <span class='day-hours text-muted'>{ui.strings.closedDay}</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+          {note && <p class:list={['max-w-[52ch] leading-relaxed text-ink-soft', ui.hasHours ? 'mt-7' : 'display mt-6 text-[clamp(24px,2.4vw,30px)] !leading-snug text-ink']}>{note}</p>}
+          {!ui.hasHours && !note && <p class='mt-6 text-lg text-ink-soft'>{c.hoursOnRequest}</p>}
+          {facts.length > 0 && (
+            <ul class='mt-8 grid gap-3 sm:grid-cols-2'>
+              {facts.map((f, i) => (
+                <li class='flex items-start gap-3 rounded-[14px] border border-line p-4 text-[15px] leading-snug'>
+                  <Icon svg={i === 0 ? calendarCheckIcon : musicNotesIcon} size={20} class='mt-0.5 shrink-0 text-accent' />
+                  {f}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {showBookPanel && (
+          <div id='reservar' class='light flex flex-col gap-6 p-8 md:flex-row md:items-center md:justify-between md:p-12'>
+            <div>
+              <h2 class='display text-[clamp(28px,2.8vw,38px)]'>{c.bookTitle}</h2>
+              <p class='mt-2 max-w-[44ch] leading-relaxed text-ink-soft'>{c.bookText}</p>
+              {phone && booking?.kind === 'external' && (
+                <p class='mt-3 text-ink-soft'>
+                  {fill(c.bookByPhone, { phone: '' })}
+                  <a href={telHref(phone)} class='link'>{phone}</a>
+                </p>
+              )}
+            </div>
+            <BookButton booking={booking} locale={locale} class='shrink-0 self-start md:self-center' />
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .day {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 14px 4px; border-radius: 14px; border: 1px solid var(--color-line);
+    text-align: center; transition: background-color .3s ease, border-color .3s ease;
+  }
+  .day-name { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--color-muted); }
+  .day-hours { display: flex; flex-direction: column; align-items: center; font-size: 15px; font-variant-numeric: tabular-nums; line-height: 1.3; }
+  .day-sep { width: 1px; height: 10px; margin: 3px 0; background: var(--color-line-strong); }
+  .day[data-today] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-bg); }
+  .day[data-today] .day-name { color: var(--color-bg); }
+  .day[data-today] .day-sep { background: color-mix(in srgb, var(--color-bg) 40%, transparent); }
+  .day-full { text-transform: capitalize; }
+  @media (max-width: 639px) {
+    .day { flex-direction: row; justify-content: space-between; padding: 12px 16px; border-radius: 12px; text-align: left; }
+    .day-short { display: none; }
+    .day-name { font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--color-ink); font-weight: 500; }
+    .day-hours { flex-direction: row; gap: 8px; }
+    .day-sep { width: 10px; height: 1px; margin: 0; }
+  }
+  /* Casillas: solo la abreviatura a la vista; el nombre entero, para lectores de pantalla. */
+  @media (min-width: 640px) {
+    .day-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+</style>

@@ -3,7 +3,9 @@ import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
 import { buildHoursByDay } from '@hosteleria/utils';
 import { bookingStrings } from '@hosteleria/booking-form';
-import CtaButton from '../components/CtaButton.astro';
+import Icon from '../components/Icon.astro';
+import calendarBlankIcon from '../assets/icons/calendar-blank.svg?raw';
+import clockIcon from '../assets/icons/clock.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -30,19 +32,18 @@ const bookingConfig = {
   strings: tt,
   bookingEmail,
   restaurantName: restaurant.nombre,
-  classSelectedDay: 'bg-accent text-bg font-semibold',
-  classSelectedSlot: 'bg-accent text-bg border-accent font-semibold'
+  classSelectedDay: 'bg-cta text-cta-ink font-semibold',
+  classSelectedSlot: 'bg-cta text-cta-ink border-cta font-semibold'
 };
 
-// Inputs con font-serif italic placeholder (aire "recetario manuscrito")
 const inputCls =
-  'w-full bg-transparent border-0 border-b-2 border-line-strong/60 py-3 pb-3.5 px-0 font-serif text-ink text-[17px] font-normal transition-colors duration-300 focus:outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent focus:border-accent placeholder:text-dim placeholder:italic';
+  'w-full bg-transparent border-0 border-b-2 border-line-strong/60 py-3 pb-3.5 px-0 font-sans text-ink text-[17px] font-normal transition-colors duration-300 focus:outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent focus:border-accent placeholder:text-muted placeholder:font-sans';
 const labelCls =
   'flex flex-col gap-2.5 font-sans uppercase text-muted font-medium text-[11px] tracking-[0.22em]';
 const errorCls =
   'text-[11px] tracking-normal normal-case text-accent italic hidden data-[error]:block';
 const pickerBtnCls =
-  'w-full bg-transparent border-0 border-b-2 border-line-strong/60 py-3 pb-3.5 px-0 font-serif text-ink text-[17px] font-normal text-left transition-colors duration-300 hover:border-accent focus:outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent focus:border-accent flex items-center justify-between gap-3 cursor-pointer';
+  'w-full bg-transparent border-0 border-b-2 border-line-strong/60 py-3 pb-3.5 px-0 font-sans text-ink text-[17px] font-normal text-left transition-colors duration-300 hover:border-accent focus:outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent focus:border-accent flex items-center justify-between gap-3 cursor-pointer';
 ---
 
 <!--
@@ -58,20 +59,20 @@ const pickerBtnCls =
   <div class='mx-auto max-w-[860px]'>
     <!-- Header con asterisco -->
     <div class='reveal text-center mb-[60px] max-[960px]:mb-10'>
-      <div aria-hidden='true' class='flex items-center justify-center gap-3 mb-6 text-terracotta'>
-        <span class='w-14 h-px bg-accent-alt/60'></span>
-        <span class='font-serif text-[20px] leading-none'>∗</span>
-        <span class='w-14 h-px bg-accent-alt/60'></span>
+      <div aria-hidden='true' class='flex items-center justify-center gap-3 mb-6 text-accent'>
+        <span class='w-14 h-px bg-accent/60'></span>
+        <span class='font-display text-[20px] leading-none'>∗</span>
+        <span class='w-14 h-px bg-accent/60'></span>
       </div>
-      <span class='block font-sans uppercase text-[11px] tracking-[0.32em] text-terracotta font-semibold mb-4'>
+      <span class='block font-sans uppercase text-[11px] tracking-[0.32em] text-accent font-semibold mb-4'>
         {t(nav.linkReservar, locale, defaultLocale) || 'Reserva'}
       </span>
       <h2
-        class='font-serif font-normal leading-[1] tracking-[-0.01em] text-[clamp(38px,5vw,68px)] mb-5'
+        class='font-display font-normal leading-[1] tracking-[-0.01em] text-[clamp(38px,5vw,68px)] mb-5'
       >
         {t(form.titulo, locale, defaultLocale)}
       </h2>
-      <p class='font-serif italic text-muted text-[clamp(16px,1.6vw,20px)] leading-[1.55] mx-auto max-w-[52ch]'>
+      <p class='font-display italic text-muted text-[clamp(16px,1.6vw,20px)] leading-[1.55] mx-auto max-w-[52ch]'>
         {t(form.intro, locale, defaultLocale)}
       </p>
     </div>
@@ -143,31 +144,8 @@ const pickerBtnCls =
           <span>{t(form.labelFecha, locale, defaultLocale) || 'Fecha'}</span>
           <div class='relative'>
             <button type='button' class={pickerBtnCls} data-datepicker-btn>
-              <span data-datepicker-label class='text-dim italic'>{tt.pickDate}</span>
-              <svg
-                width='16'
-                height='16'
-                viewBox='0 0 20 20'
-                fill='none'
-                aria-hidden='true'
-                class='text-muted shrink-0'
-              >
-                <rect
-                  x='3'
-                  y='4'
-                  width='14'
-                  height='13'
-                  rx='1'
-                  stroke='currentColor'
-                  stroke-width='1.4'
-                />
-                <path
-                  d='M3 8h14M7 2v4M13 2v4'
-                  stroke='currentColor'
-                  stroke-width='1.4'
-                  stroke-linecap='round'
-                />
-              </svg>
+              <span data-datepicker-label class='text-muted italic'>{tt.pickDate}</span>
+              <Icon svg={calendarBlankIcon} size={16} class='shrink-0 text-muted' />
             </button>
             <input type='hidden' name='fecha' required data-datepicker-input />
             <div
@@ -183,23 +161,8 @@ const pickerBtnCls =
           <span>{t(form.labelHora, locale, defaultLocale) || 'Hora'}</span>
           <div class='relative'>
             <button type='button' class={pickerBtnCls} data-timepicker-btn>
-              <span data-timepicker-label class='text-dim italic'>{tt.pickTime}</span>
-              <svg
-                width='16'
-                height='16'
-                viewBox='0 0 20 20'
-                fill='none'
-                aria-hidden='true'
-                class='text-muted shrink-0'
-              >
-                <circle cx='10' cy='10' r='7' stroke='currentColor' stroke-width='1.4' />
-                <path
-                  d='M10 6v4l2.5 2'
-                  stroke='currentColor'
-                  stroke-width='1.4'
-                  stroke-linecap='round'
-                />
-              </svg>
+              <span data-timepicker-label class='text-muted italic'>{tt.pickTime}</span>
+              <Icon svg={clockIcon} size={16} class='shrink-0 text-muted' />
             </button>
             <input type='hidden' name='hora' required data-timepicker-input />
             <div
@@ -220,9 +183,9 @@ const pickerBtnCls =
           ></textarea>
         </label>
 
-        <CtaButton type='submit' class='col-span-full justify-self-center mt-3'>
+        <button type='submit' class='btn btn-primary col-span-full mt-3 justify-self-center'>
           {t(form.submit, locale, defaultLocale) || 'Enviar'}
-        </CtaButton>
+        </button>
         <p
           id='reservaMsg'
           role='status'

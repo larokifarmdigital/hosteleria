@@ -1,11 +1,12 @@
 ---
 import { localizedPath } from '@hosteleria/i18n-utils';
 import type { LocaleRef, LegalPageDoc, Restaurant, Espacio } from '../lib/queries';
-import { buildWhatsAppHref } from '@hosteleria/utils';
-import Nav from './Nav.astro';
-import MobileOverlay from './MobileOverlay.astro';
-import Footer from '@hosteleria/ui/components/Footer.astro';
-import WhatsAppFab from '@hosteleria/ui/components/WhatsAppFab.astro';
+import { resolveBooking } from '../lib/booking';
+import { copyFor } from '../lib/copy';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import Icon from './Icon.astro';
+import arrowLeftIcon from '../assets/icons/arrow-left.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -19,114 +20,48 @@ interface Props {
   lastUpdated?: string;
 }
 
-const {
-  restaurant,
-  espacios,
-  locale,
-  defaultLocale,
-  activeLocales,
-  legalPages,
-  title,
-  contentHtml,
-  lastUpdated,
-} = Astro.props;
-
-const bookingEmail = restaurant.contacto?.email ?? '';
-const bookingPhone = restaurant.contacto?.telefono ?? '';
-const whatsappRaw = restaurant.contacto?.whatsapp ?? '';
-const waHref = buildWhatsAppHref(whatsappRaw, restaurant.nombre, locale);
-
+const { restaurant, espacios, locale, defaultLocale, activeLocales, legalPages, title, contentHtml, lastUpdated } = Astro.props;
+const c = copyFor(locale);
 const homePath = localizedPath('/', locale, defaultLocale);
 const slug = Astro.params.slug as string;
-const langSwitcherPath = `/legal/${slug}`;
-
-// Footer compartido lee horarios de `restaurant`. En páginas legales del
-// hub (donde no hay espacio "actual") no queremos mostrar horarios de un
-// espacio concreto — pasamos un restaurant sin horariosSemana, el footer
-// mostrará "cerrado" en todos los días. Aceptable: la página legal es una
-// utilidad, no una landing. Alternativa: reemplazar Footer por uno custom.
-const restaurantForFooter = restaurant;
-
-const T = {
-  back: locale === 'en' ? 'Back to home' : locale === 'ca' ? "Tornar a l'inici" : 'Volver al inicio',
-  updated: locale === 'en' ? 'Last updated' : locale === 'ca' ? 'Última actualització' : 'Última actualización',
-};
-
+const mainSpace = espacios[0];
+const booking = resolveBooking(
+  restaurant,
+  mainSpace ? `${localizedPath(`/${mainSpace.slug?.current ?? ''}`, locale, defaultLocale)}#book` : homePath
+);
 const formattedDate = lastUpdated
-  ? new Date(lastUpdated).toLocaleDateString(
-      locale === 'en' ? 'en-GB' : locale === 'ca' ? 'ca-ES' : 'es-ES',
-      { day: 'numeric', month: 'long', year: 'numeric' }
-    )
+  ? new Date(lastUpdated).toLocaleDateString(locale === 'en' ? 'en-GB' : `${locale}-ES`, { day: 'numeric', month: 'long', year: 'numeric' })
   : '';
 ---
 
-<Nav
+<Header
   restaurant={restaurant}
   espacios={espacios}
   locale={locale}
   defaultLocale={defaultLocale}
   activeLocales={activeLocales}
-  langSwitcherPath={langSwitcherPath}
-  forceScrolled={true}
+  path={`/legal/${slug}`}
+  booking={booking}
 />
 
-<MobileOverlay
-  restaurant={restaurant}
-  espacios={espacios}
-  locale={locale}
-  defaultLocale={defaultLocale}
-  activeLocales={activeLocales}
-  waHref={waHref}
-  whatsappRaw={whatsappRaw}
-  bookingPhone={bookingPhone}
-  bookingEmail={bookingEmail}
-  langSwitcherPath={langSwitcherPath}
-/>
-
-<main id="main" class="pt-[140px] pb-[12vh] px-(--gap) min-h-[70vh] max-[700px]:pt-[110px] max-[700px]:pb-[8vh]">
-  <div class="max-w-[780px] mx-auto">
-    <a
-      href={homePath}
-      class="inline-flex items-center gap-2 font-sans font-medium uppercase text-muted text-xs tracking-[0.22em] mb-10 transition-colors duration-300 hover:text-accent"
-    >
-      ← {T.back}
+<main id='main' class='pb-24 pt-[calc(var(--header-h)+64px)]'>
+  <div class='wrap max-w-[860px]'>
+    <a href={homePath} class='link'>
+      <Icon svg={arrowLeftIcon} size={16} />
+      {c.backHome}
     </a>
-    <h1 class="font-serif font-light leading-none tracking-[-0.015em] mb-[clamp(40px,5vw,60px)] pb-[clamp(24px,3vw,36px)] border-b border-line text-[clamp(40px,5.4vw,68px)] max-[700px]:text-[clamp(32px,8vw,44px)]">
-      {title}
-    </h1>
+    <h1 class='display mt-10 border-b border-line pb-8 text-[clamp(40px,5.4vw,68px)]'>{title}</h1>
     <article
-      class="text-ink-soft leading-[1.75] text-base max-[700px]:text-[15.5px]
-             [&_h2]:font-serif [&_h2]:text-ink [&_h2]:font-normal [&_h2]:leading-[1.25]
-             [&_h2]:text-[clamp(22px,2.4vw,28px)] [&_h2]:mt-[2.2em] [&_h2]:mb-[0.6em]
-             [&_h2:first-child]:mt-0
-             [&_h3]:font-serif [&_h3]:text-ink [&_h3]:font-normal [&_h3]:text-[20px]
-             [&_h3]:mt-[1.8em] [&_h3]:mb-[0.4em]
-             [&_p]:mb-4 [&_p]:max-w-[65ch]
-             [&_a]:text-accent [&_a]:border-b [&_a]:border-accent [&_a]:transition-colors [&_a]:duration-300 [&_a]:cursor-pointer
-             [&_a:hover]:text-accent-hover [&_a:hover]:border-accent-hover
-             [&_strong]:text-ink [&_strong]:font-medium
-             [&_ul]:pl-[1.4em] [&_ul]:mb-4 [&_ol]:pl-[1.4em] [&_ol]:mb-4
-             [&_li]:mb-[0.4em]"
+      class='mt-10 leading-[1.75] text-ink-soft
+             [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-4
+             [&_h2]:display [&_h2]:mb-3 [&_h2]:mt-12 [&_h2]:text-[30px] [&_h2]:text-ink
+             [&_h3]:mb-2 [&_h3]:mt-8 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-ink
+             [&_li]:mb-1.5 [&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-5 [&_p]:max-w-[68ch]
+             [&_strong]:font-semibold [&_strong]:text-ink [&_ul]:mb-5 [&_ul]:list-disc [&_ul]:pl-6'
       set:html={contentHtml}
     />
-    {formattedDate && (
-      <p class="text-muted italic mt-[clamp(50px,6vw,80px)] pt-[clamp(20px,3vw,30px)] border-t border-line text-[13px] tracking-[0.02em]">
-        {T.updated}: {formattedDate}
-      </p>
-    )}
+    {formattedDate && <p class='mt-16 border-t border-line pt-6 text-sm text-muted'>{c.updated}: {formattedDate}</p>}
   </div>
 </main>
 
-<Footer
-  restaurant={restaurantForFooter}
-  locale={locale}
-  defaultLocale={defaultLocale}
-  legalPages={legalPages}
-  waHref={waHref}
-  whatsappRaw={whatsappRaw}
-  bookingPhone={bookingPhone}
-  bookingEmail={bookingEmail}
-  showCta={false}
-/>
-
-<aside aria-label='WhatsApp'><WhatsAppFab href={waHref} locale={locale} /></aside>
+<Footer restaurant={restaurant} espacios={espacios} legalPages={legalPages} locale={locale} defaultLocale={defaultLocale} />

@@ -1,0 +1,59 @@
+---
+import { t, localizedPath } from '@hosteleria/i18n-utils';
+import type { Espacio, Restaurant, ContentImage } from '../../lib/queries';
+import type { Booking } from '../../lib/booking';
+import { copyFor } from '../../lib/copy';
+import BookButton from '../../components/BookButton.astro';
+import Photo from '../../components/Photo.astro';
+import SplitText from '../../components/SplitText.astro';
+
+interface Props {
+  restaurant: Restaurant;
+  mainSpace: Espacio | undefined;
+  image: ContentImage | undefined;
+  booking: Booking;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, mainSpace, image, booking, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const lead = t(restaurant.seoDescripcion, locale, defaultLocale);
+const menuHref = mainSpace ? `${localizedPath(`/${mainSpace.slug?.current ?? ''}`, locale, defaultLocale)}#carta` : undefined;
+const statusKey = mainSpace?.slug?.current;
+const dir = restaurant.direccion ?? {};
+const place = [dir.calle?.split(',')[0], dir.ciudad].filter(Boolean).join(' · ');
+---
+
+<section class='relative isolate flex min-h-[100svh] items-end overflow-hidden' aria-labelledby='hero-title'>
+  <div class='hero-drift absolute inset-0 -z-10'>
+    <Photo image={image} locale={locale} defaultLocale={defaultLocale} priority class='hero-img size-full object-cover' sizes='100vw' />
+  </div>
+  <!-- Oscurece abajo y a la izquierda, donde va el texto: legible sea cual sea la foto. -->
+  <div class='absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(20_11_15/0.94)_6%,rgb(20_11_15/0.5)_42%,rgb(20_11_15/0.05)_72%)]'></div>
+  <div class='absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(20_11_15/0.6),transparent_60%)]'></div>
+
+  <div class='hero-fade wrap pb-[calc(64px+2.5rem)] pt-32 md:pb-20'>
+    <div class='intro max-w-[780px]'>
+      <div class='flex flex-wrap items-center gap-x-5 gap-y-2' style='--d:0'>
+        {place && <p class='label !text-ink-soft'>{place}</p>}
+        {
+          statusKey && (
+            <p class='status text-[15px] font-semibold' data-open-status={statusKey} hidden>
+              <span data-status-label></span>
+              <span class='font-normal text-ink-soft' data-status-detail></span>
+            </p>
+          )
+        }
+      </div>
+      <h1 id='hero-title' class='no-rise display mt-3 pb-2 text-[clamp(88px,15vw,200px)] italic leading-[0.95]'>
+        <SplitText text={restaurant.nombre} mode='chars' />
+      </h1>
+      {lead && <p class='mt-5 max-w-[50ch] text-[clamp(17px,1.6vw,20px)] leading-relaxed text-ink-soft' style='--d:3'>{lead}</p>}
+      <div class='mt-9 flex flex-wrap items-center gap-3' style='--d:4'>
+        <BookButton booking={booking} locale={locale} />
+        {menuHref && <a href={menuHref} class='btn btn-glass'>{c.seeMenu}</a>}
+      </div>
+    </div>
+  </div>
+</section>

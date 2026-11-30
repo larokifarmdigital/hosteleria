@@ -1,0 +1,85 @@
+---
+// Sitio estático: «abierto ahora» y «hoy» se calculan en el navegador con hora de Barcelona.
+//   [data-open-status="<clave>"]  → data-state open|closed, [data-status-label], [data-status-detail]
+//   [data-today-hours="<clave>"]  → turnos de hoy («08:30 - 03:00»)
+//   [data-hours-week="<clave>"] [data-hours-row="1,2"] → marca la fila de hoy con data-today
+import type { HoursUi } from '../lib/hours';
+
+interface Props {
+  configs: Record<string, HoursUi['config']>;
+}
+
+const { configs } = Astro.props;
+---
+
+<script is:inline type='application/json' id='hoursConfigs' set:html={JSON.stringify(configs)}></script>
+
+<script is:inline>
+  (function () {
+    var el = document.getElementById('hoursConfigs');
+    if (!el) return;
+    var configs = JSON.parse(el.textContent);
+    var DAY = 24 * 60;
+    var WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var fmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    });
+    var hhmm = function (min) {
+      var m = ((min % DAY) + DAY) % DAY;
+      return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    };
+
+    function resolve(cfg, today, now) {
+      var days = cfg.days, s = cfg.strings;
+      var has = Object.keys(days).some(function (k) { return days[k].length; });
+      if (!has) return null;
+      var yesterday = (today + 6) % 7;
+      var late = (days[yesterday] || []).find(function (r) { return r[1] > DAY && now < r[1] - DAY; });
+      if (late) return { open: true, detail: s.closesAt.replace('{t}', hhmm(late[1])) };
+      var cur = (days[today] || []).find(function (r) { return now >= r[0] && now < r[1]; });
+      if (cur) return { open: true, detail: s.closesAt.replace('{t}', hhmm(cur[1])) };
+      for (var off = 0; off < 8; off++) {
+        var d = (today + off) % 7;
+        var next = (days[d] || []).find(function (r) { return off > 0 || r[0] > now; });
+        if (!next) continue;
+        var tpl = off === 0 ? s.opensToday : off === 1 ? s.opensTomorrow : s.opensDay;
+        return { open: false, detail: tpl.replace('{t}', hhmm(next[0])).replace('{d}', cfg.dayNames[d]) };
+      }
+      return { open: false, detail: '' };
+    }
+
+    function render() {
+      var p = {};
+      fmt.formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      var today = WEEKDAYS.indexOf(p.weekday);
+      var now = Number(p.hour) * 60 + Number(p.minute);
+
+      Object.keys(configs).forEach(function (key) {
+        var cfg = configs[key];
+        var st = resolve(cfg, today, now);
+        document.querySelectorAll('[data-open-status="' + key + '"]').forEach(function (node) {
+          if (!st) return;
+          node.hidden = false;
+          node.dataset.state = st.open ? 'open' : 'closed';
+          var label = node.querySelector('[data-status-label]');
+          var detail = node.querySelector('[data-status-detail]');
+          if (label) label.textContent = st.open ? cfg.strings.open : cfg.strings.closed;
+          if (detail) detail.textContent = st.detail;
+        });
+        var shifts = (cfg.days[today] || []).map(function (r) { return hhmm(r[0]) + ' - ' + hhmm(r[1]); });
+        document.querySelectorAll('[data-today-hours="' + key + '"]').forEach(function (node) {
+          if (!st) return;
+          node.textContent = shifts.length ? shifts.join(', ') : cfg.strings.closedDay;
+        });
+        document.querySelectorAll('[data-hours-week="' + key + '"] [data-hours-row]').forEach(function (row) {
+          if (row.dataset.hoursRow.split(',').map(Number).indexOf(today) >= 0) row.setAttribute('data-today', '');
+          else row.removeAttribute('data-today');
+        });
+      });
+    }
+
+    render();
+    setInterval(render, 60 * 1000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) render(); });
+  })();
+</script>

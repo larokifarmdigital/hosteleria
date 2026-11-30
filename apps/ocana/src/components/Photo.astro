@@ -1,0 +1,38 @@
+---
+import { t } from '@hosteleria/i18n-utils';
+import type { ContentImage } from '../lib/queries';
+import type { CampoI18n } from '@hosteleria/i18n-utils';
+import { img } from '../lib/content';
+
+interface Props {
+  image: ContentImage | undefined;
+  locale: string;
+  defaultLocale: string;
+  class?: string;
+  priority?: boolean;
+  /** Decorativa: alt vacío (cuando el texto de al lado ya lo dice todo). */
+  decorative?: boolean;
+  sizes?: string;
+}
+
+const { image, locale, defaultLocale, class: className, priority = false, decorative = false, sizes } = Astro.props;
+const src = img.url(image);
+const meta = (image ?? {}) as { alt?: CampoI18n; width?: number; height?: number };
+const alt = decorative ? '' : t(meta.alt, locale, defaultLocale);
+---
+
+{
+  src && (
+    <img
+      src={src}
+      alt={alt}
+      width={meta.width}
+      height={meta.height}
+      class={className}
+      loading={priority ? 'eager' : 'lazy'}
+      decoding='async'
+      fetchpriority={priority ? 'high' : undefined}
+      sizes={sizes}
+    />
+  )
+}

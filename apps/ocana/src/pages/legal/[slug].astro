@@ -6,6 +6,7 @@ import { fetchGrupoData, fetchLegalPages } from '../../lib/queries';
 import { img } from '../../lib/content';
 import { t, resolveActiveLocales, localizedPath } from '@hosteleria/i18n-utils';
 import { toHTML } from '@portabletext/to-html';
+import { brandIcons } from '../../lib/brand';
 
 interface RouteProps {
   data: GrupoData;
@@ -49,8 +50,8 @@ const contentBlocks = (page.contenido ?? []).find((x) => x?._key === locale)?.va
   ?? [];
 const contentHtml = Array.isArray(contentBlocks) ? toHTML(contentBlocks as never) : '';
 
-const faviconUrl = img.url(restaurant.favicon);
-const appleTouchIconUrl = img.pngSquare(restaurant.iconoApp, 180);
+const faviconUrl = brandIcons(restaurant).favicon;
+const appleTouchIconUrl = brandIcons(restaurant).appleTouch;
 
 const seoTitle = `${title} — ${restaurant.nombre}`;
 const seoDescription = t(restaurant.seoDescripcion, locale, defaultLocale) || '';

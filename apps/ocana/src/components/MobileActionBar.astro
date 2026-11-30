@@ -1,0 +1,64 @@
+---
+import type { Restaurant } from '../lib/queries';
+import type { Booking } from '../lib/booking';
+import { copyFor } from '../lib/copy';
+import { getLocation, telHref } from '../lib/location';
+import Icon from './Icon.astro';
+import mapPinIcon from '../assets/icons/map-pin.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+
+interface Props {
+  restaurant: Restaurant;
+  booking: Booking;
+  locale: string;
+}
+
+const { restaurant, booking, locale } = Astro.props;
+const c = copyFor(locale);
+const { mapsUrl } = getLocation(restaurant, locale);
+const phone = restaurant.contacto?.telefono;
+const external = booking?.kind === 'external';
+---
+
+<nav
+  aria-label={c.contact}
+  class='fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden'
+>
+  <ul class='flex h-16 items-stretch'>
+    {
+      phone && booking?.kind !== 'phone' && (
+        <li class='flex-1'>
+          <a href={telHref(phone)} class='flex h-full flex-col items-center justify-center gap-1 text-[13px] font-semibold'>
+            <Icon svg={phoneIcon} size={22} />
+            {c.call}
+          </a>
+        </li>
+      )
+    }
+    {
+      mapsUrl && (
+        <li class='flex-1 border-l border-line'>
+          <a href={mapsUrl} target='_blank' rel='noopener' class='flex h-full flex-col items-center justify-center gap-1 text-[13px] font-semibold'>
+            <Icon svg={mapPinIcon} size={22} />
+            {c.getDirections}
+            <span class='sr-only'>{c.newTab}</span>
+          </a>
+        </li>
+      )
+    }
+    {
+      booking && (
+        <li class='flex-[1.4]'>
+          <a
+            href={booking.href}
+            class='flex h-full items-center justify-center gap-2 bg-cta text-[15px] font-semibold text-cta-ink'
+            {...(external ? { target: '_blank', rel: 'noopener' } : {})}
+          >
+            {booking.kind === 'phone' ? c.call : c.book}
+            {external && <span class='sr-only'>{c.newTab}</span>}
+          </a>
+        </li>
+      )
+    }
+  </ul>
+</nav>

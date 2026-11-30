@@ -1,0 +1,132 @@
+---
+import { t } from '@hosteleria/i18n-utils';
+import type { Espacio, Restaurant } from '../lib/queries';
+import { copyFor, fill } from '../lib/copy';
+import { buildHoursUi } from '../lib/hours';
+import { getLocation, telHref } from '../lib/location';
+import Icon from '../components/Icon.astro';
+import envelopeIcon from '../assets/icons/envelope.svg?raw';
+import mapPinIcon from '../assets/icons/map-pin.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+
+interface Props {
+  restaurant: Restaurant;
+  espacios: Espacio[];
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, espacios, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const { dir, mapSrc, mapsUrl } = getLocation(restaurant, locale);
+const contacto = restaurant.contacto ?? {};
+
+const schedules = espacios.map(e => {
+  const ui = buildHoursUi(e.horariosSemana, locale);
+  return {
+    key: e.slug?.current ?? e._id,
+    name: e.nombre,
+    ui,
+    note: t(e.horariosTexto, locale, defaultLocale)
+  };
+});
+---
+
+<section id='visitanos' aria-labelledby='visit-title' class='light relative isolate'>
+  {
+    mapSrc && (
+      <!-- Fuera del recorrido con Tab: el mapa incrustado no deja marcar el foco y «Cómo llegar» ya lleva a Google Maps. -->
+      <div class='map-wrap h-[340px] md:absolute md:inset-0 md:h-auto' data-map>
+        <iframe
+          src={mapSrc}
+          title={fill(c.mapTitle, { name: restaurant.nombre })}
+          loading='lazy'
+          tabindex='-1'
+          referrerpolicy='no-referrer-when-downgrade'
+          class='map size-full border-0'
+        />
+      </div>
+    )
+  }
+  <div class='wrap pointer-events-none relative pb-16 md:py-24'>
+    <div class='visit-card pointer-events-auto relative -mt-12 rounded-[var(--radius-card)] border border-line bg-surface p-7 md:mt-0 md:max-w-[500px] md:p-10'>
+      <p class='label flex items-center gap-2'><Icon svg={mapPinIcon} size={16} class='text-accent' />{c.visit}</p>
+      <h2 id='visit-title' class='display mt-4 text-[clamp(38px,4.4vw,56px)]'>{dir.calle}</h2>
+      <p class='mt-2 text-lg text-ink-soft'>{[dir.codigoPostal, dir.ciudad].filter(Boolean).join(' ')}{dir.barrio && `, ${dir.barrio}`}</p>
+
+      {
+        schedules.length > 0 && (
+          <div class='mt-8 divide-y divide-line border-y border-line'>
+            {schedules.map(s => (
+              <div class='py-4'>
+                <div class='flex items-baseline justify-between gap-4'>
+                  <h3 class='font-semibold'>{s.name}</h3>
+                  {s.ui.hasHours && (
+                    <p class='status text-[14px] font-semibold' data-open-status={s.key} hidden>
+                      <span data-status-label></span>
+                    </p>
+                  )}
+                </div>
+                {s.ui.hasHours ? (
+                  <dl class='mt-1 space-y-1 text-[15px] text-ink-soft' data-hours-week={s.key}>
+                    {s.ui.week.map(row => (
+                      <div class='hours-row flex justify-between gap-6' data-hours-row={row.days.join(',')}>
+                        <dt>{row.name}</dt>
+                        <dd class='tabular-nums'>{row.shifts.length ? row.shifts.join(', ') : s.ui.strings.closedDay}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p class='mt-1 text-[15px] leading-snug text-ink-soft'>{s.note || c.hoursOnRequest}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        )
+      }
+
+      <div class='mt-8 flex flex-wrap gap-3'>
+        {
+          mapsUrl && (
+            <a href={mapsUrl} target='_blank' rel='noopener' class='btn btn-primary'>
+              <Icon svg={mapPinIcon} size={18} />
+              {c.getDirections}
+              <span class='sr-only'>{c.newTab}</span>
+            </a>
+          )
+        }
+        {
+          contacto.telefono && (
+            <a href={telHref(contacto.telefono)} class='btn btn-ghost'>
+              <Icon svg={phoneIcon} size={18} />
+              {contacto.telefono}
+            </a>
+          )
+        }
+      </div>
+      {
+        contacto.email && (
+          <p class='mt-5'>
+            <a href={`mailto:${contacto.email}`} class='link'>
+              <Icon svg={envelopeIcon} size={16} />
+              {contacto.email}
+            </a>
+          </p>
+        )
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .hours-row[data-today] { color: var(--color-ink); font-weight: 600; }
+  .map { filter: grayscale(0.35) sepia(0.12); }
+  .visit-card { box-shadow: 0 30px 70px -30px rgb(42 20 24 / 0.45); }
+  @media (min-width: 768px) {
+    .map-wrap::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(to right, rgb(244 233 227 / 0.85), rgb(244 233 227 / 0) 55%);
+    }
+    #visitanos { min-height: 720px; }
+  }
+</style>

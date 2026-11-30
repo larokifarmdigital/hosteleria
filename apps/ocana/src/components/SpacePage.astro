@@ -1,0 +1,75 @@
+---
+import type { EspacioData, Espacio, LocaleRef, LegalPageDoc } from '../lib/queries';
+import { resolveBooking } from '../lib/booking';
+import { buildHoursUi } from '../lib/hours';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import MobileActionBar from './MobileActionBar.astro';
+import HoursScript from './HoursScript.astro';
+import SpaceHero from '../sections/space/SpaceHero.astro';
+import SpaceIntro from '../sections/space/SpaceIntro.astro';
+import Menu from '../sections/space/Menu.astro';
+import Gallery from '../sections/space/Gallery.astro';
+import SpaceBook from '../sections/space/SpaceBook.astro';
+import OtherSpaces from '../sections/space/OtherSpaces.astro';
+import Booking from '../sections/Booking.astro';
+import Visit from '../sections/Visit.astro';
+
+interface Props extends EspacioData {
+  espacios: Espacio[];
+  locale: string;
+  defaultLocale: string;
+  activeLocales: LocaleRef[];
+  legalPages?: LegalPageDoc[];
+}
+
+const {
+  restaurant, espacio, espacios, locale, defaultLocale, activeLocales, legalPages = [],
+  dishCategories, dishes, drinkCategories, drinks, wineCategories, wines
+} = Astro.props;
+
+const slug = espacio.slug?.current ?? '';
+const booking = resolveBooking(restaurant, '#book');
+const hasMenu = dishes.length + drinks.length + wines.length > 0;
+const others = espacios.filter(e => e.slug?.current !== slug);
+const hoursConfigs = { [slug]: buildHoursUi(espacio.horariosSemana, locale).config };
+---
+
+<Header
+  restaurant={restaurant}
+  espacios={espacios}
+  locale={locale}
+  defaultLocale={defaultLocale}
+  activeLocales={activeLocales}
+  path={`/${slug}`}
+  booking={booking}
+  currentSlug={slug}
+/>
+
+<main id='main'>
+  <SpaceHero espacio={espacio} booking={booking} hasMenu={hasMenu} locale={locale} defaultLocale={defaultLocale} />
+  <SpaceIntro espacio={espacio} locale={locale} defaultLocale={defaultLocale} />
+  <Menu
+    dishCategories={dishCategories}
+    dishes={dishes}
+    drinkCategories={drinkCategories}
+    drinks={drinks}
+    wineCategories={wineCategories}
+    wines={wines}
+    locale={locale}
+    defaultLocale={defaultLocale}
+  />
+  <Gallery images={espacio.galeria ?? []} locale={locale} defaultLocale={defaultLocale} />
+  <SpaceBook restaurant={restaurant} espacio={espacio} booking={booking} locale={locale} defaultLocale={defaultLocale} />
+  {
+    booking?.kind === 'form' && (
+      <Booking restaurant={restaurant} espacio={espacio} locale={locale} defaultLocale={defaultLocale} bookingEmail={restaurant.contacto?.email ?? ''} />
+    )
+  }
+  <OtherSpaces restaurant={restaurant} espacios={others} locale={locale} defaultLocale={defaultLocale} />
+  <Visit restaurant={restaurant} espacios={[]} locale={locale} defaultLocale={defaultLocale} />
+</main>
+
+<Footer restaurant={restaurant} espacios={espacios} legalPages={legalPages} locale={locale} defaultLocale={defaultLocale} />
+<MobileActionBar restaurant={restaurant} booking={booking} locale={locale} />
+<HoursScript configs={hoursConfigs} />

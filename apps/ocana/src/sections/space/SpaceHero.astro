@@ -1,0 +1,70 @@
+---
+import { t } from '@hosteleria/i18n-utils';
+import type { Espacio } from '../../lib/queries';
+import type { Booking } from '../../lib/booking';
+import { copyFor, spaceTypeLabel } from '../../lib/copy';
+import { buildHoursUi } from '../../lib/hours';
+import BookButton from '../../components/BookButton.astro';
+import Photo from '../../components/Photo.astro';
+import Icon from '../../components/Icon.astro';
+import coffeeIcon from '../../assets/icons/coffee.svg?raw';
+import forkKnifeIcon from '../../assets/icons/fork-knife.svg?raw';
+import martiniIcon from '../../assets/icons/martini.svg?raw';
+import musicNotesIcon from '../../assets/icons/music-notes.svg?raw';
+import sparkleIcon from '../../assets/icons/sparkle.svg?raw';
+import sunIcon from '../../assets/icons/sun.svg?raw';
+
+interface Props {
+  espacio: Espacio;
+  booking: Booking;
+  hasMenu: boolean;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { espacio, booking, hasMenu, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const slug = espacio.slug?.current ?? '';
+const hasHours = buildHoursUi(espacio.horariosSemana, locale).hasHours;
+const title = tt(espacio.heroTitulo) || espacio.nombre;
+const sub = tt(espacio.heroSubtitulo);
+const typeIcon = ({ cafe: coffeeIcon, restaurant: forkKnifeIcon, coctel: martiniIcon, club: musicNotesIcon, live_music: musicNotesIcon, terraza: sunIcon } as Record<string, string>)[espacio.tipo ?? ''] ?? sparkleIcon;
+---
+
+<section aria-labelledby='space-title' class='pt-(--header-h)'>
+  <div class='grid lg:min-h-[calc(100svh-var(--header-h))] lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]'>
+    <div class='intro order-2 flex flex-col justify-center px-(--gutter) py-12 lg:order-1 lg:py-20 lg:pl-[max(var(--gutter),calc((100vw-var(--max))/2+var(--gutter)))]'>
+      <p class='flex flex-wrap items-center gap-2'>
+        <span class='badge badge-solid'><Icon svg={typeIcon} size={16} />{espacio.nombre}</span>
+        <span class='badge badge-soft'>{spaceTypeLabel(espacio.tipo, locale)}</span>
+      </p>
+      <h1 id='space-title' class='display mt-5 text-[clamp(48px,6.4vw,92px)] leading-[1.02] pb-1' style='--d:1'>{title}</h1>
+      {sub && <p class='display mt-4 text-[clamp(24px,2.4vw,32px)] font-normal italic text-ink-soft' style='--d:2'>{sub}</p>}
+      {
+        hasHours && (
+          <p class='status mt-7 text-[15px] font-semibold' data-open-status={slug} hidden style='--d:3'>
+            <span data-status-label />
+            <span class='font-normal text-ink-soft' data-status-detail />
+          </p>
+        )
+      }
+      <div class='mt-9 flex flex-wrap gap-3' style='--d:4'>
+        <BookButton booking={booking} locale={locale} />
+        {hasMenu && <a href='#carta' class='btn btn-glass'>{c.seeMenu}</a>}
+      </div>
+    </div>
+    <div class='order-1 p-3 lg:order-2 lg:p-5 lg:pl-0'>
+     <div class='card relative h-full min-h-[38svh] lg:min-h-0'>
+      <Photo
+        image={espacio.heroImagen ?? espacio.galeria?.[0]}
+        locale={locale}
+        defaultLocale={defaultLocale}
+        priority
+        class='hero-img absolute inset-0 size-full object-cover'
+        sizes='(min-width: 1024px) 50vw, 100vw'
+      />
+     </div>
+    </div>
+  </div>
+</section>

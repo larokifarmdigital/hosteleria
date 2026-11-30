@@ -1,0 +1,31 @@
+---
+// heroMetaIzq/Der van en el horario, para no repetirlos.
+import { t } from '@hosteleria/i18n-utils';
+import type { Espacio } from '../../lib/queries';
+
+interface Props {
+  espacio: Espacio;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { espacio, locale, defaultLocale } = Astro.props;
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const statement = tt(espacio.manifiestoTexto);
+const note = tt(espacio.heroNota);
+---
+
+{
+  (statement || note) && (
+    <section class='light py-24 md:py-32'>
+      <div class='wrap grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-24'>
+        {statement && (
+          <p class='display reveal text-[clamp(30px,3.4vw,46px)] font-normal leading-[1.22]'>{statement}</p>
+        )}
+        <div class='reveal' style='--i:1'>
+          {note && <p class='text-lg leading-relaxed text-ink-soft'>{note}</p>}
+        </div>
+      </div>
+    </section>
+  )
+}

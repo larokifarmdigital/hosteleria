@@ -1,0 +1,105 @@
+---
+import { t } from '@hosteleria/i18n-utils';
+import type { BloqueHome } from '../../lib/queries';
+import { copyFor } from '../../lib/copy';
+import Photo from '../../components/Photo.astro';
+import Icon from '../../components/Icon.astro';
+import arrowRightIcon from '../../assets/icons/arrow-right.svg?raw';
+import arrowUpRightIcon from '../../assets/icons/arrow-up-right.svg?raw';
+
+interface Props {
+  blocks: BloqueHome[];
+  part: 'intro' | 'rest';
+  locale: string;
+  defaultLocale: string;
+}
+
+const { blocks, part, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const isExternal = (href?: string) => !!href && /^https?:/.test(href);
+
+const items = (part === 'intro' ? blocks.slice(0, 1) : blocks.slice(1)).map((b, i) => ({
+  id: `block-${b._key ?? i}`,
+  title: tt(b.titulo),
+  text: tt(b.texto),
+  cta: tt(b.ctaTexto),
+  href: b.ctaHref,
+  image: b.imagen,
+  external: isExternal(b.ctaHref),
+  layout: part === 'intro' ? 'intro' : i % 2 === 0 ? 'bleed' : 'split'
+}));
+import SplitText from '../../components/SplitText.astro';
+---
+
+{
+  items.map(b =>
+    b.layout === 'intro' ? (
+      <section aria-labelledby={b.id} class='light py-24 md:py-36'>
+        <div class='wrap grid items-center gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20'>
+          <div>
+            <h2 id={b.id} class='split display text-[clamp(44px,5.4vw,72px)]'><SplitText text={b.title} /></h2>
+            <p class='reveal display mt-8 text-[clamp(24px,2.6vw,34px)] font-normal leading-[1.3] text-ink-soft'>{b.text}</p>
+            {b.cta && b.href && (
+              <a href={b.href} class='link reveal mt-10' {...(b.external ? { target: '_blank', rel: 'noopener' } : {})}>
+                {b.cta}
+                {b.external && <span class='sr-only'>{c.newTab}</span>}
+                <Icon svg={b.external ? arrowUpRightIcon : arrowRightIcon} size={16} />
+              </a>
+            )}
+          </div>
+          {b.image && (
+            <div class='lg:translate-y-16'>
+              <div class='reveal-img parallax card' style='--i:1'>
+                <Photo image={b.image} locale={locale} defaultLocale={defaultLocale} class='aspect-[4/5] w-full object-cover' />
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    ) : b.layout === 'bleed' ? (
+      <section aria-labelledby={b.id} class='wrap py-6'>
+        <div class='reveal-img parallax card relative isolate flex min-h-[80svh] items-end'>
+        <div class='absolute inset-0 -z-10'>
+          <Photo image={b.image} locale={locale} defaultLocale={defaultLocale} class='size-full object-cover' />
+          <div class='absolute inset-0 bg-[linear-gradient(to_top,rgb(20_11_15/0.9),rgb(20_11_15/0.25)_60%,transparent)]' />
+        </div>
+        <div class='px-6 pb-12 md:px-14 md:pb-16'>
+          <div class='max-w-[560px]'>
+            <h2 id={b.id} class='split display text-[clamp(48px,6.4vw,88px)]'><SplitText text={b.title} /></h2>
+            <p class='reveal mt-5 text-lg leading-relaxed text-ink-soft'>{b.text}</p>
+            {b.cta && b.href && (
+              <a href={b.href} class='btn btn-glass mt-8' {...(b.external ? { target: '_blank', rel: 'noopener' } : {})}>
+                {b.cta}
+                {b.external && <span class='sr-only'>{c.newTab}</span>}
+                <Icon svg={b.external ? arrowUpRightIcon : arrowRightIcon} size={18} />
+              </a>
+            )}
+          </div>
+        </div>
+        </div>
+      </section>
+    ) : (
+      <section aria-labelledby={b.id} class='py-24 md:py-32'>
+        <div class='wrap grid items-center gap-12 md:grid-cols-2 lg:gap-24'>
+          {b.image && (
+            <div class='reveal-img parallax card'>
+              <Photo image={b.image} locale={locale} defaultLocale={defaultLocale} class='aspect-[5/4] w-full object-cover' />
+            </div>
+          )}
+          <div>
+            <h2 id={b.id} class='split display text-[clamp(44px,5vw,68px)]'><SplitText text={b.title} /></h2>
+            <p class='reveal mt-6 max-w-[52ch] text-lg leading-relaxed text-ink-soft'>{b.text}</p>
+            {b.cta && b.href && (
+              <a href={b.href} class='link reveal mt-8' {...(b.external ? { target: '_blank', rel: 'noopener' } : {})}>
+                {b.cta}
+                {b.external && <span class='sr-only'>{c.newTab}</span>}
+                <Icon svg={b.external ? arrowUpRightIcon : arrowRightIcon} size={16} />
+              </a>
+            )}
+          </div>
+        </div>
+      </section>
+    )
+  )
+}

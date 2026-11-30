@@ -1,0 +1,29 @@
+---
+// `words`: cada palabra sube desde su renglón (el título lleva `.split`).
+// `chars`: letra a letra al cargar; el lector de pantalla lee la palabra entera.
+interface Props {
+  text: string;
+  mode?: 'words' | 'chars';
+}
+
+const { text, mode = 'words' } = Astro.props;
+const words = text.split(/\s+/).filter(Boolean);
+const chars = [...text];
+---
+
+{
+  mode === 'words' ? (
+    words.map((w, i) => (
+      <Fragment>
+        <span class='w'><span style={`--w:${i}`}>{w}</span></span>{i < words.length - 1 ? ' ' : ''}
+      </Fragment>
+    ))
+  ) : (
+    <Fragment>
+      <span class='sr-only'>{text}</span>
+      <span class='chars' aria-hidden='true'>
+        {chars.map((ch, i) => <span style={`--c:${i}`}>{ch === ' ' ? ' ' : ch}</span>)}
+      </span>
+    </Fragment>
+  )
+}

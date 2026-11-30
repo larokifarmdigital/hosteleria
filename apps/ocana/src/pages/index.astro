@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HubPage from '../components/HubPage.astro';
+import HomePage from '../components/HomePage.astro';
 import { fetchGrupoData, fetchLegalPages } from '../lib/queries';
 import { img } from '../lib/content';
 import { t, resolveActiveLocales, localizedPath } from '@hosteleria/i18n-utils';
 import { buildFaqJsonLd } from '@hosteleria/seo';
+import { brandIcons } from '../lib/brand';
 
 const data = await fetchGrupoData();
 const { restaurant, espacios } = data;
@@ -33,8 +34,8 @@ const seoDescription = t(restaurant.seoDescripcion, locale, defaultLocale) || ''
 const ogImage =
   img.url(restaurant.seoImagen) ??
   img.url(espacios[0]?.heroImagen);
-const faviconUrl = img.url(restaurant.favicon);
-const appleTouchIconUrl = img.pngSquare(restaurant.iconoApp, 180);
+const faviconUrl = brandIcons(restaurant).favicon;
+const appleTouchIconUrl = brandIcons(restaurant).appleTouch;
 
 // JSON-LD del hub: LocalBusiness "padre" con department[] apuntando a los 3
 // espacios. Cada espacio también publica su propio JSON-LD tipado
@@ -86,7 +87,11 @@ const hubJsonLd = {
   ...(contacto.email && { email: contacto.email }),
   ...(sameAs.length && { sameAs }),
   ...(restaurant.mapaUrl && { hasMap: restaurant.mapaUrl }),
-  department: departments
+  department: departments,
+  ...(contacto.reservasUrl && {
+    acceptsReservations: true,
+    potentialAction: { '@type': 'ReserveAction', target: contacto.reservasUrl }
+  })
 };
 
 const jsonLd = [hubJsonLd, buildFaqJsonLd(restaurant.faq, locale, defaultLocale)];
@@ -104,7 +109,7 @@ const jsonLd = [hubJsonLd, buildFaqJsonLd(restaurant.faq, locale, defaultLocale)
   appleTouchIconUrl={appleTouchIconUrl}
   cloudflareAnalyticsToken={restaurant.cloudflareAnalyticsToken}
 >
-  <HubPage
+  <HomePage
     locale={locale}
     defaultLocale={defaultLocale}
     activeLocales={activeLocales}

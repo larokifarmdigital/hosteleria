@@ -1,0 +1,73 @@
+---
+import { t, localizedPath } from '@hosteleria/i18n-utils';
+import type { Espacio } from '../../lib/queries';
+import { copyFor, spaceTypeLabel } from '../../lib/copy';
+import { buildHoursUi } from '../../lib/hours';
+import Photo from '../../components/Photo.astro';
+import Icon from '../../components/Icon.astro';
+import arrowRightIcon from '../../assets/icons/arrow-right.svg?raw';
+
+interface Props {
+  espacios: Espacio[];
+  locale: string;
+  defaultLocale: string;
+}
+
+const { espacios, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const cards = espacios.map((e, i) => {
+  const slug = e.slug?.current ?? '';
+  return {
+    slug,
+    name: e.nombre,
+    href: localizedPath(`/${slug}`, locale, defaultLocale),
+    type: spaceTypeLabel(e.tipo, locale),
+    text: t(e.manifiestoTexto, locale, defaultLocale) || t(e.heroSubtitulo, locale, defaultLocale),
+    image: e.heroImagen ?? e.galeria?.[0],
+    hasHours: buildHoursUi(e.horariosSemana, locale).hasHours,
+    big: i === 0 && espacios.length > 1
+  };
+});
+const rows = Math.max(1, cards.length - 1);
+import SplitText from '../../components/SplitText.astro';
+---
+
+<section aria-labelledby='spaces-title' class='glow py-24 md:py-36'>
+  <div class='wrap'>
+    <h2 id='spaces-title' class='split display text-[clamp(44px,5.4vw,72px)] italic'><SplitText text={c.ourSpaces} /></h2>
+    <ul
+      class='mt-12 grid gap-4 md:gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]'
+      style={`--rows:${rows}`}
+    >
+      {
+        cards.map((s, i) => (
+          <li class:list={['reveal', s.big && 'lg:row-span-(--rows)']} style={`--i:${i}`}>
+            <a href={s.href} class='card-link card lift zoom group relative isolate flex h-full min-h-[420px] flex-col justify-end p-6 md:p-9'>
+              <div class='absolute inset-0 -z-10'>
+                <Photo image={s.image} locale={locale} defaultLocale={defaultLocale} decorative class='size-full object-cover' />
+                <div class='absolute inset-0 bg-[linear-gradient(to_top,rgb(20_11_15/0.96)_0%,rgb(20_11_15/0.78)_40%,rgb(20_11_15/0.2)_75%,transparent)]' />
+              </div>
+              <p class='text-sm font-semibold text-ink-soft'>{s.type}</p>
+              <h3 class:list={['display mt-2', s.big ? 'text-[clamp(48px,5.5vw,76px)]' : 'text-[clamp(40px,3.6vw,52px)]']}>{s.name}</h3>
+              {s.text && <p class:list={['mt-3 max-w-[46ch] text-ink-soft', !s.big && 'line-clamp-2']}>{s.text}</p>}
+              <div class='mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-line-strong pt-5 text-[15px]'>
+                {s.hasHours ? (
+                  <p>
+                    <span class='text-ink-soft'>{c.today}: </span>
+                    <span class='font-semibold tabular-nums' data-today-hours={s.slug} />
+                  </p>
+                ) : (
+                  <p class='text-ink-soft'>{c.hoursOnRequest}</p>
+                )}
+                <span class='inline-flex items-center gap-2 font-semibold'>
+                  {c.discover}
+                  <Icon svg={arrowRightIcon} size={18} class='arrow transition-transform duration-300' />
+                </span>
+              </div>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

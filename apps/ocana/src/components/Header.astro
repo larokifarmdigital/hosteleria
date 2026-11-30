@@ -1,0 +1,381 @@
+---
+import { t, localizedPath } from '@hosteleria/i18n-utils';
+import type { Espacio, LocaleRef, Restaurant } from '../lib/queries';
+import type { Booking } from '../lib/booking';
+import { copyFor, fill, spaceTypeLabel } from '../lib/copy';
+import BookButton from './BookButton.astro';
+import Icon from './Icon.astro';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import caretDownIcon from '../assets/icons/caret-down.svg?raw';
+import checkIcon from '../assets/icons/check.svg?raw';
+import globeSimpleIcon from '../assets/icons/globe-simple.svg?raw';
+import listIcon from '../assets/icons/list.svg?raw';
+import xIcon from '../assets/icons/x.svg?raw';
+import Logo from './Logo.astro';
+import Photo from './Photo.astro';
+import { brandIcons } from '../lib/brand';
+
+interface Props {
+  restaurant: Restaurant;
+  espacios: Espacio[];
+  locale: string;
+  defaultLocale: string;
+  activeLocales: LocaleRef[];
+  /** Sin idioma, para el selector. */
+  path: string;
+  booking: Booking;
+  overlay?: boolean;
+  currentSlug?: string;
+}
+
+const { restaurant, espacios, locale, defaultLocale, activeLocales, path, booking, overlay = false, currentSlug } = Astro.props;
+const c = copyFor(locale);
+const home = localizedPath('/', locale, defaultLocale);
+const brandLogo = brandIcons(restaurant).logo;
+
+const spaces = espacios.map(e => ({
+  href: localizedPath(`/${e.slug?.current ?? ''}`, locale, defaultLocale),
+  name: e.nombre,
+  type: spaceTypeLabel(e.tipo, locale),
+  sub: t(e.heroSubtitulo, locale, defaultLocale),
+  image: e.heroImagen ?? e.galeria?.[0],
+  current: e.slug?.current === currentSlug
+}));
+const inSpace = spaces.some(s => s.current);
+const anchors = [
+  { href: `${home}#eventos`, label: c.events },
+  { href: `${home}#visitanos`, label: c.visit }
+];
+
+const langs = activeLocales.map(l => ({
+  code: l.codigo,
+  name: l.nombre,
+  href: localizedPath(path, l.codigo, defaultLocale),
+  current: l.codigo === locale
+}));
+const currentLang = langs.find(l => l.current);
+---
+
+<header
+  id='site-header'
+  data-overlay={overlay ? '' : undefined}
+  class='site-header fixed inset-x-0 top-0 z-30 h-(--header-h)'
+>
+  <div class='wrap flex h-full items-center gap-4'>
+    <a href={home} class='shrink-0' aria-label={`${restaurant.nombre}, ${c.home.toLowerCase()}`}>
+      <span class='flex items-center gap-2.5'>
+        {brandLogo ? <img src={brandLogo} alt='' width='30' height='30' class='size-[30px] rounded-[6px] object-contain' /> : <Logo size={30} />}
+        <span class='display text-[30px] italic leading-none'>{restaurant.nombre}</span>
+      </span>
+    </a>
+
+    <nav aria-label={c.mainNav} class='ml-auto hidden lg:block'>
+      <ul class='flex items-center gap-1 text-[15px]'>
+        {
+          spaces.length > 0 && (
+            <li class='relative' data-disclosure>
+              <button
+                type='button'
+                class='nav-item'
+                aria-expanded='false'
+                aria-controls='spaces-panel'
+                data-current={inSpace ? '' : undefined}
+                data-disclosure-btn
+              >
+                {c.spaces}
+                <Icon svg={caretDownIcon} size={14} class='caret' />
+              </button>
+              <div id='spaces-panel' class='pop pop-spaces' hidden data-disclosure-panel>
+                <ul class='grid gap-2' style={`grid-template-columns: repeat(${Math.min(spaces.length, 3)}, minmax(0, 1fr))`}>
+                  {spaces.map(s => (
+                    <li>
+                      <a href={s.href} aria-current={s.current ? 'page' : undefined} class='space-link zoom group block rounded-[16px] p-2'>
+                        <span class='block aspect-[4/3] overflow-clip rounded-[12px]'>
+                          <Photo image={s.image} locale={locale} defaultLocale={defaultLocale} decorative class='size-full object-cover' sizes='240px' />
+                        </span>
+                        <span class='mt-3 flex items-center justify-between gap-2 px-1'>
+                          <span class='display text-[24px] leading-tight'>{s.name}</span>
+                          <Icon svg={arrowRightIcon} size={16} class='arrow shrink-0 text-accent' />
+                        </span>
+                        <span class='block px-1 pb-1 text-[13px] text-muted'>{s.type}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          )
+        }
+        {
+          anchors.map(l => (
+            <li>
+              <a href={l.href} class='nav-item'>{l.label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    {
+      langs.length > 1 && currentLang && (
+        <div class='relative hidden lg:block' data-disclosure>
+          <button type='button' class='lang-btn' aria-expanded='false' aria-controls='lang-panel' data-disclosure-btn>
+            <Icon svg={globeSimpleIcon} size={18} />
+            <span class='sr-only'>{fill(c.languageCurrent, { name: currentLang.name })}, </span>
+            <span class='uppercase'>{currentLang.code}</span>
+            <Icon svg={caretDownIcon} size={12} class='caret' />
+          </button>
+          <ul id='lang-panel' class='pop pop-lang' hidden data-disclosure-panel>
+            {langs.map(l => (
+              <li>
+                <a href={l.href} hreflang={l.code} lang={l.code} aria-current={l.current ? 'true' : undefined} class='lang-item'>
+                  <span>{l.name}</span>
+                  {l.current ? <Icon svg={checkIcon} size={16} class='text-accent' /> : <span class='text-[12px] uppercase tracking-wider text-muted'>{l.code}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+
+    <BookButton booking={booking} locale={locale} short class='hidden !min-h-11 sm:ml-auto sm:inline-flex lg:ml-1' />
+
+    <button
+      type='button'
+      class='-mr-2 ml-auto grid size-11 place-items-center sm:ml-0 lg:hidden'
+      aria-haspopup='dialog'
+      aria-controls='site-menu'
+      data-menu-open
+    >
+      <Icon svg={listIcon} size={26} />
+      <span class='sr-only'>{c.menu}</span>
+    </button>
+  </div>
+</header>
+
+<dialog id='site-menu' class='site-menu' aria-label={c.menu}>
+  <div class='flex min-h-full flex-col px-(--gutter) pb-10'>
+    <div class='flex h-(--header-h) items-center justify-between'>
+      <span class='display text-[30px] italic leading-none' aria-hidden='true'>{restaurant.nombre}</span>
+      <button type='button' class='-mr-2 grid size-11 place-items-center' data-menu-close>
+        <Icon svg={xIcon} size={26} />
+        <span class='sr-only'>{c.closeMenu}</span>
+      </button>
+    </div>
+    <nav aria-label={c.mainNav} class='mt-6'>
+      {
+        spaces.length > 0 && (
+          <Fragment>
+            <h2 class='label menu-item'>{c.spaces}</h2>
+            <ul class='mt-4 grid gap-2'>
+              {spaces.map(s => (
+                <li class='menu-item'>
+                  <a
+                    href={s.href}
+                    aria-current={s.current ? 'page' : undefined}
+                    class='flex items-center gap-4 rounded-[16px] border border-line p-2 pr-4 aria-[current=page]:border-accent'
+                    data-menu-close
+                  >
+                    <span class='block size-16 shrink-0 overflow-clip rounded-[12px]'>
+                      <Photo image={s.image} locale={locale} defaultLocale={defaultLocale} decorative class='size-full object-cover' sizes='64px' />
+                    </span>
+                    <span class='min-w-0 flex-1'>
+                      <span class='display block text-[26px] leading-tight'>{s.name}</span>
+                      <span class='block text-[13px] text-muted'>{s.type}</span>
+                    </span>
+                    <Icon svg={arrowRightIcon} size={20} class='text-accent' />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Fragment>
+        )
+      }
+      <ul class='mt-6 flex flex-col'>
+        {
+          anchors.map(l => (
+            <li class='menu-item border-b border-line'>
+              <a href={l.href} class='display flex items-center justify-between py-4 text-[30px]' data-menu-close>
+                {l.label}
+                <Icon svg={arrowRightIcon} size={20} class='text-muted' />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class='mt-auto pt-10'>
+      {
+        langs.length > 1 && (
+          <Fragment>
+            <h2 class='label'>{c.language}</h2>
+            <ul class='mt-3 flex flex-wrap gap-2 text-sm font-semibold'>
+              {langs.map(l => (
+                <li>
+                  <a
+                    href={l.href}
+                    hreflang={l.code}
+                    lang={l.code}
+                    aria-current={l.current ? 'true' : undefined}
+                    class='grid min-h-11 place-items-center rounded-full border border-line px-4 text-ink-soft aria-[current=true]:border-ink aria-[current=true]:bg-ink aria-[current=true]:text-bg'
+                  >
+                    {l.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Fragment>
+        )
+      }
+      <BookButton booking={booking} locale={locale} class='mt-6 w-full' />
+    </div>
+  </div>
+</dialog>
+
+<!-- Marca dónde acaba la portada: al dejarla atrás, la cabecera toma fondo. -->
+<div id='header-sentinel' class='pointer-events-none absolute inset-x-0 top-[60vh] h-px' aria-hidden='true'></div>
+
+<style>
+  .site-header {
+    background: rgb(26 16 20 / 0.9);
+    border-bottom: 1px solid var(--color-line);
+    backdrop-filter: blur(10px);
+    transition: background-color .5s ease, border-color .5s ease, translate .45s var(--ease-out-soft);
+  }
+  .site-header[data-overlay]:not([data-scrolled]) {
+    background: linear-gradient(to bottom, rgb(20 11 15 / 0.85), rgb(20 11 15 / 0.55)) border-box no-repeat;
+    border-color: transparent;
+    backdrop-filter: none;
+  }
+  .site-header[data-away]:not(:focus-within) { translate: 0 -100%; }
+
+  .nav-item {
+    position: relative; display: inline-flex; align-items: center; gap: 6px;
+    min-height: 44px; padding: 0 14px; border-radius: 999px;
+    color: var(--color-ink-soft);
+    transition: color .2s ease, background-color .2s ease;
+  }
+  .nav-item:hover, .nav-item[aria-expanded='true'], .nav-item[data-current] { color: var(--color-ink); }
+  .nav-item:hover, .nav-item[aria-expanded='true'] { background: rgb(244 233 227 / 0.08); }
+  .nav-item[data-current]::after {
+    content: ''; position: absolute; left: 14px; right: 14px; bottom: 6px; height: 1px; background: var(--color-accent);
+  }
+  .caret { transition: rotate .25s var(--ease-out-soft); }
+  [aria-expanded='true'] > .caret { rotate: 180deg; }
+
+  .lang-btn {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;
+    border-radius: 999px; border: 1px solid var(--color-line-strong);
+    font-size: 13px; font-weight: 600; letter-spacing: 0.06em; color: var(--color-ink);
+    transition: border-color .2s ease, background-color .2s ease;
+  }
+  .lang-btn:hover, .lang-btn[aria-expanded='true'] { border-color: var(--color-ink); background: rgb(244 233 227 / 0.08); }
+
+  .pop {
+    position: absolute; top: calc(100% + 10px); z-index: 40;
+    background: var(--color-bg-2); color: var(--color-ink);
+    border: 1px solid var(--color-line); border-radius: 20px;
+    box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.8);
+  }
+  .pop-spaces { left: 50%; translate: -50% 0; width: min(680px, 90vw); padding: 8px; transform-origin: top center; }
+  .pop-lang { right: 0; width: 220px; padding: 6px; transform-origin: top right; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pop:not([hidden]) { animation: popIn .2s var(--ease-out-soft); }
+  }
+  @keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+
+  .space-link { transition: background-color .2s ease; }
+  .space-link:hover, .space-link[aria-current='page'] { background: rgb(244 233 227 / 0.06); }
+  .space-link .arrow { transition: translate .25s var(--ease-out-soft); }
+  @media (hover: hover) and (pointer: fine) { .space-link:hover .arrow { translate: 3px 0; } }
+
+  .lang-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-height: 44px; padding: 0 14px; border-radius: 12px; color: var(--color-ink-soft);
+    transition: background-color .2s ease, color .2s ease;
+  }
+  .lang-item:hover { background: rgb(244 233 227 / 0.06); color: var(--color-ink); }
+  .lang-item[aria-current='true'] { color: var(--color-ink); font-weight: 600; }
+
+  .site-menu {
+    width: 100%; max-width: none; height: 100%; max-height: none;
+    background: var(--color-bg); color: var(--color-ink);
+    border: 0; overflow-y: auto;
+  }
+  .site-menu::backdrop { background: var(--color-bg); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-menu[open] { animation: menuIn .28s var(--ease-out-soft); }
+    .site-menu[open] .menu-item { animation: menuItem .5s var(--ease-out-soft) both; }
+    .site-menu[open] .menu-item:nth-of-type(2) { animation-delay: 40ms; }
+    .site-menu[open] .menu-item:nth-of-type(3) { animation-delay: 80ms; }
+    .site-menu[open] .menu-item:nth-of-type(n+4) { animation-delay: 120ms; }
+  }
+  @keyframes menuIn { from { opacity: 0; } }
+  @keyframes menuItem { from { opacity: 0; transform: translateY(16px); } }
+  @media (min-width: 1024px) { .site-menu { display: none; } }
+</style>
+
+<script is:inline>
+  (function () {
+    var header = document.getElementById('site-header');
+    var sentinel = document.getElementById('header-sentinel');
+    if (header && sentinel && header.hasAttribute('data-overlay') && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        var e = entries[0];
+        if (e.isIntersecting || e.boundingClientRect.top > 0) header.removeAttribute('data-scrolled');
+        else header.setAttribute('data-scrolled', '');
+      }).observe(sentinel);
+    }
+
+    var groups = Array.from(document.querySelectorAll('[data-disclosure]'));
+    function setOpen(g, open) {
+      var btn = g.querySelector('[data-disclosure-btn]');
+      var panel = g.querySelector('[data-disclosure-panel]');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      panel.hidden = !open;
+    }
+    function closeAll(except) { groups.forEach(function (g) { if (g !== except) setOpen(g, false); }); }
+    groups.forEach(function (g) {
+      var btn = g.querySelector('[data-disclosure-btn]');
+      btn.addEventListener('click', function () {
+        var open = btn.getAttribute('aria-expanded') !== 'true';
+        closeAll(g);
+        setOpen(g, open);
+      });
+      g.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') { setOpen(g, false); btn.focus(); }
+      });
+      g.addEventListener('focusout', function (e) { if (!g.contains(e.relatedTarget)) setOpen(g, false); });
+    });
+    document.addEventListener('click', function (e) {
+      groups.forEach(function (g) { if (!g.contains(e.target)) setOpen(g, false); });
+    });
+
+    if (header) {
+      var lastY = window.scrollY;
+      window.addEventListener('scroll', function () {
+        var y = window.scrollY;
+        if (Math.abs(y - lastY) < 8) return;
+        if (y > lastY && y > window.innerHeight * 0.6) {
+          header.setAttribute('data-away', '');
+          // Solo se cierran los paneles sin el foco dentro: si no, el foco de teclado se perdería.
+          groups.forEach(function (g) { if (!g.contains(document.activeElement)) setOpen(g, false); });
+        }
+        else header.removeAttribute('data-away');
+        lastY = y;
+      }, { passive: true });
+    }
+
+    var dialog = document.getElementById('site-menu');
+    var opener = document.querySelector('[data-menu-open]');
+    if (!dialog || !opener) return;
+    opener.addEventListener('click', function () { dialog.showModal(); });
+    dialog.querySelectorAll('[data-menu-close]').forEach(function (el) {
+      el.addEventListener('click', function () { dialog.close(); });
+    });
+    dialog.addEventListener('close', function () { opener.focus(); });
+    window.matchMedia('(min-width: 1024px)').addEventListener('change', function (m) { if (m.matches && dialog.open) dialog.close(); });
+  })();
+</script>

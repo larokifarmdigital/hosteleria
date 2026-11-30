@@ -1,13 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Nav from '../components/Nav.astro';
-import MobileOverlay from '../components/MobileOverlay.astro';
-import Footer from '@hosteleria/ui/components/Footer.astro';
-import WhatsAppFab from '@hosteleria/ui/components/WhatsAppFab.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
 import { fetchGrupoData, fetchLegalPages } from '../lib/queries';
 import { img } from '../lib/content';
-import { buildWhatsAppHref } from '@hosteleria/utils';
+import { copyFor } from '../lib/copy';
+import { resolveBooking } from '../lib/booking';
 import { localizedPath } from '@hosteleria/i18n-utils';
+import { brandIcons } from '../lib/brand';
 
 const { restaurant, espacios } = await fetchGrupoData();
 const legalPages = await fetchLegalPages(restaurant._id);
@@ -16,202 +16,63 @@ const defaultLocale = restaurant.idiomaPorDefecto?.codigo ?? 'ca';
 const activeLocales = restaurant.idiomasActivos?.length
   ? restaurant.idiomasActivos
   : [{ codigo: defaultLocale, nombre: defaultLocale }];
-const activeLocaleCodes = activeLocales.map(l => l.codigo);
 const locale = defaultLocale;
-
+const c = copyFor(locale);
 const siteUrl = restaurant.dominio ?? '';
-const canonical = `${siteUrl}/404`;
+const mainSpace = espacios[0];
+const booking = resolveBooking(restaurant, mainSpace ? `/${mainSpace.slug?.current}#book` : '/');
 
-const faviconUrl = img.url(restaurant.favicon);
-const appleTouchIconUrl = img.pngSquare(restaurant.iconoApp, 180);
-
-const bookingEmail = restaurant.contacto?.email ?? '';
-const bookingPhone = restaurant.contacto?.telefono ?? '';
-const whatsappRaw = restaurant.contacto?.whatsapp ?? '';
-const waHref = buildWhatsAppHref(whatsappRaw, restaurant.nombre, locale);
-
-const COPY: Record<
-  string,
-  { title: string; message: string; back: string; sections: string }
-> = {
-  es: {
-    title: 'Página no encontrada',
-    message:
-      'La página que buscas no existe o ha cambiado de dirección. Vuelve al hub o entra directo a uno de los espacios.',
-    back: 'Volver al hub',
-    sections: 'O entra a un espacio'
-  },
-  ca: {
-    title: 'Pàgina no trobada',
-    message:
-      "La pàgina que busques no existeix o ha canviat d'adreça. Torna al hub o entra directament a un dels espais.",
-    back: 'Tornar al hub',
-    sections: "O entra a un espai"
-  },
-  en: {
-    title: 'Page not found',
-    message:
-      'The page you are looking for does not exist or has moved. Head back to the hub or step straight into one of the spaces.',
-    back: 'Back to hub',
-    sections: 'Or step into a space'
-  },
-  fr: {
-    title: 'Page introuvable',
-    message:
-      "La page que vous cherchez n'existe pas ou a changé d'adresse. Revenez au hub ou entrez directement dans l'un des espaces.",
-    back: 'Retour au hub',
-    sections: 'Ou entrez dans un espace'
-  },
-  it: {
-    title: 'Pagina non trovata',
-    message:
-      "La pagina che cerchi non esiste o è stata spostata. Torna all'hub o entra direttamente in uno degli spazi.",
-    back: "Torna all'hub",
-    sections: 'Oppure entra in uno spazio'
-  }
-};
-const t = COPY[locale] ?? COPY.es;
-
-const espacioLinks = espacios.map((esp) => ({
-  href: localizedPath(`/${esp.slug?.current ?? ''}`, locale, defaultLocale),
-  label: esp.nombre
-}));
+// Una sola 404 para todos los idiomas: el navegador cambia los textos según la ruta de origen.
+const texts = Object.fromEntries(
+  activeLocales.map(l => {
+    const cl = copyFor(l.codigo);
+    return [l.codigo, { title: cl.notFoundTitle, text: cl.notFoundText, back: cl.backHome }];
+  })
+);
 ---
 
 <BaseLayout
   locale={locale}
-  title={`404 — ${restaurant.nombre}`}
-  description={t.message}
-  canonical={canonical}
+  title={`404 · ${restaurant.nombre}`}
+  description={c.notFoundText}
+  canonical={`${siteUrl}/404`}
   hreflangs={[]}
-  faviconUrl={faviconUrl}
-  appleTouchIconUrl={appleTouchIconUrl}
+  faviconUrl={brandIcons(restaurant).favicon}
+  appleTouchIconUrl={brandIcons(restaurant).appleTouch}
   cloudflareAnalyticsToken={restaurant.cloudflareAnalyticsToken}
 >
-  <Nav
+  <Header
     restaurant={restaurant}
     espacios={espacios}
     locale={locale}
     defaultLocale={defaultLocale}
     activeLocales={activeLocales}
-    forceScrolled={true}
+    path='/'
+    booking={booking}
   />
-  <MobileOverlay
-    restaurant={restaurant}
-    espacios={espacios}
-    locale={locale}
-    defaultLocale={defaultLocale}
-    activeLocales={activeLocales}
-    waHref={waHref}
-    whatsappRaw={whatsappRaw}
-    bookingPhone={bookingPhone}
-    bookingEmail={bookingEmail}
-  />
-
-  <main id='main' class='min-h-svh flex items-center justify-center px-(--gap) pt-32 pb-24'>
-    <div class='max-w-[640px] w-full text-center'>
-      <p
-        class='font-serif font-light leading-none tracking-[-0.03em] text-accent text-[clamp(120px,22vw,240px)]'
-      >
-        4<em class='italic'>0</em>4
-      </p>
-      <h1
-        data-i18n='title'
-        class='font-serif font-light leading-tight tracking-[-0.01em] mt-4 mb-6 text-[clamp(28px,4vw,44px)]'
-      >
-        {t.title}
-      </h1>
-      <p
-        data-i18n='message'
-        class='text-ink-soft text-[17px] leading-[1.7] mb-10 max-w-[46ch] mx-auto'
-      >
-        {t.message}
-      </p>
-
-      <div class='flex flex-wrap items-center justify-center gap-4 mb-14'>
-        <a
-          href='/'
-          class='inline-flex items-center gap-2.5 py-3 px-6 bg-accent text-bg border border-accent font-sans font-semibold uppercase text-[11px] tracking-[0.22em] whitespace-nowrap cursor-pointer transition-[background-color,border-color,transform] duration-300 hover:bg-accent-hover hover:border-accent-hover hover:-translate-y-px'
-        >
-          <span data-i18n='back'>{t.back}</span>
-        </a>
-      </div>
-
-      <div class='pt-8 border-t border-line'>
-        <p
-          data-i18n='sections'
-          class='text-muted text-[11px] tracking-[0.32em] uppercase mb-5 font-medium'
-        >
-          {t.sections}
-        </p>
-        <nav
-          class='flex flex-wrap justify-center gap-x-5 gap-y-2 font-sans font-medium uppercase text-[11px] tracking-[0.22em]'
-          aria-label='Quick links'
-        >
-          {espacioLinks.map((link, i) => (
-            <>
-              {i > 0 && <span class='text-dim opacity-40 select-none'>·</span>}
-              <a
-                href={link.href}
-                class='inline-flex min-h-11 items-center text-muted hover:text-accent transition-colors duration-300 cursor-pointer'
-              >
-                {link.label}
-              </a>
-            </>
-          ))}
-        </nav>
-      </div>
+  <main id='main' class='flex min-h-[80svh] items-center pb-24 pt-[calc(var(--header-h)+64px)]'>
+    <div class='wrap max-w-[760px]'>
+      <p class='display text-[clamp(96px,16vw,180px)] italic leading-none text-accent'>404</p>
+      <h1 class='display mt-6 text-[clamp(36px,4.6vw,56px)]' data-404='title'>{c.notFoundTitle}</h1>
+      <p class='mt-5 max-w-[48ch] text-lg text-ink-soft' data-404='text'>{c.notFoundText}</p>
+      <ul class='mt-10 flex flex-wrap gap-3'>
+        <li><a href={localizedPath('/', locale, defaultLocale)} class='btn btn-primary' data-404='back' data-404-href='/'>{c.backHome}</a></li>
+        {espacios.map(e => (
+          <li><a href={`/${e.slug?.current}`} class='btn btn-ghost' data-404-href={`/${e.slug?.current}`}>{e.nombre}</a></li>
+        ))}
+      </ul>
     </div>
   </main>
-
-  <Footer
-    restaurant={restaurant}
-    locale={locale}
-    defaultLocale={defaultLocale}
-    legalPages={legalPages}
-    waHref={waHref}
-    whatsappRaw={whatsappRaw}
-    bookingPhone={bookingPhone}
-    bookingEmail={bookingEmail}
-    showCta={false}
-  />
-
-  <aside aria-label='WhatsApp'><WhatsAppFab href={waHref} locale={locale} /></aside>
+  <Footer restaurant={restaurant} espacios={espacios} legalPages={legalPages} locale={locale} defaultLocale={defaultLocale} />
 </BaseLayout>
 
-<script is:inline define:vars={{ COPY, defaultLocale, activeLocaleCodes }}>
+<script is:inline define:vars={{ texts, defaultLocale }}>
   (function () {
-    const path = location.pathname;
-    const firstSegment = path.split('/').filter(Boolean)[0];
-    const detectedLocale =
-      firstSegment && activeLocaleCodes.includes(firstSegment) && firstSegment !== defaultLocale
-        ? firstSegment
-        : defaultLocale;
-
-    if (detectedLocale === defaultLocale) return;
-
-    const t = COPY[detectedLocale] || COPY[defaultLocale];
-    const prefix = '/' + detectedLocale;
-
-    document.documentElement.lang =
-      detectedLocale === 'es' ? 'es-ES' : detectedLocale === 'ca' ? 'ca-ES' : detectedLocale;
-
-    document.querySelectorAll('[data-i18n]').forEach(el => {
-      const key = el.getAttribute('data-i18n');
-      if (key && t[key]) el.textContent = t[key];
-    });
-
-    // Prefija con /es o /en los enlaces del hub y de los espacios.
-    document.querySelectorAll('a[href="/"]').forEach(el => {
-      el.setAttribute('href', prefix + '/');
-    });
-    document.querySelectorAll('nav[aria-label="Quick links"] a').forEach(a => {
-      const href = a.getAttribute('href') || '';
-      if (href.startsWith('/') && !href.startsWith(prefix + '/')) {
-        a.setAttribute('href', prefix + href);
-      }
-    });
-
-    document.title = '404 — ' + document.title.split('—').slice(1).join('—').trim();
+    var first = location.pathname.split('/').filter(Boolean)[0];
+    if (!first || first === defaultLocale || !texts[first]) return;
+    var tx = texts[first];
+    document.documentElement.lang = first;
+    document.querySelectorAll('[data-404]').forEach(function (el) { el.textContent = tx[el.getAttribute('data-404')]; });
+    document.querySelectorAll('[data-404-href]').forEach(function (el) { el.setAttribute('href', '/' + first + el.getAttribute('data-404-href')); });
   })();
 </script>
