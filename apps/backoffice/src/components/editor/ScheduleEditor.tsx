@@ -9,12 +9,13 @@ import { SWITCH_INPUT } from '@/components/ui/inputs';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { DAY_LABEL, closesNextDay, type ScheduleValues } from '@/lib/forms/schedule';
 import { cn } from '@/lib/utils';
+import { CONTENT_LIMITS } from '@/core/shared/domain';
 
 type Day = ScheduleValues[number];
 type Shift = Day['shifts'][number];
 interface FormShape { schedule: ScheduleValues }
 
-const MAX_SHIFTS = 3;
+const MAX_SHIFTS = CONTENT_LIMITS.shiftsPerDay;
 const ORDINAL = ['Primer horario', 'Segundo horario', 'Tercer horario'];
 // Lo habitual en un restaurante: comidas y cenas. Se ajusta después.
 const SEED: Shift[] = [{ open: '13:00', close: '16:00' }, { open: '20:00', close: '23:30' }, { open: '08:00', close: '12:00' }];

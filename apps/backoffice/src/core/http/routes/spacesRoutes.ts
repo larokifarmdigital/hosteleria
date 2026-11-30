@@ -8,6 +8,7 @@ import { spaceToDto } from '../dto/spaceDto';
 import { spaceMediaIds } from '@/core/spaces';
 import { addressSchema, i18nSchema, assetIdSchema } from '../schemas';
 import type { AppBindings } from '../types';
+import { CONTENT_LIMITS } from '@/core/shared/domain';
 
 export function createSpacesRoutes() {
   const app = new Hono<AppBindings>();
@@ -44,7 +45,7 @@ export function createSpacesRoutes() {
     const user = c.get('user')!;
     const restaurantId = await resolveRestaurantId(c);
     const body = c.req.valid('json');
-    for (const id of new Set(spaceMediaIds(body))) await assertMediaInRestaurant(c, id, restaurantId);
+    for (const id of new Set(spaceMediaIds(body))) await assertMediaInRestaurant(c, id, restaurantId, { allowVideo: true });
     const s = await c.get('container').spaces.patch.execute(
       restaurantId, c.req.param('spaceId'), body, user.id
     );
@@ -97,7 +98,7 @@ const shiftSchema = z.object({
 
 const scheduleSchema = z.array(z.object({
   day: z.enum(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']),
-  shifts: z.array(shiftSchema)
+  shifts: z.array(shiftSchema).max(CONTENT_LIMITS.shiftsPerDay)
 }));
 
 const createSchema = z.object({
@@ -119,7 +120,7 @@ const patchSchema = z.object({
   hero: heroSchema.optional(),
   manifesto: manifestoSchema.optional(),
   schedule: scheduleSchema.optional(),
-  gallery: z.array(assetIdSchema).max(60).optional(),
+  gallery: z.array(assetIdSchema).max(CONTENT_LIMITS.galleryItems).optional(),
   scheduleTexts: z.object({
     title: i18nSchema.optional(),
     text: i18nSchema.optional(),

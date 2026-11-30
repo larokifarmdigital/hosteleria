@@ -17,3 +17,9 @@ export function missingAltLocales(asset: MediaAsset, locales: string[]): string[
 export function mediaLabel(asset: MediaAsset, defaultLocale: string): string {
   return asset.altText?.[defaultLocale]?.trim() || asset.name;
 }
+
+export const isVideoAsset = (asset: Pick<MediaAsset, 'mimeType'>) => asset.mimeType.startsWith('video/');
+
+export function thumbnailUrl(asset: Pick<MediaAsset, 'mimeType' | 'publicUrl' | 'posterUrl'>): string {
+  return isVideoAsset(asset) ? asset.posterUrl ?? asset.publicUrl : asset.publicUrl;
+}

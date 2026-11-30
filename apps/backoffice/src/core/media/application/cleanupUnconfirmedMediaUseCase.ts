@@ -1,5 +1,6 @@
 import type { MediaRepository } from '../domain/repositories/mediaRepository';
 import type { MediaStorage } from '../domain/services/mediaStorage';
+import { objectKeysOf } from '../domain/models/media';
 
 // La URL firmada caduca a los 5 minutos; un día de margen descarta cualquier
 // subida que aún pudiera confirmarse.
@@ -19,7 +20,7 @@ export class CleanupUnconfirmedMediaUseCase {
     for (const asset of stale) {
       try {
         // Primero el objeto: si R2 falla, la fila queda y se reintenta mañana.
-        await this.storage.delete(asset.r2Key);
+        for (const key of objectKeysOf(asset)) await this.storage.delete(key);
         await this.media.deleteById(asset.id);
         deleted++;
       } catch (err) {

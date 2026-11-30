@@ -63,6 +63,7 @@ export const qk = {
     lists: () => [...qk.media.all, 'list'] as const,
     list: (filters?: { restaurantSlug?: string; usage?: string; missingAlt?: boolean }) =>
       [...qk.media.lists(), filters ?? {}] as const,
-    detail: (id: string) => [...qk.media.all, 'detail', id] as const
+    detail: (id: string) => [...qk.media.all, 'detail', id] as const,
+    usage: (restaurantSlug: string) => [...qk.media.all, 'usage', restaurantSlug] as const
   }
 } as const;

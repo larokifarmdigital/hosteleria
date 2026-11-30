@@ -31,6 +31,12 @@ export interface MediaRepository {
     altText?: I18nValue;
   }): Promise<MediaAsset>;
 
+  /** Incluye lo que aún se está subiendo. */
+  usedKb(restaurantId: string): Promise<number>;
+
+  /** Tras recomprimir: el archivo pasa a ser otro objeto del bucket. */
+  replaceObject(id: string, patch: Pick<MediaAsset, 'r2Key' | 'name' | 'mimeType' | 'sizeKb' | 'width' | 'height'>): Promise<void>;
+
   update(id: string, patch: Partial<Pick<MediaAsset,
     'usage' | 'hasAltText' | 'altText'
   >>): Promise<void>;

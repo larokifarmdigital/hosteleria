@@ -89,9 +89,8 @@ describe('espacio', () => {
       .toThrow(TranslationsIncompleteError);
   });
 
-  it('los textos de horarios entran en la regla', () => {
-    expect(() => assertTranslationsComplete(spaceTranslatableTexts({ scheduleTexts: { closed: half } }), active))
-      .toThrow(TranslationsIncompleteError);
+  it('los textos de horarios no cuentan: los pone cada web', () => {
+    expect(() => assertTranslationsComplete(spaceTranslatableTexts({ scheduleTexts: { closed: half } }), active)).not.toThrow();
   });
 });
 

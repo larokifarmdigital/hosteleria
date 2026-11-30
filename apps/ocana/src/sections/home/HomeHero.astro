@@ -5,6 +5,9 @@ import type { Booking } from '../../lib/booking';
 import { copyFor } from '../../lib/copy';
 import BookButton from '../../components/BookButton.astro';
 import Photo from '../../components/Photo.astro';
+import HeroVideo from '../../components/HeroVideo.astro';
+import VideoToggle from '../../components/VideoToggle.astro';
+import { videoOf } from '../../lib/media';
 import SplitText from '../../components/SplitText.astro';
 
 interface Props {
@@ -18,6 +21,7 @@ interface Props {
 
 const { restaurant, mainSpace, image, booking, locale, defaultLocale } = Astro.props;
 const c = copyFor(locale);
+const hasVideo = Boolean(videoOf(image));
 const lead = t(restaurant.seoDescripcion, locale, defaultLocale);
 const menuHref = mainSpace ? `${localizedPath(`/${mainSpace.slug?.current ?? ''}`, locale, defaultLocale)}#carta` : undefined;
 const statusKey = mainSpace?.slug?.current;
@@ -28,7 +32,9 @@ const place = [dir.calle?.split(',')[0], dir.ciudad].filter(Boolean).join(' · '
 <section class='relative isolate flex min-h-[100svh] items-end overflow-hidden' aria-labelledby='hero-title'>
   <div class='hero-drift absolute inset-0 -z-10'>
     <Photo image={image} locale={locale} defaultLocale={defaultLocale} priority class='hero-img size-full object-cover' sizes='100vw' />
+    {hasVideo && <HeroVideo image={image} id='home-hero-video' locale={locale} defaultLocale={defaultLocale} class='hero-img absolute inset-0 size-full object-cover' />}
   </div>
+  {hasVideo && <VideoToggle target='home-hero-video' locale={locale} class='absolute right-(--gutter) top-[calc(var(--header-h)+16px)]' />}
   <!-- Oscurece abajo y a la izquierda, donde va el texto: legible sea cual sea la foto. -->
   <div class='absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(20_11_15/0.94)_6%,rgb(20_11_15/0.5)_42%,rgb(20_11_15/0.05)_72%)]'></div>
   <div class='absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(20_11_15/0.6),transparent_60%)]'></div>

@@ -8,7 +8,8 @@ import type { ImagePurpose } from '@/lib/media/imageChecks';
 import { useMediaList } from '@/lib/query/hooks';
 import { cn } from '@/lib/utils';
 import { MediaPicker } from './MediaPicker';
-import type { MediaScope } from './types';
+import { isVideoAsset, thumbnailUrl, type MediaScope } from './types';
+import { VideoBadge } from './VideoBadge';
 
 interface Props {
   label: string;
@@ -20,14 +21,16 @@ interface Props {
   onChange: (asset: MediaAsset | null) => void;
   /** Enseña la descripción bajo la foto; sobra si el formulario ya tiene su propio campo. */
   showDescription?: boolean;
+  allowVideo?: boolean;
 }
 
 /** Foto asignada a un contenido, con los botones para elegirla, cambiarla o quitarla. */
-export function ImageField({ label, hint, scope, purpose, assetId, onChange, showDescription }: Props) {
+export function ImageField({ label, hint, scope, purpose, assetId, onChange, showDescription, allowVideo = false }: Props) {
   const id = useId();
   const [picking, setPicking] = useState(false);
   const { data: media, isPending } = useMediaList({ restaurantSlug: scope.restaurantSlug });
   const asset = assetId ? media?.find(m => m.id === assetId) : undefined;
+  const noun = asset && isVideoAsset(asset) ? 'vídeo' : 'foto';
   const frame = cn(
     'flex-shrink-0 overflow-hidden rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)]',
     purpose === 'hero' ? 'aspect-[16/9] w-full sm:w-[240px]' : 'h-[120px] w-[120px]'
@@ -39,8 +42,11 @@ export function ImageField({ label, hint, scope, purpose, assetId, onChange, sho
 
       <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start">
         {asset ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={asset.publicUrl} alt={asset.altText?.[scope.defaultLocale] ?? ''} className={cn(frame, purpose === 'logo' ? 'object-contain p-2' : 'object-cover')} />
+          <span className={cn(frame, 'relative')}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={thumbnailUrl(asset)} alt={asset.altText?.[scope.defaultLocale] ?? ''} className={cn('size-full', purpose === 'logo' ? 'object-contain p-2' : 'object-cover')} />
+            {isVideoAsset(asset) && <VideoBadge />}
+          </span>
         ) : (
           assetId && isPending ? (
             <div className={cn(frame, 'animate-pulse motion-reduce:animate-none')} />
@@ -52,7 +58,7 @@ export function ImageField({ label, hint, scope, purpose, assetId, onChange, sho
               className={cn(frame, 'flex cursor-pointer flex-col items-center justify-center gap-1.5 border-2 border-dashed border-[color:var(--color-control)] bg-white text-[13px] font-medium text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-accent)] hover:bg-[color:var(--color-accent-soft)] hover:text-[color:var(--color-accent-fg)]')}
             >
               <ImageIcon aria-hidden className="h-5 w-5" />
-              Elegir foto
+              {allowVideo ? 'Elegir foto o vídeo' : 'Elegir foto'}
             </button>
           )
         )}
@@ -60,8 +66,8 @@ export function ImageField({ label, hint, scope, purpose, assetId, onChange, sho
         <div className="min-w-0">
           {assetId && (
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => setPicking(true)}>Cambiar foto</Button>
-              <Button size="sm" variant="ghost" onClick={() => onChange(null)}>Quitar foto</Button>
+              <Button size="sm" onClick={() => setPicking(true)}>Cambiar {noun}</Button>
+              <Button size="sm" variant="ghost" onClick={() => onChange(null)}>Quitar {noun}</Button>
             </div>
           )}
           {showDescription && asset && (
@@ -79,6 +85,7 @@ export function ImageField({ label, hint, scope, purpose, assetId, onChange, sho
         scope={scope}
         purpose={purpose}
         currentId={assetId}
+        allowVideo={allowVideo}
         onSelect={picked => { setPicking(false); onChange(picked); }}
       />
     </div>

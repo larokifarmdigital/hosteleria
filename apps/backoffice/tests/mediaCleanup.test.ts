@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { CleanupUnconfirmedMediaUseCase } from '@/core/media';
 import type { MediaRepository, MediaStorage, MediaAsset } from '@/core/media/domain';
 
-const asset = (id: string): MediaAsset => ({ id, r2Key: `ocana/2026/${id}.webp` }) as MediaAsset;
+const asset = (id: string): MediaAsset => ({ id, r2Key: `ocana/2026/${id}.webp`, mimeType: 'image/webp' }) as MediaAsset;
 
 function setup(stale: MediaAsset[], failingKey?: string) {
   const calls = { before: null as Date | null, storage: [] as string[], rows: [] as string[] };

@@ -357,6 +357,7 @@ export interface MediaAsset {
   name: string;
   r2Key: string;
   publicUrl: string;
+  posterUrl: string | null;
   mimeType: string;
   sizeKb: number;
   width: number | null;
@@ -448,6 +449,7 @@ export interface PublishedMedia {
   height: number | null;
   mimeType: string;
   alt: I18nString;
+  posterUrl?: string;
 }
 export interface PublishedDish {
   id: string;
@@ -495,4 +497,10 @@ export interface UploadUrlResponse {
   publicUrl: string;
   r2Key: string;
   expiresIn: number;
+  posterUploadUrl?: string;
+}
+
+export interface StorageUsage {
+  usedBytes: number;
+  quotaBytes: number;
 }

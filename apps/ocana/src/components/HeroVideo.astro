@@ -1,0 +1,42 @@
+---
+// Vídeo de portada sobre su carátula (la `<img>` de `Photo`, que sigue siendo la imagen LCP).
+// Sin `autoplay`: lo arranca `VideoToggle` salvo con movimiento reducido o ahorro de datos.
+import { t } from '@hosteleria/i18n-utils';
+import type { CampoI18n } from '@hosteleria/i18n-utils';
+import type { ContentImage } from '../lib/queries';
+import { img } from '../lib/content';
+import { videoOf } from '../lib/media';
+
+interface Props {
+  image: ContentImage | undefined;
+  id: string;
+  locale: string;
+  defaultLocale: string;
+  class?: string;
+  decorative?: boolean;
+}
+
+const { image, id, locale, defaultLocale, class: className, decorative = false } = Astro.props;
+const video = videoOf(image);
+const poster = img.url(image);
+const alt = decorative ? '' : t((image as { alt?: CampoI18n } | undefined)?.alt, locale, defaultLocale);
+---
+
+{
+  video && poster && (
+    <video
+      id={id}
+      class={className}
+      muted
+      loop
+      playsinline
+      disablepictureinpicture
+      preload='metadata'
+      poster={poster}
+      aria-hidden={alt ? undefined : 'true'}
+      aria-label={alt || undefined}
+    >
+      <source src={video.url} type={video.mimeType} />
+    </video>
+  )
+}

@@ -3,8 +3,8 @@ import { RestaurantNotFoundError } from '../domain/models/restaurant';
 
 export interface RestaurantMediaCleanup {
   /** Pedirlas antes de borrar: después quedan sin restaurante. */
-  list(slug: string): Promise<Array<{ id: string; r2Key: string }>>;
-  remove(media: { id: string; r2Key: string }): Promise<void>;
+  list(slug: string): Promise<Array<{ id: string; r2Key: string; mimeType: string }>>;
+  remove(media: { id: string; r2Key: string; mimeType: string }): Promise<void>;
 }
 
 export class DeleteRestaurantUseCase {

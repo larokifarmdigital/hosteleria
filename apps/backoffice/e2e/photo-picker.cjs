@@ -58,7 +58,7 @@ const asset = (id, name, alt) => ({ id, name, r2Key: id, publicUrl: PIXEL, mimeT
     await dialog.getByRole('heading', { name: 'Describe la foto' }).waitFor();
     check('describir no la usa: el botón solo guarda', await dialog.getByRole('button', { name: 'Guardar descripción' }).isVisible());
     await audit(p, 'describir una foto desde elegir foto');
-    await dialog.getByRole('button', { name: 'Volver a las fotos' }).click();
+    await dialog.getByRole('button', { name: /^Volver a (las fotos|la lista)$/ }).click();
     check('volver deja otra vez la lista de fotos', await dialog.getByRole('heading', { name: 'Elegir foto' }).isVisible() && patches.length === 0);
     await ctx.close();
   } catch (err) {

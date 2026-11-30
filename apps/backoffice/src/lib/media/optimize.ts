@@ -1,9 +1,9 @@
+import { MEDIA_LIMITS } from '@/core/shared/domain';
 import type { ImageSize } from './imageChecks';
 
-// Lado largo máximo: de sobra para una portada a pantalla completa en retina.
-const MAX_SIDE = 2400;
-// Por debajo de esto, y sin pasarse de tamaño, no compensa recomprimir.
-const SKIP_BELOW_BYTES = 500 * 1024;
+const MAX_SIDE = MEDIA_LIMITS.image.maxSidePx;
+const SKIP_BELOW_BYTES = MEDIA_LIMITS.image.skipBelowKb * 1024;
+const QUALITY = MEDIA_LIMITS.image.quality;
 // GIF y AVIF se dejan como están: uno puede ser animado y el otro ya es eficiente.
 const REDUCIBLE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -17,8 +17,8 @@ export interface OptimizedImage {
 }
 
 /**
- * Reduce la foto en el navegador antes de subirla: la escala a 2400 px de lado
- * largo como mucho y la recomprime. Una foto de móvil pasa de varios MB a unos
+ * Reduce la foto en el navegador antes de subirla: la escala al lado largo
+ * máximo (`MEDIA_LIMITS`) y la recomprime. Una foto de móvil pasa de varios MB a unos
  * cientos de KB. Si no se puede o no se gana nada, devuelve la original.
  */
 export async function optimizeImage(file: File, size: ImageSize | null): Promise<OptimizedImage> {
@@ -41,10 +41,10 @@ export async function optimizeImage(file: File, size: ImageSize | null): Promise
     // WebP conserva la transparencia de un PNG. Safari no sabe generarlo y
     // devuelve PNG: ahí se usa JPG si la foto no tiene transparencia, y si la
     // tiene se queda en PNG, que al menos sale reescalado.
-    let blob = await toBlob(canvas, 'image/webp', 0.82);
+    let blob = await toBlob(canvas, 'image/webp', QUALITY);
     if (blob?.type !== 'image/webp') {
       const opaque = file.type === 'image/jpeg' || isOpaque(context, target);
-      blob = opaque ? await toBlob(canvas, 'image/jpeg', 0.85) : await toBlob(canvas, 'image/png', 1);
+      blob = opaque ? await toBlob(canvas, 'image/jpeg', QUALITY) : await toBlob(canvas, 'image/png', 1);
     }
     if (!blob || blob.size > file.size * 0.9) return original;
 

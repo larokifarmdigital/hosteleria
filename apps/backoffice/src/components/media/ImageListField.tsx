@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils';
 import type { ImagePurpose } from '@/lib/media/imageChecks';
 import { useMediaList } from '@/lib/query/hooks';
 import { MediaPicker } from './MediaPicker';
-import { mediaLabel, type MediaScope } from './types';
+import { isVideoAsset, mediaLabel, thumbnailUrl, type MediaScope } from './types';
+import { VideoBadge } from './VideoBadge';
 
 interface Props {
   label: string;
@@ -19,10 +20,12 @@ interface Props {
   assetIds: string[];
   onChange: (assetIds: string[]) => void;
   max: number;
+  allowVideo?: boolean;
 }
 
 /** Varias fotos en orden: se añaden con la casilla del final, se ordenan arrastrando y se quitan desde su menú. */
-export function ImageListField({ label, hint, scope, purpose, assetIds, onChange, max }: Props) {
+export function ImageListField({ label, hint, scope, purpose, assetIds, onChange, max, allowVideo = false }: Props) {
+  const [one, many] = allowVideo ? ['Elemento', 'elementos'] : ['Foto', 'fotos'];
   const id = useId();
   const [picking, setPicking] = useState(false);
   const [announcement, setAnnouncement] = useState('');
@@ -33,7 +36,7 @@ export function ImageListField({ label, hint, scope, purpose, assetIds, onChange
 
   const nameOf = (assetId: string, index: number) => {
     const asset = media?.find(m => m.id === assetId);
-    return asset ? mediaLabel(asset, scope.defaultLocale) : `Foto ${index + 1}`;
+    return asset ? mediaLabel(asset, scope.defaultLocale) : `${one} ${index + 1}`;
   };
 
   const move = (from: number, to: number) => {
@@ -41,12 +44,12 @@ export function ImageListField({ label, hint, scope, purpose, assetIds, onChange
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved);
     onChange(next);
-    setAnnouncement(`Foto movida a la posición ${to + 1} de ${assetIds.length}.`);
+    setAnnouncement(`${one} movido a la posición ${to + 1} de ${assetIds.length}.`);
   };
 
   const remove = (index: number) => {
     onChange(assetIds.filter((_, i) => i !== index));
-    setAnnouncement('Foto quitada.');
+    setAnnouncement(`${one} quitado.`);
     // El botón de añadir puede no existir (lista llena): el foco se queda en el grupo.
     setTimeout(() => (addRef.current ?? groupRef.current)?.focus(), 0);
   };
@@ -89,7 +92,7 @@ export function ImageListField({ label, hint, scope, purpose, assetIds, onChange
                 className="flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border-2 border-dashed border-[color:var(--color-control)] bg-white px-2 text-center text-[13px] font-medium text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-accent)] hover:bg-[color:var(--color-accent-soft)] hover:text-[color:var(--color-accent-fg)]"
               >
                 <Plus aria-hidden className="h-5 w-5" />
-                {assetIds.length === 0 ? 'Añadir fotos' : 'Añadir más'}
+                {assetIds.length === 0 ? (allowVideo ? 'Añadir fotos o vídeos' : 'Añadir fotos') : 'Añadir más'}
               </button>
             </li>
           )}
@@ -97,7 +100,7 @@ export function ImageListField({ label, hint, scope, purpose, assetIds, onChange
       </SortableList>
       {(hint || full) && (
         <p id={`${id}-hint`} className="m-0 mt-2.5 text-[12.5px] leading-[1.5] text-[color:var(--color-muted)]">
-          {full ? `Has llegado al máximo de ${max} fotos. Quita una para añadir otra.` : hint}
+          {full ? `Has llegado al máximo de ${max} ${many}. Quita uno para añadir otro.` : hint}
         </p>
       )}
       <p role="status" className="sr-only">{announcement}</p>
@@ -108,12 +111,13 @@ export function ImageListField({ label, hint, scope, purpose, assetIds, onChange
         scope={scope}
         purpose={purpose}
         excludeIds={assetIds}
+        allowVideo={allowVideo}
         multiple={{
           max: max - assetIds.length,
           onSelectMany: picked => {
             setPicking(false);
             onChange([...assetIds, ...picked.map(asset => asset.id)]);
-            setAnnouncement(picked.length === 1 ? 'Foto añadida.' : `${picked.length} fotos añadidas.`);
+            setAnnouncement(picked.length === 1 ? `${one} añadido.` : `${picked.length} ${many} añadidos.`);
           }
         }}
       />
@@ -139,7 +143,10 @@ function Tile({ id, asset, alt, name, position, sortable, onPrev, onNext, onRemo
     <li ref={container.ref} style={container.style} className={cn('group relative overflow-hidden rounded-[10px] border bg-[color:var(--color-surface-2)]', isDragging ? 'border-[color:var(--color-border-strong)] shadow-[var(--shadow-md)]' : 'border-[color:var(--color-border)]')}>
       {asset ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={asset.publicUrl} alt={alt} loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
+        <>
+          <img src={thumbnailUrl(asset)} alt={alt} loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
+          {isVideoAsset(asset) && <VideoBadge />}
+        </>
       ) : (
         <div aria-hidden className="aspect-square w-full" />
       )}

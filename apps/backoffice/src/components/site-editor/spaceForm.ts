@@ -9,11 +9,9 @@ import type { TranslatableField } from '@/lib/forms/translations';
 
 const HERO_FIELDS = ['title', 'subtitle', 'note', 'metaLeft', 'metaRight', 'cta', 'imageAlt'] as const;
 const MANIFESTO_FIELDS = ['eyebrow', 'text'] as const;
-const SCHEDULE_TEXT_FIELDS = ['title', 'text', 'open', 'nextOpening', 'closed'] as const;
 
 export const COVER = 'Portada';
 export const INTRO = 'Texto de presentación';
-export const SCHEDULE_TEXTS = 'Textos del horario';
 export const TRANSLATABLE: TranslatableField[] = [
   { name: 'hero.title', label: 'Título', section: COVER },
   { name: 'hero.subtitle', label: 'Subtítulo', section: COVER },
@@ -22,10 +20,7 @@ export const TRANSLATABLE: TranslatableField[] = [
   { name: 'hero.metaRight', label: 'Dato a la derecha', section: COVER },
   { name: 'hero.cta', label: 'Texto del botón', section: COVER },
   { name: 'manifesto.eyebrow', label: 'Antetítulo', section: INTRO },
-  { name: 'manifesto.text', label: 'Texto', section: INTRO },
-  { name: 'scheduleTexts.open', label: 'Aviso de abierto', section: SCHEDULE_TEXTS },
-  { name: 'scheduleTexts.nextOpening', label: 'Aviso de próxima apertura', section: SCHEDULE_TEXTS },
-  { name: 'scheduleTexts.closed', label: 'Aviso de cerrado', section: SCHEDULE_TEXTS }
+  { name: 'manifesto.text', label: 'Texto', section: INTRO }
 ];
 export const IMAGE_ALT: TranslatableField = { name: 'hero.imageAlt', label: 'Descripción de la foto', section: COVER };
 
@@ -45,7 +40,6 @@ export const schema = z.object({
   }),
   manifesto: z.object({ eyebrow: i18nValues, text: i18nValues }),
   gallery: z.array(z.string()),
-  scheduleTexts: z.object({ title: i18nValues, text: i18nValues, open: i18nValues, nextOpening: i18nValues, closed: i18nValues }),
   // La dirección, el mapa y el contacto son los del restaurante: ninguna web lee los de un espacio.
   schedule: scheduleSchema
 });
@@ -62,7 +56,6 @@ export function toForm(space: Space, locales: string[]): SpaceFormValues {
     } as SpaceFormValues['hero'],
     manifesto: Object.fromEntries(MANIFESTO_FIELDS.map(f => [f, i18nToForm(space.manifesto[f], locales)])) as SpaceFormValues['manifesto'],
     gallery: space.gallery,
-    scheduleTexts: Object.fromEntries(SCHEDULE_TEXT_FIELDS.map(f => [f, i18nToForm(space.scheduleTexts[f], locales)])) as SpaceFormValues['scheduleTexts'],
     schedule: space.schedule.map(d => ({ day: d.day, shifts: d.shifts.map(s => ({ open: s.open, close: s.close })) }))
   };
 }
@@ -80,7 +73,6 @@ export function changedBlocks(space: Space): string[] {
   if (snap.name !== undefined) blocks.unshift(['Nombre', space.name, snap.name]);
   if (snap.gallery !== undefined) blocks.push(['Galería', space.gallery, snap.gallery]);
   if (snap.schedule !== undefined) blocks.push(['Horarios', scheduleForCompare(space.schedule), scheduleForCompare(snap.schedule)]);
-  if (snap.scheduleTexts !== undefined) blocks.push([SCHEDULE_TEXTS, space.scheduleTexts, snap.scheduleTexts]);
   return blocks.filter(([, now, before]) => !sameContent(now, before)).map(([label]) => label);
 }
 
@@ -106,10 +98,6 @@ export function toPatch(values: SpaceFormValues, space: Space): SpacePatch {
       ...Object.fromEntries(MANIFESTO_FIELDS.map(f => [f, i18nFromForm(space.manifesto[f], values.manifesto[f])]))
     },
     gallery: values.gallery,
-    scheduleTexts: {
-      ...space.scheduleTexts,
-      ...Object.fromEntries(SCHEDULE_TEXT_FIELDS.map(f => [f, i18nFromForm(space.scheduleTexts[f], values.scheduleTexts[f])]))
-    },
     schedule: values.schedule,
     // Guardar nunca publica: deja el contenido como borrador hasta que se pulse Publicar.
     state: 'draft'

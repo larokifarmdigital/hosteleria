@@ -14,12 +14,16 @@ export function useMediaList(filters?: ListFilters) {
   return useQuery({ queryKey: qk.media.list(filters), queryFn: () => api.media.list(filters) });
 }
 
+export function useStorageUsage(restaurantSlug: string) {
+  return useQuery({ queryKey: qk.media.usage(restaurantSlug), queryFn: () => api.media.usage(restaurantSlug) });
+}
+
 /** Sin toast de error: quien sube (`MediaUploader`) lo muestra junto al archivo, con «Reintentar». */
 export function useMediaUpload(restaurantSlug: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (vars: { file: File; size?: ImageSize | null; onProgress?: (fraction: number) => void; signal?: AbortSignal }) =>
-      uploadMedia(restaurantSlug, vars.file, { size: vars.size, onProgress: vars.onProgress, signal: vars.signal }),
+    mutationFn: (vars: { file: File; size?: ImageSize | null; poster?: Blob; onProgress?: (fraction: number) => void; signal?: AbortSignal }) =>
+      uploadMedia(restaurantSlug, vars.file, { size: vars.size, poster: vars.poster, onProgress: vars.onProgress, signal: vars.signal }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.media.all })
   });
 }

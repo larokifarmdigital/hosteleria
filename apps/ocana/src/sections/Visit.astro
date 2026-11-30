@@ -1,5 +1,4 @@
 ---
-import { t } from '@hosteleria/i18n-utils';
 import type { Espacio, Restaurant } from '../lib/queries';
 import { copyFor, fill } from '../lib/copy';
 import { buildHoursUi } from '../lib/hours';
@@ -16,7 +15,7 @@ interface Props {
   defaultLocale: string;
 }
 
-const { restaurant, espacios, locale, defaultLocale } = Astro.props;
+const { restaurant, espacios, locale } = Astro.props;
 const c = copyFor(locale);
 const { dir, mapSrc, mapsUrl } = getLocation(restaurant, locale);
 const contacto = restaurant.contacto ?? {};
@@ -26,8 +25,7 @@ const schedules = espacios.map(e => {
   return {
     key: e.slug?.current ?? e._id,
     name: e.nombre,
-    ui,
-    note: t(e.horariosTexto, locale, defaultLocale)
+    ui
   };
 });
 ---
@@ -77,7 +75,7 @@ const schedules = espacios.map(e => {
                     ))}
                   </dl>
                 ) : (
-                  <p class='mt-1 text-[15px] leading-snug text-ink-soft'>{s.note || c.hoursOnRequest}</p>
+                  <p class='mt-1 text-[15px] leading-snug text-ink-soft'>{c.hoursOnRequest}</p>
                 )}
               </div>
             ))}

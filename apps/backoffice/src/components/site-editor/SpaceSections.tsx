@@ -3,15 +3,15 @@
 import { FormProvider, useWatch } from 'react-hook-form';
 import { I18nField } from '@/components/editor/I18nField';
 import { ScheduleEditor } from '@/components/editor/ScheduleEditor';
-import { TranslationBadge } from '@/components/editor/TranslationBadge';
 import { ImageField } from '@/components/media/ImageField';
 import { ImageListField } from '@/components/media/ImageListField';
-import { Fold, Section } from '@/components/shared/Section';
+import { Section } from '@/components/shared/Section';
 import { LocaleTabs } from '@/components/space/LocaleTabs';
 import { Field } from '@/components/ui/Field';
 import { TextInput } from '@/components/ui/inputs';
 import { useEditor, useSpaceDraft } from './EditorContext';
-import { COVER, INTRO, SCHEDULE_TEXTS } from './spaceForm';
+import { COVER, INTRO } from './spaceForm';
+import { CONTENT_LIMITS } from '@/core/shared/domain';
 
 export type SpaceSectionKey = 'cover' | 'photos' | 'hours' | 'details' | 'name';
 
@@ -49,21 +49,7 @@ export function SpaceSection({ show }: { show: SpaceSectionKey }) {
       )}
 
       {show === 'hours' && (
-        <div className="flex flex-col gap-8">
-          <ScheduleEditor />
-          <Fold
-            title="Textos que acompañan al horario"
-            summary="Opcional. Si los dejas vacíos, la web usa sus textos de siempre."
-            badge={<TranslationBadge count={translations.inSection(SCHEDULE_TEXTS)} />}
-          >
-            {localeTabs}
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <I18nField name="scheduleTexts.open" label="Aviso de abierto" hint="Escribe {hora} donde va la hora de cierre: «Abierto hasta las {hora}»." {...i18n} />
-              <I18nField name="scheduleTexts.nextOpening" label="Aviso de próxima apertura" hint="Escribe {hora} donde va la hora de apertura: «Hoy abrimos a las {hora}»." {...i18n} />
-              <I18nField name="scheduleTexts.closed" label="Aviso de cerrado" hint="Por ejemplo, «Hoy cerramos»." {...i18n} />
-            </div>
-          </Fold>
-        </div>
+        <ScheduleEditor />
       )}
 
       {show === 'name' && (
@@ -99,10 +85,11 @@ function CoverFields({ i18n, mediaScope }: { i18n: I18nProps; mediaScope: MediaS
           <I18nField className="md:col-span-2" name="hero.subtitle" label="Subtítulo" {...i18n} />
           <div className="md:col-span-2">
             <ImageField
-              label="Foto de portada"
-              hint="Horizontal y de al menos 1600 px de ancho."
+              label="Foto o vídeo de portada"
+              hint="Horizontal y de al menos 1600 px de ancho. Un vídeo se ve sin sonido y en bucle."
               scope={mediaScope}
               purpose="hero"
+              allowVideo
               assetId={heroImageId || null}
               onChange={asset => {
                 setValue('hero.imageAssetId', asset?.id ?? '', { shouldDirty: true });
@@ -139,11 +126,12 @@ function GalleryField({ mediaScope }: { mediaScope: MediaScope }) {
   const gallery = useWatch({ control, name: 'gallery' });
   return (
     <ImageListField
-      label="Fotos de la galería"
-      hint="Horizontales o verticales, de al menos 800 px de ancho."
+      label="Fotos y vídeos de la galería"
+      hint="Fotos horizontales o verticales, de al menos 800 px de ancho, y vídeos cortos."
       scope={mediaScope}
       purpose="dish"
-      max={60}
+      allowVideo
+      max={CONTENT_LIMITS.galleryItems}
       assetIds={gallery}
       onChange={ids => setValue('gallery', ids, { shouldDirty: true })}
     />

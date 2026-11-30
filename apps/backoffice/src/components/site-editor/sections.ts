@@ -151,7 +151,7 @@ const RESTAURANT_SECTION_OF: Record<string, SectionKey> = {
 const SPACE_SECTION_OF: Record<string, SectionKey> = {
   name: 'cover', descriptor: 'cover',
   hero: 'cover', manifesto: 'cover', gallery: 'photos',
-  schedule: 'hours', scheduleTexts: 'hours'
+  schedule: 'hours'
 };
 
 /** Los textos de la plantilla van cada uno donde se ven: títulos de carta, de galería, reserva y pie. */

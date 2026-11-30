@@ -29,6 +29,7 @@ export const ErrorCode = {
   TRANSLATIONS_INCOMPLETE: 'TRANSLATIONS_INCOMPLETE',
   UPLOAD_NOT_FOUND_IN_R2: 'UPLOAD_NOT_FOUND_IN_R2',
   UPLOAD_SIZE_MISMATCH: 'UPLOAD_SIZE_MISMATCH',
+  VIDEO_NOT_ALLOWED: 'VIDEO_NOT_ALLOWED',
   INVALID_OR_EXPIRED_TOKEN: 'INVALID_OR_EXPIRED_TOKEN',
   MISSING_SLUG: 'MISSING_SLUG',
   // ─── 401 ────────────────────────────────────────────────────────
@@ -54,6 +55,7 @@ export const ErrorCode = {
   EMAIL_TAKEN: 'EMAIL_TAKEN',
   LANGUAGE_CODE_TAKEN: 'LANGUAGE_CODE_TAKEN',
   SPACE_SLUG_TAKEN: 'SPACE_SLUG_TAKEN',
+  STORAGE_QUOTA_EXCEEDED: 'STORAGE_QUOTA_EXCEEDED',
   // ─── 429 ────────────────────────────────────────────────────────
   RATE_LIMITED: 'RATE_LIMITED',
   // ─── 500 ────────────────────────────────────────────────────────

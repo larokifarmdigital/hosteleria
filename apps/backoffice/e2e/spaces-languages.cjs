@@ -216,7 +216,7 @@ const cleanup = async (original) => {
     await menu.waitFor();
     check('la portada avisa en el menú de sus traducciones pendientes', /falta traducir 2 textos/.test(await menu.getByRole('button', { name: /^Portada/ }).innerText()));
     await menu.getByRole('button', { name: /^Horario/ }).click();
-    check('el horario va en su sección, con sus textos plegados', /s=hours/.test(p.url()) && await p.getByRole('group', { name: 'Lunes' }).isVisible() && await p.getByText('Textos que acompañan al horario').isVisible());
+    check('el horario va en su sección, sin textos propios', /s=hours/.test(p.url()) && await p.getByRole('group', { name: 'Lunes' }).isVisible() && await p.getByText('Textos que acompañan al horario').count() === 0);
     await audit(p, 'espacio: horario');
     await p.goto(`${BASE}/restaurants/pruebas?s=contact&e=${SP}`);
     // El contacto es uno solo, el del restaurante: el espacio ya no tiene el suyo.

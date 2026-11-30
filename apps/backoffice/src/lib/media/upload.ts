@@ -6,6 +6,7 @@ import type { ImageSize } from './imageChecks';
 
 interface Options {
   size?: ImageSize | null;
+  poster?: Blob;
   /** Fracción subida, de 0 a 1. */
   onProgress?: (fraction: number) => void;
   /** Cancela la subida en curso; lo ya creado en el api se limpia. */
@@ -13,15 +14,17 @@ interface Options {
 }
 
 /** Pide la URL firmada, sube el archivo directo a R2 y lo confirma en el api. */
-export async function uploadMedia(restaurantSlug: string, file: File, { size, onProgress, signal }: Options = {}): Promise<MediaAsset> {
-  const { uploadUrl, mediaId } = await api.media.uploadUrl({
+export async function uploadMedia(restaurantSlug: string, file: File, { size, poster, onProgress, signal }: Options = {}): Promise<MediaAsset> {
+  const { uploadUrl, mediaId, posterUploadUrl } = await api.media.uploadUrl({
     restaurantSlug,
     filename: file.name,
     mimeType: file.type,
-    sizeBytes: file.size
+    sizeBytes: file.size,
+    ...(poster ? { posterSizeBytes: poster.size } : {})
   });
 
   try {
+    if (poster && posterUploadUrl) await putWithProgress(posterUploadUrl, poster, undefined, signal);
     await putWithProgress(uploadUrl, file, onProgress, signal);
   } catch (err) {
     // El api ya creó la fila al dar la URL: sin esto quedaría en la lista una foto que no existe.
@@ -34,9 +37,9 @@ export async function uploadMedia(restaurantSlug: string, file: File, { size, on
 
 // XMLHttpRequest y no `fetch`: `fetch` no informa del progreso de subida.
 // Va sin cookie ni cabeceras propias, que R2 rechazaría.
-function putWithProgress(url: string, file: File, onProgress?: (fraction: number) => void, signal?: AbortSignal): Promise<void> {
+function putWithProgress(url: string, file: Blob, onProgress?: (fraction: number) => void, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    const failure = new Error('No se ha podido subir la foto. Comprueba la conexión y vuelve a intentarlo.');
+    const failure = new Error('No se ha podido subir el archivo. Comprueba la conexión y vuelve a intentarlo.');
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', url);
     xhr.setRequestHeader('Content-Type', file.type);

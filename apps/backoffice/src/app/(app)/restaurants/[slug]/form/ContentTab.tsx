@@ -18,6 +18,7 @@ import { localKindOf, sectionMeta } from '@/components/site-editor/sections';
 import { FeatureIconPicker } from './FeatureIconPicker';
 import { FEATURE_ICON_SRC } from './featureIcons';
 import { SvgIcon } from '@/components/ui/SvgIcon';
+import { CONTENT_LIMITS } from '@/core/shared/domain';
 
 type I18n = Record<string, string> | undefined;
 /** Texto de un campo traducible en el idioma principal o, si falta, en el primero que lo tenga. */
@@ -53,7 +54,7 @@ export function ContentTab({ show, i18n, mediaScope, localeTabs, pendingIn }: Ta
                 hint="Hasta 3 fotos. La primera es la principal."
                 scope={mediaScope}
                 purpose="dish"
-                max={3}
+                max={CONTENT_LIMITS.aboutPhotos}
                 assetIds={aboutImages ?? []}
                 onChange={ids => setValue('about.imageAssetIds', ids, { shouldDirty: true })}
               />
@@ -72,7 +73,7 @@ export function ContentTab({ show, i18n, mediaScope, localeTabs, pendingIn }: Ta
               </div>
             </Section>
 
-            <Section title="Ventajas con icono" description="Hasta 6, cada una con un icono, un título corto y una frase.">
+            <Section title="Ventajas con icono" description={`Hasta ${CONTENT_LIMITS.groupFeatures}, cada una con un icono, un título corto y una frase.`}>
               <ItemList
                 name="groups.features"
                 itemLabel={i => `Ventaja ${i + 1}`}
@@ -84,7 +85,7 @@ export function ContentTab({ show, i18n, mediaScope, localeTabs, pendingIn }: Ta
                 })}
                 addLabel="Añadir ventaja"
                 emptyText={`Por ejemplo, ${examples.feature}.`}
-                max={6}
+                max={CONTENT_LIMITS.groupFeatures}
                 newItem={() => ({ id: newItemId(), icon: 'users', label: emptyI18n(), text: emptyI18n() })}
                 focusField={i => `groups.features.${i}.label.${i18n.activeLocale}`}
               >
@@ -106,7 +107,7 @@ export function ContentTab({ show, i18n, mediaScope, localeTabs, pendingIn }: Ta
                 summary={(item, locale) => ({ title: textOf(item.text, locale) })}
                 addLabel="Añadir punto"
                 emptyText={`Por ejemplo, ${examples.highlight}.`}
-                max={12}
+                max={CONTENT_LIMITS.groupHighlights}
                 newItem={() => ({ id: newItemId(), text: emptyI18n() })}
                 focusField={i => `groups.highlights.${i}.text.${i18n.activeLocale}`}
               >
@@ -137,7 +138,7 @@ export function ContentTab({ show, i18n, mediaScope, localeTabs, pendingIn }: Ta
                 summary={(item, locale) => ({ title: textOf(item.question, locale), detail: textOf(item.answer, locale) })}
                 addLabel="Añadir pregunta"
                 emptyText="Por ejemplo, «¿Tenéis opciones sin gluten?»."
-                max={40}
+                max={CONTENT_LIMITS.faqItems}
                 newItem={() => ({ id: newItemId(), question: emptyI18n(), answer: emptyI18n() })}
                 focusField={i => `faq.items.${i}.question.${i18n.activeLocale}`}
               >
@@ -161,7 +162,7 @@ export function ContentTab({ show, i18n, mediaScope, localeTabs, pendingIn }: Ta
               summary={(item, locale) => ({ title: textOf(item.title, locale), detail: textOf(item.text, locale) })}
               addLabel="Añadir bloque"
               emptyText="Las tarjetas de la portada que llevan a cada espacio o a una sección."
-              max={12}
+              max={CONTENT_LIMITS.homeBlocks}
               newItem={() => ({ id: newItemId(), title: emptyI18n(), text: emptyI18n(), imageAssetId: '', ctaText: emptyI18n(), ctaHref: '' })}
               focusField={i => `homeBlocks.${i}.title.${i18n.activeLocale}`}
             >

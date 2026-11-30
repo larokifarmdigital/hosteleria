@@ -80,7 +80,10 @@ import {
   GetMediaReferencesUseCase,
   GetMediaUrlsUseCase,
   CreateIconWithBackgroundUseCase,
-  DeleteMediaUseCase
+  DeleteMediaUseCase,
+  GetStorageUsageUseCase,
+  SharpImageOptimizer,
+  objectKeysOf
 } from '@/core/media';
 import {
   FetchRebuildHookCaller,
@@ -165,7 +168,7 @@ export function buildContainer(env: Env) {
       delete: new DeleteRestaurantUseCase(restaurantsRepo, {
         list: slug => mediaRepo.list({ restaurantSlug: slug }),
         remove: async m => {
-          await storage.delete(m.r2Key);
+          for (const key of objectKeysOf(m)) await storage.delete(key);
           await mediaRepo.deleteById(m.id);
         }
       }),
@@ -248,7 +251,8 @@ export function buildContainer(env: Env) {
     media: {
       list: new ListMediaUseCase(mediaRepo),
       requestUpload: new RequestMediaUploadUseCase(mediaRepo, storage),
-      confirmUpload: new ConfirmMediaUploadUseCase(mediaRepo, storage),
+      confirmUpload: new ConfirmMediaUploadUseCase(mediaRepo, storage, new SharpImageOptimizer()),
+      storageUsage: new GetStorageUsageUseCase(mediaRepo),
       update: new UpdateMediaUseCase(mediaRepo),
       references: new GetMediaReferencesUseCase(mediaRepo),
       urls: new GetMediaUrlsUseCase(mediaRepo, env.R2_PUBLIC_URL),

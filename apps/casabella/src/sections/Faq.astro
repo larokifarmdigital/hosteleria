@@ -14,15 +14,16 @@ const { restaurant, locale, defaultLocale } = Astro.props;
 
 if (!restaurant.faq?.length) return null;
 
-const eyebrowText =
+// Lo del backoffice manda; estos son los textos si se deja vacío.
+const eyebrowText = t(restaurant.faqEyebrow, locale, defaultLocale) || (
   locale === 'en' ? 'Frequently asked questions' :
   locale === 'ca' ? 'Preguntes freqüents' :
-  'Preguntas frecuentes';
+  'Preguntas frecuentes');
 
-const titleText =
+const titleText = t(restaurant.faqTitulo, locale, defaultLocale) || (
   locale === 'en' ? 'Good to know' :
   locale === 'ca' ? 'Abans de venir' :
-                    'Antes de venir';
+                    'Antes de venir');
 
 const [first, ...rest] = titleText.split(' ');
 const phone = restaurant.contacto?.telefono ?? '';

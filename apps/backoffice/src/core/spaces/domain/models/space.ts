@@ -93,11 +93,8 @@ export function spaceTranslatableTexts(c: Partial<SpaceContent>): Record<string,
     // Sin foto, su descripción no se enseña.
     ...(c.hero?.imageAssetId ? { 'Descripción de la foto': c.hero.imageAlt } : {}),
     'Antetítulo de la presentación': c.manifesto?.eyebrow,
-    'Texto de presentación': c.manifesto?.text,
-    // El título y el texto del horario no los enseña ninguna web: no cuentan.
-    'Horarios: aviso de abierto': c.scheduleTexts?.open,
-    'Horarios: aviso de próxima apertura': c.scheduleTexts?.nextOpening,
-    'Horarios: aviso de cerrado': c.scheduleTexts?.closed
+    // Los textos del horario los fija la web, no el backoffice.
+    'Texto de presentación': c.manifesto?.text
   };
 }
 

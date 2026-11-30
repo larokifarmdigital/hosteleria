@@ -76,6 +76,18 @@ export class DrizzleMediaRepository implements MediaRepository {
     return rowToMedia(row);
   }
 
+  async usedKb(restaurantId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ kb: sql<string>`coalesce(sum(${mediaAssets.sizeKb}), 0)` })
+      .from(mediaAssets)
+      .where(eq(mediaAssets.restaurantId, restaurantId));
+    return Number(row?.kb ?? 0);
+  }
+
+  async replaceObject(id: string, patch: Pick<MediaAsset, 'r2Key' | 'name' | 'mimeType' | 'sizeKb' | 'width' | 'height'>): Promise<void> {
+    await this.db.update(mediaAssets).set(patch).where(eq(mediaAssets.id, id));
+  }
+
   async update(id: string, patch: Partial<Pick<MediaAsset, 'usage' | 'hasAltText' | 'altText'>>): Promise<void> {
     if (Object.keys(patch).length === 0) return;
     await this.db.update(mediaAssets).set(patch).where(eq(mediaAssets.id, id));

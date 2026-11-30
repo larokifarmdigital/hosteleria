@@ -5,11 +5,13 @@ import type { ContentImage } from '../../lib/queries';
 import type { CampoI18n } from '@hosteleria/i18n-utils';
 import { copyFor, fill } from '../../lib/copy';
 import { img } from '../../lib/content';
+import { videoOf } from '../../lib/media';
 import Photo from '../../components/Photo.astro';
 import Icon from '../../components/Icon.astro';
 import arrowLeftIcon from '../../assets/icons/arrow-left.svg?raw';
 import arrowRightIcon from '../../assets/icons/arrow-right.svg?raw';
 import arrowsOutIcon from '../../assets/icons/arrows-out.svg?raw';
+import playIcon from '../../assets/icons/play.svg?raw';
 import squaresFourIcon from '../../assets/icons/squares-four.svg?raw';
 import xIcon from '../../assets/icons/x.svg?raw';
 import SplitText from '../../components/SplitText.astro';
@@ -26,7 +28,8 @@ const photos = images
   .map(image => ({
     image,
     src: img.url(image),
-    alt: t((image as { alt?: CampoI18n }).alt, locale, defaultLocale)
+    alt: t((image as { alt?: CampoI18n }).alt, locale, defaultLocale),
+    video: videoOf(image)
   }))
   .filter(p => p.src);
 const total = photos.length;
@@ -41,6 +44,8 @@ const cell = (i: number) => {
   return 'col-span-1';
 };
 const more = total - n;
+const openLabel = (p: (typeof photos)[number], i: number) =>
+  p.video ? (p.alt ? fill(c.watchVideo, { alt: p.alt }) : fill(c.openVideo, { n: i + 1, total })) : fill(c.openPhoto, { n: i + 1, total });
 ---
 
 {
@@ -63,7 +68,7 @@ const more = total - n;
                 type='button'
                 class='zoom group relative block size-full'
                 data-gallery-open={i}
-                aria-label={i === n - 1 && more > 0 ? fill(c.seeAllPhotos, { total }) : fill(c.openPhoto, { n: i + 1, total })}
+                aria-label={i === n - 1 && more > 0 ? fill(c.seeAllPhotos, { total }) : openLabel(p, i)}
                 aria-haspopup='dialog'
               >
                 <Photo image={p.image} locale={locale} defaultLocale={defaultLocale} decorative class='size-full object-cover' sizes={i === 0 ? '(min-width: 768px) 50vw, 100vw' : '(min-width: 768px) 25vw, 50vw'} />
@@ -72,6 +77,8 @@ const more = total - n;
                     <span class='display text-[clamp(48px,5vw,72px)] italic leading-none'>+{more}</span>
                     <Icon svg={squaresFourIcon} size={22} />
                   </span>
+                ) : p.video ? (
+                  <span class='play-badge' aria-hidden='true'><Icon svg={playIcon} size={26} /></span>
                 ) : (
                   <span class='expand' aria-hidden='true'><Icon svg={arrowsOutIcon} size={18} /></span>
                 )}
@@ -93,6 +100,7 @@ const more = total - n;
 
           <figure class='stage'>
             <img class='stage-img' alt='' data-gallery-img />
+            <video class='stage-img' controls playsinline preload='metadata' hidden data-gallery-video />
             <figcaption class='mx-auto mt-4 max-w-[70ch] px-6 text-center text-[15px] text-ink-soft' data-gallery-caption />
             <button type='button' class='round-btn nav-prev' data-gallery-prev>
               <Icon svg={arrowLeftIcon} size={22} />
@@ -107,15 +115,16 @@ const more = total - n;
           <ul class='thumbs' aria-label={c.thumbnails}>
             {photos.map((p, i) => (
               <li>
-                <button type='button' class='thumb' data-gallery-thumb={i} aria-label={fill(c.openPhoto, { n: i + 1, total })}>
+                <button type='button' class='thumb relative' data-gallery-thumb={i} aria-label={openLabel(p, i)}>
                   <Photo image={p.image} locale={locale} defaultLocale={defaultLocale} decorative class='size-full object-cover' sizes='96px' />
+                  {p.video && <span class='thumb-play' aria-hidden='true'><Icon svg={playIcon} size={16} /></span>}
                 </button>
               </li>
             ))}
           </ul>
         </div>
       </dialog>
-      <script is:inline type='application/json' data-gallery-photos set:html={JSON.stringify(photos.map(p => ({ src: p.src, alt: p.alt })))} />
+      <script is:inline type='application/json' data-gallery-photos set:html={JSON.stringify(photos.map(p => ({ src: p.src, alt: p.alt, video: p.video })))} />
     </section>
   )
 }
@@ -132,6 +141,18 @@ const more = total - n;
     opacity: 0; transition: opacity .25s ease;
   }
   @media (hover: hover) and (pointer: fine) { .group:hover .expand { opacity: 1; } }
+
+  .play-badge {
+    position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center;
+    width: 64px; height: 64px; border-radius: 999px;
+    background: rgb(20 11 15 / 0.72); color: var(--color-ink); border: 1px solid var(--color-line-strong);
+    transition: background-color .25s ease, scale .3s var(--ease-out-soft);
+  }
+  @media (hover: hover) and (pointer: fine) { .group:hover .play-badge { background: var(--color-cta); scale: 1.06; } }
+  .thumb-play {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    background: rgb(20 11 15 / 0.35); color: var(--color-ink);
+  }
   .group:focus-visible .expand { opacity: 1; }
 
   .viewer {
@@ -145,6 +166,8 @@ const more = total - n;
     max-width: 100%; max-height: calc(100% - 3.5rem); margin: 0 auto; object-fit: contain;
     border-radius: 14px; touch-action: pan-y;
   }
+  video.stage-img { width: 100%; }
+  .stage-img[hidden] { display: none; }
   @media (min-width: 768px) { .stage { padding: 0 96px; } }
 
   .round-btn {
@@ -191,6 +214,8 @@ const more = total - n;
     if (!dialog || !data) return;
     var photos = JSON.parse(data.textContent);
     var image = dialog.querySelector('[data-gallery-img]');
+    var video = dialog.querySelector('[data-gallery-video]');
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     var caption = dialog.querySelector('[data-gallery-caption]');
     var count = dialog.querySelector('[data-gallery-count]');
     var thumbs = Array.from(dialog.querySelectorAll('[data-gallery-thumb]'));
@@ -198,11 +223,26 @@ const more = total - n;
 
     function show(i, dir) {
       current = (i + photos.length) % photos.length;
-      image.removeAttribute('data-dir');
-      void image.offsetWidth;
-      image.src = photos[current].src;
-      image.alt = photos[current].alt;
-      image.setAttribute('data-dir', dir);
+      var item = photos[current];
+      var el = item.video ? video : image;
+      video.pause();
+      image.hidden = !!item.video;
+      video.hidden = !item.video;
+      el.removeAttribute('data-dir');
+      void el.offsetWidth;
+      if (item.video) {
+        video.poster = item.src;
+        video.src = item.video.url;
+        if (item.alt) video.setAttribute('aria-label', item.alt);
+        else video.removeAttribute('aria-label');
+        // Lo abrió un clic o una tecla: puede sonar. Con movimiento reducido, espera al botón de reproducir.
+        if (!reduce) video.play().catch(function () {});
+      } else {
+        if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
+        image.src = item.src;
+        image.alt = item.alt;
+      }
+      el.setAttribute('data-dir', dir);
       caption.textContent = photos[current].alt;
       count.textContent = (current + 1) + ' / ' + photos.length;
       thumbs.forEach(function (t, j) {
@@ -223,6 +263,7 @@ const more = total - n;
     dialog.querySelector('[data-gallery-prev]').addEventListener('click', function () { show(current - 1, 'prev'); });
     dialog.querySelector('[data-gallery-next]').addEventListener('click', function () { show(current + 1, 'next'); });
     dialog.addEventListener('keydown', function (e) {
+      if (e.target === video) return;
       if (e.key === 'ArrowLeft') show(current - 1, 'prev');
       if (e.key === 'ArrowRight') show(current + 1, 'next');
     });
@@ -233,6 +274,9 @@ const more = total - n;
       var dx = e.clientX - startX; startX = null;
       if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1), dx < 0 ? 'next' : 'prev');
     });
-    dialog.addEventListener('close', function () { if (opener) opener.focus(); });
+    dialog.addEventListener('close', function () {
+      video.pause();
+      if (opener) opener.focus();
+    });
   })();
 </script>

@@ -14,7 +14,8 @@ import { cn } from '@/lib/utils';
 import { AltTextForm } from './AltTextForm';
 import { MediaDeleteDialog } from './MediaDeleteDialog';
 import { MediaUploader } from './MediaUploader';
-import { mediaLabel, missingAltLocales, type MediaScope } from './types';
+import { isVideoAsset, mediaLabel, missingAltLocales, thumbnailUrl, type MediaScope } from './types';
+import { VideoBadge } from './VideoBadge';
 
 interface Props {
   open: boolean;
@@ -29,6 +30,7 @@ interface Props {
   onSelect?: (asset: MediaAsset) => void;
   /** Para listas de fotos: se marcan varias y se añaden juntas, hasta `max`. */
   multiple?: { max: number; onSelectMany: (assets: MediaAsset[]) => void };
+  allowVideo?: boolean;
 }
 
 /**
@@ -37,12 +39,14 @@ interface Props {
  * Desde aquí también se cambia la descripción de una foto o se borra (menú «⋯» de cada una):
  * ya no hay una pantalla aparte con todas las fotos.
  */
-export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeIds, onSelect, multiple }: Props) {
+export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeIds, onSelect, multiple, allowVideo = false }: Props) {
   const mediaQuery = useMediaList({ restaurantSlug: scope.restaurantSlug });
-  const media = (mediaQuery.data ?? []).filter(m => !excludeIds?.includes(m.id));
+  const media = (mediaQuery.data ?? []).filter(m => !excludeIds?.includes(m.id) && (allowVideo || !isVideoAsset(m)));
+  const [one, many] = allowVideo ? ['archivo', 'archivos'] : ['foto', 'fotos'];
   // `use`: tras describirla se usa; `edit`: solo se cambia la descripción y se vuelve a las fotos.
   const [describing, setDescribing] = useState<{ asset: MediaAsset; then: 'use' | 'edit' } | null>(null);
   const [deleting, setDeleting] = useState<MediaAsset | null>(null);
+  const describingThis = describing && isVideoAsset(describing.asset) ? 'este vídeo' : 'esta foto';
   // Solo en modo `multiple`: ids marcados, en el orden en que se marcaron.
   const [picked, setPicked] = useState<string[]>([]);
   const full = !!multiple && picked.length >= multiple.max;
@@ -69,15 +73,15 @@ export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeI
       open={open}
       onClose={close}
       size="lg"
-      title={describing ? 'Describe la foto' : multiple ? 'Elegir fotos' : 'Elegir foto'}
-      description={describing?.then === 'edit' ? 'Lo que oye quien no puede ver la foto. Cambia en todos los sitios donde se usa.' : describing ? 'Hace falta una descripción para poder usarla.' : multiple ? 'Marca las que quieras añadir, o sube nuevas.' : 'Sube una nueva o elige una de las que ya tienes.'}
+      title={describing ? (isVideoAsset(describing.asset) ? 'Describe el vídeo' : 'Describe la foto') : allowVideo ? (multiple ? 'Elegir fotos o vídeos' : 'Elegir foto o vídeo') : multiple ? 'Elegir fotos' : 'Elegir foto'}
+      description={describing?.then === 'edit' ? 'Lo que oye quien no puede verlo. Cambia en todos los sitios donde se usa.' : describing ? 'Hace falta una descripción para poder usarla.' : multiple ? 'Marca las que quieras añadir, o sube nuevas.' : 'Sube una nueva o elige una de las que ya tienes.'}
     >
       {describing ? (
         <AltTextForm
           asset={describing.asset}
           scope={scope}
-          submitLabel={describing.then === 'edit' ? 'Guardar descripción' : multiple ? 'Guardar y marcar esta foto' : 'Guardar y usar esta foto'}
-          cancelLabel="Volver a las fotos"
+          submitLabel={describing.then === 'edit' ? 'Guardar descripción' : multiple ? `Guardar y marcar ${describingThis}` : `Guardar y usar ${describingThis}`}
+          cancelLabel={allowVideo ? 'Volver a la lista' : 'Volver a las fotos'}
           onCancel={() => setDescribing(null)}
           onSaved={describing.then === 'edit' ? () => setDescribing(null) : use}
         />
@@ -86,11 +90,11 @@ export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeI
           <section aria-labelledby="picker-upload">
             <h3 id="picker-upload" className="m-0 mb-2.5 text-[14px] font-bold">{multiple ? 'Subir nuevas' : 'Subir nueva'}</h3>
             {/* Con varias a la vez, las subidas quedan abajo, en «Tus fotos», para describirlas y marcarlas. */}
-            <MediaUploader restaurantSlug={scope.restaurantSlug} purpose={purpose} multiple={!!multiple} onUploaded={multiple ? undefined : choose} />
+            <MediaUploader restaurantSlug={scope.restaurantSlug} purpose={purpose} multiple={!!multiple} allowVideo={allowVideo} onUploaded={multiple ? undefined : choose} />
           </section>
 
           <section aria-labelledby="picker-library">
-            <h3 id="picker-library" className="m-0 mb-2.5 text-[14px] font-bold">Tus fotos</h3>
+            <h3 id="picker-library" className="m-0 mb-2.5 text-[14px] font-bold">{allowVideo ? 'Tus fotos y vídeos' : 'Tus fotos'}</h3>
             <QueryBoundary queries={[mediaQuery]}>
               {media.length === 0 ? (
                 <p className="m-0 text-[13.5px] text-[color:var(--color-muted)]">
@@ -103,11 +107,12 @@ export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeI
                     const needsAlt = missingAltLocales(asset, scope.locales).length > 0;
                     const isPicked = picked.includes(asset.id);
                     const label = mediaLabel(asset, scope.defaultLocale);
+                    const kind = isVideoAsset(asset) ? 'el vídeo' : 'la foto';
                     return (
                       <li key={asset.id} className="relative">
                         <button
                           type="button"
-                          aria-label={multiple ? `Marcar la foto: ${label}` : `Usar la foto: ${label}${isCurrent ? ' (la actual)' : ''}`}
+                          aria-label={multiple ? `Marcar ${kind}: ${label}` : `Usar ${kind}: ${label}${isCurrent ? ' (la actual)' : ''}`}
                           aria-pressed={multiple ? isPicked : undefined}
                           disabled={full && !isPicked}
                           onClick={() => choose(asset)}
@@ -117,7 +122,10 @@ export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeI
                           )}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={asset.publicUrl} alt="" loading="lazy" decoding="async" className="aspect-square w-full bg-[color:var(--color-copper-100)] object-cover" />
+                          <span className="relative block">
+                            <img src={thumbnailUrl(asset)} alt="" loading="lazy" decoding="async" className="aspect-square w-full bg-[color:var(--color-copper-100)] object-cover" />
+                            {isVideoAsset(asset) && <VideoBadge />}
+                          </span>
                           {isPicked && (
                             <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[color:var(--color-accent-fg)] px-2 py-0.5 text-[11px] font-semibold text-white">
                               <Check aria-hidden className="h-3 w-3" />
@@ -155,11 +163,11 @@ export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeI
             <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--color-border)] bg-white px-5 py-3.5">
               <p role="status" className="m-0 text-[13.5px] text-[color:var(--color-ink-soft)]">
                 {picked.length === 0
-                  ? 'Ninguna foto marcada.'
-                  : `${picked.length === 1 ? '1 foto marcada' : `${picked.length} fotos marcadas`}${full ? `: no caben más (máximo ${multiple.max}).` : '.'}`}
+                  ? `Ningún${allowVideo ? '' : 'a'} ${one} marcad${allowVideo ? 'o' : 'a'}.`
+                  : `${picked.length === 1 ? `1 ${one} marcad${allowVideo ? 'o' : 'a'}` : `${picked.length} ${many} marcad${allowVideo ? 'o' : 'a'}s`}${full ? `: no caben más (máximo ${multiple.max}).` : '.'}`}
               </p>
               <Button variant="primary" disabled={picked.length === 0} onClick={addPicked}>
-                {picked.length <= 1 ? 'Añadir foto' : `Añadir ${picked.length} fotos`}
+                {picked.length <= 1 ? `Añadir ${one}` : `Añadir ${picked.length} ${many}`}
               </Button>
             </div>
           )}

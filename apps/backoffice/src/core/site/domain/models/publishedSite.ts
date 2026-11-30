@@ -1,7 +1,7 @@
 import type { I18nValue } from '@/core/shared/domain';
 import type { Dish, DishCategory, DishKind, Wine, WineCategory } from '@/core/menu/domain';
 import type { LegalPage, LegalPageType } from '@/core/legal/domain';
-import type { MediaAsset } from '@/core/media/domain';
+import { posterKeyOf, type MediaAsset } from '@/core/media/domain';
 import {
   RESTAURANT_CONTENT_KEYS,
   restaurantMediaUses,
@@ -30,6 +30,7 @@ export interface PublishedMedia {
   height: number | null;
   mimeType: string;
   alt: I18nValue;
+  posterUrl?: string;
 }
 
 export interface PublishedDish {
@@ -217,7 +218,11 @@ export function buildPublishedSite(
   const mediaMap: Record<string, PublishedMedia> = {};
   for (const m of media) {
     if (!wanted.has(m.id) || !m.confirmedAt || m.restaurantId !== r.id) continue;
-    mediaMap[m.id] = { url: `${base}/${m.r2Key}`, width: m.width, height: m.height, mimeType: m.mimeType, alt: m.altText ?? {} };
+    const poster = posterKeyOf(m);
+    mediaMap[m.id] = {
+      url: `${base}/${m.r2Key}`, width: m.width, height: m.height, mimeType: m.mimeType, alt: m.altText ?? {},
+      ...(poster ? { posterUrl: `${base}/${poster}` } : {})
+    };
   }
 
   // jsonb y la tabla de idiomas no guardan orden: se fija uno para que dos

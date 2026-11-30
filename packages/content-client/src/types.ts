@@ -43,12 +43,7 @@ export type Espacio = {
   manifiestoTexto?: CampoI18n;
   // Galería
   galeria?: ContentImage[];
-  // Horarios
-  horariosTitulo?: CampoI18n;
-  horariosTexto?: CampoI18n;
-  horariosAbierto?: CampoI18n;
-  horariosProximaApertura?: CampoI18n;
-  horariosCerrado?: CampoI18n;
+  // Horarios: solo los días y horas; los textos que los acompañan los pone cada web.
   horariosSemana?: DayHours[];
   // Contacto propio del espacio (opcional; fallback al del restaurante)
   direccion?: {

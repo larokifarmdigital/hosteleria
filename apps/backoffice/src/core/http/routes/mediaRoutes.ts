@@ -8,9 +8,10 @@ import { mediaToDto } from '../dto/mediaDto';
 import { MediaNotFoundError, type MediaAsset } from '@/core/media';
 import { RestaurantNotFoundError } from '@/core/restaurants';
 import type { AppBindings } from '../types';
+import { MB, MEDIA_LIMITS } from '@/core/shared/domain';
 
-const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
-const MAX_SIZE_KB = 10_000;
+const IMAGE_TYPES: readonly string[] = MEDIA_LIMITS.image.types;
+const VIDEO_TYPES: readonly string[] = MEDIA_LIMITS.video.storedTypes;
 
 // El browser sube directo a R2 con la presigned URL (5 min); `confirm` hace
 // HEAD contra R2 y marca listo o hace rollback.
@@ -28,6 +29,7 @@ export function createMediaRoutes() {
       filename: body.filename,
       mimeType: body.mimeType,
       sizeBytes: body.sizeBytes,
+      posterSizeBytes: body.posterSizeBytes,
       uploadedBy: user.id
     });
     return c.json(result);
@@ -59,6 +61,13 @@ export function createMediaRoutes() {
       dryRun: body.dryRun
     });
     return c.json({ transparent: result.transparent, media: await enrichMedia(c, result.asset) }, result.asset.id === id ? 200 : 201);
+  });
+
+  app.get('/usage', async (c) => {
+    const slug = c.req.query('restaurantSlug');
+    if (!slug) throw new HTTPException(400, { message: 'Falta restaurantSlug' });
+    const restaurantId = await assertRestaurantAccess(c, slug);
+    return c.json(await c.get('container').media.storageUsage.execute(restaurantId));
   });
 
   app.get('/', async (c) => {
@@ -174,8 +183,17 @@ const iconBackgroundSchema = z.object({
 const uploadUrlSchema = z.object({
   restaurantSlug: z.string().min(1),
   filename: z.string().min(1),
-  mimeType: z.string().refine(m => ALLOWED_MIME.includes(m), 'mimetype no permitido'),
-  sizeBytes: z.number().int().positive().max(MAX_SIZE_KB * 1024)
+  mimeType: z.string().refine(m => IMAGE_TYPES.includes(m) || VIDEO_TYPES.includes(m), 'mimetype no permitido'),
+  sizeBytes: z.number().int().positive(),
+  posterSizeBytes: z.number().int().positive().max(5 * MB).optional()
+}).superRefine((body, ctx) => {
+  const video = VIDEO_TYPES.includes(body.mimeType);
+  const maxMb = video ? MEDIA_LIMITS.video.maxStoredMb : MEDIA_LIMITS.image.maxStoredMb;
+  if (body.sizeBytes > maxMb * MB) {
+    ctx.addIssue({ code: 'custom', path: ['sizeBytes'], message: `Pesa más de ${maxMb} MB, el máximo para ${video ? 'un vídeo' : 'una foto'}.` });
+  }
+  if (video && !body.posterSizeBytes) ctx.addIssue({ code: 'custom', path: ['posterSizeBytes'], message: 'Falta la carátula del vídeo.' });
+  if (!video && body.posterSizeBytes) ctx.addIssue({ code: 'custom', path: ['posterSizeBytes'], message: 'Solo los vídeos llevan carátula.' });
 });
 
 const confirmSchema = z.object({

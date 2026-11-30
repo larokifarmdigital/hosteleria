@@ -8,3 +8,4 @@ export * from './getMediaUrlsUseCase';
 export * from './listMediaUseCase';
 export * from './requestMediaUploadUseCase';
 export * from './updateMediaUseCase';
+export * from './getStorageUsageUseCase';

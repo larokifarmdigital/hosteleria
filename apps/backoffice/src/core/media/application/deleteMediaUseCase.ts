@@ -1,6 +1,6 @@
 import type { MediaRepository } from '../domain/repositories/mediaRepository';
 import type { MediaStorage } from '../domain/services/mediaStorage';
-import { MediaNotFoundError, MediaHasReferencesError } from '../domain/models/media';
+import { MediaNotFoundError, MediaHasReferencesError, objectKeysOf } from '../domain/models/media';
 
 export class DeleteMediaUseCase {
   constructor(
@@ -26,7 +26,7 @@ export class DeleteMediaUseCase {
     // queda y el admin puede reintentar. El orden inverso dejaría un
     // fantasma huérfano en R2 que ya nadie podría borrar.
     try {
-      await this.storage.delete(m.r2Key);
+      for (const key of objectKeysOf(m)) await this.storage.delete(key);
     } catch (err) {
       console.error('[media] R2 delete failed:', err);
     }

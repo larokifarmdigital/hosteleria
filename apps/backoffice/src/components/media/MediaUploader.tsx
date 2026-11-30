@@ -6,9 +6,12 @@ import { ROW_ICON_BUTTON } from '@/components/ui/Sortable';
 import type { MediaAsset } from '@hosteleria/api-client';
 import { Button } from '@/components/shared/Button';
 import { handleApiError } from '@/lib/api';
-import { ACCEPT_ATTRIBUTE, checkImage, formatFileSize, readImageSize, type ImagePurpose, type ImageSize } from '@/lib/media/imageChecks';
+import { ACCEPT_ATTRIBUTE, ACCEPT_WITH_VIDEO, checkImage, formatFileSize, isVideoFile, readImageSize, type ImagePurpose, type ImageSize } from '@/lib/media/imageChecks';
 import { optimizeImage } from '@/lib/media/optimize';
+import { formatSeconds, prepareVideo } from '@/lib/media/video';
 import { useMediaUpload } from '@/lib/query/hooks';
+import { MEDIA_LIMITS } from '@/core/shared/domain';
+import { StorageMeter } from './StorageMeter';
 import { cn } from '@/lib/utils';
 
 type Status = 'preparing' | 'blocked' | 'review' | 'uploading' | 'error';
@@ -20,6 +23,8 @@ interface Item {
   size: ImageSize | null;
   /** Peso original en bytes, si la foto se ha reducido antes de subir. */
   reducedFrom?: number;
+  poster?: Blob;
+  seconds?: number;
   status: Status;
   /** Por qué no se puede subir, o por qué falló la subida. */
   problem?: string;
@@ -33,6 +38,7 @@ interface Props {
   purpose?: ImagePurpose;
   /** Varias fotos a la vez (pantalla de imágenes) o una sola (selector). */
   multiple?: boolean;
+  allowVideo?: boolean;
   onUploaded?: (asset: MediaAsset) => void;
 }
 
@@ -43,7 +49,7 @@ let nextKey = 0;
  * más grande de lo necesario y se revisa antes de subir: si aun así pesa o mide
  * mal, espera a que el usuario decida; si no, sube sola.
  */
-export function MediaUploader({ restaurantSlug, purpose = 'any', multiple = true, onUploaded }: Props) {
+export function MediaUploader({ restaurantSlug, purpose = 'any', multiple = true, allowVideo = false, onUploaded }: Props) {
   const upload = useMediaUpload(restaurantSlug);
   const [items, setItems] = useState<Item[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -81,6 +87,7 @@ export function MediaUploader({ restaurantSlug, purpose = 'any', multiple = true
       const asset = await upload.mutateAsync({
         file: item.file,
         size: item.size,
+        poster: item.poster,
         signal: controller.signal,
         onProgress: fraction => update(item.key, { progress: Math.round(fraction * 100) })
       });
@@ -103,6 +110,10 @@ export function MediaUploader({ restaurantSlug, purpose = 'any', multiple = true
 
     // De una en una: reducir varias fotos de móvil a la vez dispara la memoria.
     for (const item of pending) {
+      if (isVideoFile(item.file)) {
+        await addVideo(item);
+        continue;
+      }
       const optimized = await optimizeImage(item.file, await readImageSize(item.file));
       const check = checkImage(optimized.file, optimized.size, purpose);
       const previewUrl = optimized.size ? URL.createObjectURL(optimized.file) : null;
@@ -123,6 +134,34 @@ export function MediaUploader({ restaurantSlug, purpose = 'any', multiple = true
       if (ready.status === 'uploading') void start(ready);
       else setAnnouncement(check.blocker ? `«${ready.file.name}» no se puede subir.` : `Revisa «${ready.file.name}» antes de subirla.`);
     }
+  };
+
+  const addVideo = async (item: Item) => {
+    if (!allowVideo) {
+      update(item.key, { status: 'blocked', problem: 'Aquí solo van fotos. Los vídeos se ponen en la portada o en la galería.' });
+      return;
+    }
+    const controller = new AbortController();
+    uploads.current.add(controller);
+    const result = await prepareVideo(item.file, {
+      signal: controller.signal,
+      onProgress: fraction => update(item.key, { progress: Math.round(fraction * 100) })
+    });
+    uploads.current.delete(controller);
+    if (!result.ok) {
+      update(item.key, { status: 'blocked', problem: result.blocker });
+      setAnnouncement(`«${item.file.name}» no se puede subir.`);
+      return;
+    }
+    const { video } = result;
+    const previewUrl = URL.createObjectURL(video.poster);
+    previews.current.add(previewUrl);
+    const ready: Item = {
+      ...item, file: video.file, size: video.size, poster: video.poster, seconds: video.seconds,
+      reducedFrom: video.reducedFrom, previewUrl, status: 'uploading', progress: 0, warnings: []
+    };
+    update(item.key, ready);
+    void start(ready);
   };
 
   const busy = items.some(i => i.status === 'uploading' || i.status === 'preparing');
@@ -154,16 +193,22 @@ export function MediaUploader({ restaurantSlug, purpose = 'any', multiple = true
       >
         <ImagePlus aria-hidden className="h-6 w-6 text-[color:var(--color-accent)]" />
         <p className="m-0 text-[14px] font-semibold text-[color:var(--color-ink)]">
-          {multiple ? 'Arrastra aquí las fotos, o elígelas de tu dispositivo' : 'Arrastra aquí una foto, o elígela de tu dispositivo'}
+          {allowVideo
+            ? (multiple ? 'Arrastra aquí fotos o vídeos, o elígelos de tu dispositivo' : 'Arrastra aquí una foto o un vídeo, o elígelo de tu dispositivo')
+            : (multiple ? 'Arrastra aquí las fotos, o elígelas de tu dispositivo' : 'Arrastra aquí una foto, o elígela de tu dispositivo')}
         </p>
         <Button className="min-h-11" disabled={!multiple && busy} onClick={() => inputRef.current?.click()}>
-          {multiple ? 'Elegir fotos' : 'Elegir foto'}
+          {allowVideo ? (multiple ? 'Elegir fotos o vídeos' : 'Elegir foto o vídeo') : (multiple ? 'Elegir fotos' : 'Elegir foto')}
         </Button>
-        <p className="m-0 text-[12.5px] text-[color:var(--color-muted)]">JPG, PNG o WebP. Máximo 10 MB por foto.</p>
+        <p className="m-0 text-[12.5px] text-[color:var(--color-muted)]">
+          Fotos en JPG, PNG o WebP.
+          {allowVideo && ` Vídeos de hasta ${formatSeconds(MEDIA_LIMITS.video.maxSeconds)} y ${MEDIA_LIMITS.video.maxInputMb} MB; se comprimen antes de subir.`}
+        </p>
+        <StorageMeter restaurantSlug={restaurantSlug} />
         <input
           ref={inputRef}
           type="file"
-          accept={ACCEPT_ATTRIBUTE}
+          accept={allowVideo ? ACCEPT_WITH_VIDEO : ACCEPT_ATTRIBUTE}
           multiple={multiple}
           hidden
           onChange={e => {
@@ -177,7 +222,7 @@ export function MediaUploader({ restaurantSlug, purpose = 'any', multiple = true
       <p role="status" className="sr-only">{announcement}</p>
 
       {items.length > 0 && (
-        <ul aria-label="Fotos que estás subiendo" className="m-0 mt-3 flex list-none flex-col gap-2.5 p-0">
+        <ul aria-label={allowVideo ? 'Archivos que estás subiendo' : 'Fotos que estás subiendo'} className="m-0 mt-3 flex list-none flex-col gap-2.5 p-0">
           {items.map(item => (
             <li key={item.key} className="flex flex-wrap items-start gap-3 rounded-[10px] border border-[color:var(--color-border)] bg-white p-3">
               {item.previewUrl ? (
@@ -196,12 +241,28 @@ export function MediaUploader({ restaurantSlug, purpose = 'any', multiple = true
                 <p className="m-0 truncate text-[13.5px] font-semibold text-[color:var(--color-ink)]">{item.file.name}</p>
                 <p className="tabular m-0 text-[12.5px] text-[color:var(--color-muted)]">
                   {item.status === 'preparing' ? 'Preparando…' : formatFileSize(item.file.size / 1024)}
-                  {item.size && ` · ${item.size.width} × ${item.size.height} px`}
+                  {item.status !== 'preparing' && item.size && ` · ${item.size.width} × ${item.size.height} px`}
+                  {item.status !== 'preparing' && item.seconds !== undefined && ` · ${formatSeconds(item.seconds)}`}
                 </p>
                 {item.reducedFrom !== undefined && (
                   <p className="m-0 text-[12.5px] text-[color:var(--color-ok-fg)]">
-                    Reducida para la web: pesaba {formatFileSize(item.reducedFrom / 1024)}.
+                    {item.poster ? 'Comprimido' : 'Reducida'} para la web: pesaba {formatFileSize(item.reducedFrom / 1024)}.
                   </p>
+                )}
+
+                {item.status === 'preparing' && isVideoFile(item.file) && (
+                  <div className="mt-2 flex items-center gap-2.5">
+                    <progress
+                      aria-label={`Preparando ${item.file.name}`}
+                      value={item.progress}
+                      max={100}
+                      className="h-2 min-w-0 flex-1"
+                      style={{ accentColor: 'var(--color-accent)' }}
+                    />
+                    <span aria-hidden className="tabular w-[92px] text-right text-[12.5px] font-semibold text-[color:var(--color-ink-soft)]">
+                      {item.progress} %
+                    </span>
+                  </div>
                 )}
 
                 {item.status === 'uploading' && (

@@ -20,6 +20,7 @@ import type {
   SiteStatus,
   PublishedSite,
   UploadUrlResponse,
+  StorageUsage,
   I18nString
 } from './types';
 import { ApiError, type ErrorBody, type ErrorCode } from './errors';
@@ -322,8 +323,10 @@ export function createApiClient(opts: ApiClientOpts) {
     media: {
       list: (filters?: { restaurantSlug?: string; usage?: string; missingAlt?: boolean }) =>
         req<{ media: MediaAsset[] }>(`/media${buildQuery(filters)}`).then(r => r.media),
-      uploadUrl: (body: { restaurantSlug: string; filename: string; mimeType: string; sizeBytes: number }) =>
+      uploadUrl: (body: { restaurantSlug: string; filename: string; mimeType: string; sizeBytes: number; posterSizeBytes?: number }) =>
         req<UploadUrlResponse>('/media/upload-url', { method: 'POST', body: JSON.stringify(body) }),
+      usage: (restaurantSlug: string) =>
+        req<StorageUsage>(`/media/usage?restaurantSlug=${encodeURIComponent(restaurantSlug)}`),
       confirm: (mediaId: string, body: { width?: number; height?: number; altText?: I18nString }) =>
         req<{ media: MediaAsset }>(`/media/${mediaId}/confirm`, { method: 'POST', body: JSON.stringify(body) }).then(r => r.media),
       /** `dryRun` solo comprueba si es transparente. */

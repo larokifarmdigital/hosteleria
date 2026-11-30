@@ -22,6 +22,7 @@ import {
 import { assertMediaInRestaurant } from '../accessControl';
 import { addressSchema, i18nSchema, assetIdSchema } from '../schemas';
 import type { AppBindings } from '../types';
+import { CONTENT_LIMITS } from '@/core/shared/domain';
 
 export function createRestaurantsRoutes() {
   const app = new Hono<AppBindings>();
@@ -209,25 +210,25 @@ const patchSchema = z.object({
     imageAssetId: assetIdSchema.optional(),
     ctaText: i18nSchema.optional(),
     ctaHref: z.string().max(500).optional()
-  })).max(12).optional(),
+  })).max(CONTENT_LIMITS.homeBlocks).optional(),
   about: z.object({
     eyebrow: i18nSchema.optional(),
     title: i18nSchema.optional(),
     body: i18nSchema.optional(),
-    imageAssetIds: z.array(assetIdSchema).max(12).optional()
+    imageAssetIds: z.array(assetIdSchema).max(CONTENT_LIMITS.aboutPhotos).optional()
   }).optional(),
   groups: z.object({
     eyebrow: i18nSchema.optional(),
     title: i18nSchema.optional(),
     cta: i18nSchema.optional(),
     imageAssetId: assetIdSchema.optional(),
-    highlights: z.array(z.object({ id: itemIdSchema, text: i18nSchema.optional() })).max(12).optional(),
+    highlights: z.array(z.object({ id: itemIdSchema, text: i18nSchema.optional() })).max(CONTENT_LIMITS.groupHighlights).optional(),
     features: z.array(z.object({
       id: itemIdSchema,
       icon: z.enum(GROUP_FEATURE_ICONS),
       label: i18nSchema.optional(),
       text: i18nSchema.optional()
-    })).max(12).optional()
+    })).max(CONTENT_LIMITS.groupFeatures).optional()
   }).optional(),
   mapUrl: z.string().max(2000).nullable().optional(),
   showReviews: z.boolean().optional(),
@@ -245,7 +246,7 @@ const patchSchema = z.object({
       id: itemIdSchema,
       question: i18nSchema.optional(),
       answer: i18nSchema.optional()
-    })).max(40).optional()
+    })).max(CONTENT_LIMITS.faqItems).optional()
   }).optional(),
   aiSummary: i18nSchema.optional(),
   analyticsToken: z.string().max(200).nullable().optional(),

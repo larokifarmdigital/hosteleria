@@ -1,5 +1,5 @@
 import { HTTPException } from 'hono/http-exception';
-import { MediaNotFoundError, MediaNotInRestaurantError } from '@/core/media';
+import { MediaNotFoundError, MediaNotInRestaurantError, VideoNotAllowedError, isVideoType } from '@/core/media';
 import type { Context } from 'hono';
 import type { AppBindings } from './types';
 
@@ -27,9 +27,12 @@ export async function assertSpaceAccess(c: Context<AppBindings>, spaceId: string
   if (!allowed.has(spaceId)) throw new HTTPException(403, { message: 'SPACE_FORBIDDEN' });
 }
 
-/** Una imagen solo se puede asignar a contenido de su mismo restaurante. */
-export async function assertMediaInRestaurant(c: Context<AppBindings>, mediaId: string, restaurantId: string): Promise<void> {
+/** Los vídeos solo van en portada y galería de un espacio: es lo único que la web sabe pintar. */
+export async function assertMediaInRestaurant(
+  c: Context<AppBindings>, mediaId: string, restaurantId: string, { allowVideo = false }: { allowVideo?: boolean } = {}
+): Promise<void> {
   const media = await c.get('container').repos.mediaRepo.findById(mediaId);
   if (!media || !media.confirmedAt) throw new MediaNotFoundError(mediaId);
   if (media.restaurantId !== restaurantId) throw new MediaNotInRestaurantError();
+  if (!allowVideo && isVideoType(media.mimeType)) throw new VideoNotAllowedError();
 }

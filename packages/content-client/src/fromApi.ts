@@ -20,14 +20,24 @@ function i18n(value: I18n, locales: string[]): I18nField {
   return out.length > 0 ? out : undefined;
 }
 
-/** Imagen del contenido; la URL viaja en `asset.url`. */
-export type ApiImage = ContentImage & { asset: { _ref: string; url: string }; alt?: I18nField; width?: number; height?: number };
+/** En un vídeo, `asset.url` es la carátula (una web sin vídeo enseña la foto) y el vídeo va en `video`. */
+export type ApiImage = ContentImage & {
+  asset: { _ref: string; url: string };
+  alt?: I18nField;
+  width?: number;
+  height?: number;
+  video?: { url: string; mimeType: string };
+};
 
 function image(id: string | null | undefined, media: Record<string, PublishedMedia>, locales: string[]): ApiImage | undefined {
   const m = id ? media[id] : undefined;
   if (!id || !m) return undefined;
+  const video = m.mimeType.startsWith('video/');
+  // Sin carátula no hay foto que enseñar.
+  if (video && !m.posterUrl) return undefined;
   return {
-    asset: { _ref: id, url: m.url },
+    asset: { _ref: id, url: video ? m.posterUrl! : m.url },
+    ...(video ? { video: { url: m.url, mimeType: m.mimeType } } : {}),
     alt: i18n(m.alt, locales),
     ...(m.width ? { width: m.width } : {}),
     ...(m.height ? { height: m.height } : {})
@@ -94,11 +104,6 @@ function toEspacio(s: PublishedSpace, index: number, media: Record<string, Publi
     manifiestoEyebrow: t(s.manifesto?.eyebrow),
     manifiestoTexto: t(s.manifesto?.text),
     galeria: s.gallery?.length ? s.gallery.flatMap(id => image(id, media, locales) ?? []) : undefined,
-    horariosTitulo: t(s.scheduleTexts?.title),
-    horariosTexto: t(s.scheduleTexts?.text),
-    horariosAbierto: t(s.scheduleTexts?.open),
-    horariosProximaApertura: t(s.scheduleTexts?.nextOpening),
-    horariosCerrado: t(s.scheduleTexts?.closed),
     horariosSemana: weekOf(s),
     direccion: address(s.address),
     mapaUrl: s.mapUrl ?? undefined,

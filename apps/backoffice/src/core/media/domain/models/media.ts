@@ -82,3 +82,37 @@ export interface MediaReference {
   refId: string;
   use?: import('@/core/restaurants/domain').RestaurantMediaUse;
 }
+
+export const isVideoType = (mimeType: string) => mimeType.startsWith('video/');
+
+/** La carátula de un vídeo vive junto a él en el bucket: `<nombre>.poster.jpg`. */
+export function posterKeyOf(asset: Pick<MediaAsset, 'r2Key' | 'mimeType'>): string | null {
+  return isVideoType(asset.mimeType) ? asset.r2Key.replace(/\.[^./]+$/, '') + '.poster.jpg' : null;
+}
+
+export function objectKeysOf(asset: Pick<MediaAsset, 'r2Key' | 'mimeType'>): string[] {
+  const poster = posterKeyOf(asset);
+  return poster ? [asset.r2Key, poster] : [asset.r2Key];
+}
+
+export class StorageQuotaExceededError extends DomainError {
+  readonly code = 'STORAGE_QUOTA_EXCEEDED';
+  readonly status = 409;
+  constructor(usedMb: number, quotaMb: number) {
+    super(`No queda espacio: este restaurante usa ${formatMb(usedMb)} de ${formatMb(quotaMb)}. Borra fotos o vídeos que ya no uses.`);
+    this.name = 'StorageQuotaExceededError';
+  }
+}
+
+function formatMb(mb: number): string {
+  return mb >= 1024 ? `${(mb / 1024).toLocaleString('es-ES', { maximumFractionDigits: 1 })} GB` : `${Math.round(mb)} MB`;
+}
+
+export class VideoNotAllowedError extends DomainError {
+  readonly code = 'VIDEO_NOT_ALLOWED';
+  readonly status = 400;
+  constructor() {
+    super('Aquí solo va una foto. Los vídeos se ponen en la portada o en la galería de un espacio.');
+    this.name = 'VideoNotAllowedError';
+  }
+}

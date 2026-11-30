@@ -2,3 +2,4 @@
 export * from './drizzleMediaRepository';
 export * from './r2MediaStorage';
 export * from './r2Client';
+export * from './sharpImageOptimizer';

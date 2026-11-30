@@ -13,15 +13,19 @@ export interface ImageCheck {
   warnings: string[];
 }
 
-// Los mismos tipos y el mismo tope que valida el api en `POST /media/upload-url`.
-const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
-const MAX_KB = 10_000;
+import { MEDIA_LIMITS } from '@/core/shared/domain';
 
-const HEAVY_KB = 2_000;
+// Los mismos tipos y el mismo tope que valida el api en `POST /media/upload-url`.
+const ACCEPTED_TYPES: readonly string[] = MEDIA_LIMITS.image.types;
+const MAX_KB = MEDIA_LIMITS.image.maxStoredMb * 1024;
+const HEAVY_KB = MEDIA_LIMITS.image.heavyKb;
 const MIN_WIDTH: Record<ImagePurpose, number> = { hero: 1600, dish: 800, logo: 512, any: 800 };
 
 /** Con esta lista en `accept`, iOS convierte las fotos HEIC a JPG al elegirlas. */
 export const ACCEPT_ATTRIBUTE = ACCEPTED_TYPES.join(',');
+export const ACCEPT_WITH_VIDEO = [...ACCEPTED_TYPES, ...MEDIA_LIMITS.video.types].join(',');
+
+export const isVideoFile = (file: File) => file.type.startsWith('video/');
 
 export function formatFileSize(kb: number): string {
   if (kb < 1000) return `${Math.max(1, Math.round(kb))} KB`;
@@ -47,7 +51,7 @@ export function checkImage(file: File, size: ImageSize | null, purpose: ImagePur
     return { blocker: 'Este tipo de archivo no sirve. Sube la foto en JPG, PNG o WebP.', warnings: [] };
   }
   if (Math.ceil(kb) > MAX_KB) {
-    return { blocker: `Pesa ${formatFileSize(kb)} y el máximo son 10 MB. Redúcela antes de subirla.`, warnings: [] };
+    return { blocker: `Pesa ${formatFileSize(kb)} y el máximo son ${MEDIA_LIMITS.image.maxStoredMb} MB. Redúcela antes de subirla.`, warnings: [] };
   }
 
   const warnings: string[] = [];

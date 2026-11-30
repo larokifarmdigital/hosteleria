@@ -6,6 +6,9 @@ import { copyFor, spaceTypeLabel } from '../../lib/copy';
 import { buildHoursUi } from '../../lib/hours';
 import BookButton from '../../components/BookButton.astro';
 import Photo from '../../components/Photo.astro';
+import HeroVideo from '../../components/HeroVideo.astro';
+import VideoToggle from '../../components/VideoToggle.astro';
+import { videoOf } from '../../lib/media';
 import Icon from '../../components/Icon.astro';
 import coffeeIcon from '../../assets/icons/coffee.svg?raw';
 import forkKnifeIcon from '../../assets/icons/fork-knife.svg?raw';
@@ -29,6 +32,8 @@ const slug = espacio.slug?.current ?? '';
 const hasHours = buildHoursUi(espacio.horariosSemana, locale).hasHours;
 const title = tt(espacio.heroTitulo) || espacio.nombre;
 const sub = tt(espacio.heroSubtitulo);
+const heroImage = espacio.heroImagen ?? espacio.galeria?.[0];
+const hasVideo = Boolean(videoOf(heroImage));
 const typeIcon = ({ cafe: coffeeIcon, restaurant: forkKnifeIcon, coctel: martiniIcon, club: musicNotesIcon, live_music: musicNotesIcon, terraza: sunIcon } as Record<string, string>)[espacio.tipo ?? ''] ?? sparkleIcon;
 ---
 
@@ -57,13 +62,21 @@ const typeIcon = ({ cafe: coffeeIcon, restaurant: forkKnifeIcon, coctel: martini
     <div class='order-1 p-3 lg:order-2 lg:p-5 lg:pl-0'>
      <div class='card relative h-full min-h-[38svh] lg:min-h-0'>
       <Photo
-        image={espacio.heroImagen ?? espacio.galeria?.[0]}
+        image={heroImage}
         locale={locale}
         defaultLocale={defaultLocale}
         priority
         class='hero-img absolute inset-0 size-full object-cover'
         sizes='(min-width: 1024px) 50vw, 100vw'
       />
+      {
+        hasVideo && (
+          <>
+            <HeroVideo image={heroImage} id='space-hero-video' locale={locale} defaultLocale={defaultLocale} class='hero-img absolute inset-0 size-full object-cover' />
+            <VideoToggle target='space-hero-video' locale={locale} class='absolute bottom-4 right-4' />
+          </>
+        )
+      }
      </div>
     </div>
   </div>

@@ -50,7 +50,7 @@ const doc = {
 };
 const espacio = {
   nombre: 'Sala', slug: { current: 'sala' }, tipo: 'restaurant',
-  heroTitulo: s('Cocina', 'Kitchen'), horariosAbierto: s('Abierto hasta {hora}', 'Open until {hora}'),
+  heroTitulo: s('Cocina', 'Kitchen'),
   contactoReserva: { telefono: '930' }
 };
 
@@ -95,7 +95,7 @@ describe('del api a la forma que consume la landing', () => {
     const e = toRestaurantData(site()).restaurant.espacios![0];
     expect(e).toMatchObject({
       nombre: 'Sala', slug: { current: 'sala' }, tipo: 'restaurant', heroTitulo: espacio.heroTitulo,
-      horariosAbierto: espacio.horariosAbierto, contactoReserva: { telefono: '930' }
+      contactoReserva: { telefono: '930' }
     });
     expect(e.horariosSemana).toHaveLength(7);
     expect(e.horariosSemana![1]).toEqual({ dia: 'Tu', turnos: [{ apertura: '13:00', cierre: '16:00' }] });
@@ -132,6 +132,20 @@ describe('del api a la forma que consume la landing', () => {
     expect(img.url(undefined)).toBeUndefined();
     // Una imagen referenciada que ya no existe no rompe nada: no sale.
     expect(toRestaurantData(site({ branding: { logoAssetId: 'no-esta' } })).restaurant).not.toHaveProperty('logo');
+  });
+
+  it('un vídeo llega con su carátula como foto y el vídeo aparte', () => {
+    const s = site();
+    s.spaces[0].hero = { imageAssetId: 'v1' };
+    s.spaces[0].gallery = ['v1', 'v2'];
+    s.media = {
+      v1: { url: 'https://m.example/t.mp4', posterUrl: 'https://m.example/t.poster.jpg', width: 1920, height: 1080, mimeType: 'video/mp4', alt: { es: 'Terraza' } },
+      // Sin carátula no hay qué enseñar: no sale.
+      v2: { url: 'https://m.example/x.mp4', width: 1920, height: 1080, mimeType: 'video/mp4', alt: {} }
+    };
+    const e = toRestaurantData(s).restaurant.espacios![0] as any;
+    expect(e.heroImagen).toMatchObject({ asset: { url: 'https://m.example/t.poster.jpg' }, video: { url: 'https://m.example/t.mp4', mimeType: 'video/mp4' } });
+    expect(e.galeria).toHaveLength(1);
   });
 });
 

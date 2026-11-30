@@ -22,7 +22,6 @@ interface Props {
 const { restaurant, espacio, booking, locale, defaultLocale } = Astro.props;
 const c = copyFor(locale);
 const ui = buildHoursUi(espacio.horariosSemana, locale);
-const note = t(espacio.horariosTexto, locale, defaultLocale);
 const key = espacio.slug?.current ?? espacio._id;
 const phone = restaurant.contacto?.telefono;
 const photo = espacio.galeria?.[1] ?? espacio.galeria?.[0] ?? espacio.heroImagen;
@@ -87,8 +86,7 @@ const showBookPanel = booking?.kind === 'external' || booking?.kind === 'phone';
               ))}
             </ol>
           )}
-          {note && <p class:list={['max-w-[52ch] leading-relaxed text-ink-soft', ui.hasHours ? 'mt-7' : 'display mt-6 text-[clamp(24px,2.4vw,30px)] !leading-snug text-ink']}>{note}</p>}
-          {!ui.hasHours && !note && <p class='mt-6 text-lg text-ink-soft'>{c.hoursOnRequest}</p>}
+          {!ui.hasHours && <p class='mt-6 text-lg text-ink-soft'>{c.hoursOnRequest}</p>}
           {facts.length > 0 && (
             <ul class='mt-8 grid gap-3 sm:grid-cols-2'>
               {facts.map((f, i) => (
