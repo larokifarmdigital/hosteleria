@@ -6,7 +6,7 @@ import { prefetchUsers } from '@/lib/query/prefetch';
 import { SettingsPageClient } from './SettingsPageClient';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Administración' };
+export const metadata = { title: 'Usuarios' };
 
 export default async function SettingsPage() {
   await requireAdmin();

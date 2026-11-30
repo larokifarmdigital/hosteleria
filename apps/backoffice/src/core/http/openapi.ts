@@ -104,17 +104,16 @@ const schemas = {
       phone: { type: 'string' },
       whatsapp: { type: 'string' },
       email: { type: 'string' },
-      web: { type: 'string' }
+      web: { type: 'string' },
+      bookingUrl: { type: 'string', description: 'Página de reservas externa (Restoo, CoverManager…)' }
     }
   },
 
   Socials: {
     type: 'object',
-    properties: {
-      instagram: { type: 'string' },
-      facebook: { type: 'string' },
-      tiktok: { type: 'string' }
-    }
+    properties: Object.fromEntries(
+      ['facebook', 'instagram', 'linkedin', 'pinterest', 'telegram', 'threads', 'tiktok', 'twitter', 'whatsapp', 'youtube'].map(n => [n, { type: 'string', format: 'uri' }])
+    )
   },
 
   Restaurant: {
@@ -124,6 +123,7 @@ const schemas = {
       slug: { type: 'string', example: 'casabella' },
       name: { type: 'string' },
       domain: { type: 'string' },
+      logoUrl: { type: 'string', format: 'uri', nullable: true, description: 'Logo (Icono de la web). Solo en `GET /restaurants`.' },
       logoInitial: { type: 'string' },
       coverGradient: { type: 'string' },
       state: { $ref: '#/components/schemas/PublishState' },

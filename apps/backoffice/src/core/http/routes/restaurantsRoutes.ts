@@ -10,9 +10,12 @@ import {
   RestaurantNotFoundError,
   restaurantMediaUses,
   GROUP_FEATURE_ICONS,
+  SOCIAL_NETWORKS,
+  type SocialNetwork,
   PAYMENT_METHODS,
   EXTRA_SERVICES,
   UI_TEXT_KEYS,
+  type Restaurant,
   type RestaurantContent,
   type PatchRestaurantInput
 } from '@/core/restaurants';
@@ -26,12 +29,13 @@ export function createRestaurantsRoutes() {
   app.get('/', requireAuth, cacheHeaders({ maxAge: 30, swr: 120 }), async (c) => {
     const user = c.get('user')!;
     const list = await c.get('container').restaurants.list.execute(user);
-    return c.json({ restaurants: list.map(r => restaurantToDto(r, user)) });
+    const urls = await c.get('container').media.urls.execute(list.map(r => r.branding?.logoAssetId ?? ''));
+    return c.json({ restaurants: list.map(r => restaurantToDto(r, user, { logoUrl: urls[r.branding?.logoAssetId ?? ''] })) });
   });
 
   app.get('/:slug', requireAuth, requireRestaurant('slug'), cacheHeaders({ maxAge: 30, swr: 120 }), async (c) => {
     const r = await c.get('container').restaurants.get.execute(c.req.param('slug'));
-    return c.json({ restaurant: restaurantToDto(r, c.get('user')!) });
+    return c.json({ restaurant: await toDtoWithLogo(c.get('container').media.urls, r, c.get('user')!) });
   });
 
   // Lo que le falta al contenido: traducciones, horarios, descripciones de fotos y publicación.
@@ -61,7 +65,7 @@ export function createRestaurantsRoutes() {
     const { changed } = await c.get('container').public.saveCopy.execute(slug, user.id);
     if (changed || published.restaurant || published.spaces.length > 0) c.set('rebuild', { restaurantSlug: slug });
     const r = await c.get('container').restaurants.get.execute(slug);
-    return c.json({ published, restaurant: restaurantToDto(r, user) });
+    return c.json({ published, restaurant: await toDtoWithLogo(c.get('container').media.urls, r, user) });
   });
 
   // Qué ha cambiado desde el último «Publicar» en carta, vinos, legales y espacios (marcas «Sin publicar»).
@@ -85,12 +89,12 @@ export function createRestaurantsRoutes() {
     const slug = c.req.param('slug');
     await c.get('container').restaurants.discardAll.execute(slug, user.id);
     const r = await c.get('container').restaurants.get.execute(slug);
-    return c.json({ restaurant: restaurantToDto(r, user) });
+    return c.json({ restaurant: await toDtoWithLogo(c.get('container').media.urls, r, user) });
   });
 
   app.post('/', requireAdmin, validate('json', createSchema), async (c) => {
     const r = await c.get('container').restaurants.create.execute(c.req.valid('json'));
-    return c.json({ restaurant: restaurantToDto(r, c.get('user')!) }, 201);
+    return c.json({ restaurant: await toDtoWithLogo(c.get('container').media.urls, r, c.get('user')!) }, 201);
   });
 
   app.patch('/:slug', requireAuth, requireRestaurant('slug'), validate('json', patchSchema), async (c) => {
@@ -111,7 +115,7 @@ export function createRestaurantsRoutes() {
     await c.get('container').restaurants.patch.execute(slug, body as PatchRestaurantInput, user.id);
     if (body.state === 'published') await c.get('container').public.saveCopy.execute(slug, user.id);
     const r = await c.get('container').restaurants.get.execute(slug);
-    return c.json({ restaurant: restaurantToDto(r, user) });
+    return c.json({ restaurant: await toDtoWithLogo(c.get('container').media.urls, r, user) });
   });
 
   app.post('/:slug/discard', requireAuth, requireRestaurant('slug'), async (c) => {
@@ -120,7 +124,7 @@ export function createRestaurantsRoutes() {
     await c.get('container').restaurants.discard.execute(slug, user.id);
     const r = await c.get('container').restaurants.get.execute(slug);
     if (!r) throw new RestaurantNotFoundError(slug);
-    return c.json({ restaurant: restaurantToDto(r, user) });
+    return c.json({ restaurant: await toDtoWithLogo(c.get('container').media.urls, r, user) });
   });
 
   app.delete('/:slug', requireAdmin, async (c) => {
@@ -131,18 +135,28 @@ export function createRestaurantsRoutes() {
   return app;
 }
 
+async function toDtoWithLogo(
+  mediaUrls: { execute(ids: string[]): Promise<Record<string, string>> },
+  r: Restaurant,
+  user: Parameters<typeof restaurantToDto>[1]
+) {
+  const logoId = r.branding?.logoAssetId ?? '';
+  const urls = logoId ? await mediaUrls.execute([logoId]) : {};
+  return restaurantToDto(r, user, { logoUrl: urls[logoId] });
+}
+
 const contactSchema = z.object({
   phone: z.string().optional(),
   whatsapp: z.string().optional(),
   email: z.string().email().optional().or(z.literal('')),
-  web: z.string().url().optional().or(z.literal(''))
+  web: z.string().url().optional().or(z.literal('')),
+  bookingUrl: z.string().url().max(500).optional().or(z.literal(''))
 }).partial();
 
-const socialsSchema = z.object({
-  instagram: z.string().url().optional().or(z.literal('')),
-  facebook: z.string().url().optional().or(z.literal('')),
-  tiktok: z.string().url().optional().or(z.literal(''))
-}).partial();
+const socialUrl = z.string().url().max(500).optional().or(z.literal(''));
+const socialsSchema = z.object(
+  Object.fromEntries(SOCIAL_NETWORKS.map(n => [n, socialUrl])) as Record<SocialNetwork, typeof socialUrl>
+).partial();
 
 const createSchema = z.object({
   slug: z.string().min(2).max(64).regex(/^[a-z0-9-]+$/, 'slug: minúsculas, dígitos y guiones'),
@@ -185,7 +199,8 @@ const patchSchema = z.object({
   branding: z.object({
     logoAssetId: assetIdSchema.optional(),
     faviconAssetId: assetIdSchema.optional(),
-    appIconAssetId: assetIdSchema.optional()
+    appIconAssetId: assetIdSchema.optional(),
+    iconBackground: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().or(z.literal(''))
   }).optional(),
   homeBlocks: z.array(z.object({
     id: itemIdSchema,

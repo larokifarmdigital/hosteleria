@@ -42,7 +42,7 @@ const AXE = { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', '
     const avatar = p.getByRole('button', { name: `Tu cuenta: ${admin.name}` });
     await avatar.waitFor();
     const sidebar = p.getByRole('complementary', { name: 'Menú de la aplicación' });
-    check('barra lateral clara: inicio, restaurantes y administración; la cabecera solo lleva la cuenta', state(await sidebar.getByRole('navigation', { name: 'Principal' }).getByRole('link').allInnerTexts()) === state(['Inicio', 'Restaurantes', 'Administración'])
+    check('barra lateral clara: inicio, restaurantes y usuarios; la cabecera solo lleva la cuenta', state(await sidebar.getByRole('navigation', { name: 'Principal' }).getByRole('link').allInnerTexts()) === state(['Inicio', 'Restaurantes', 'Usuarios'])
       && (await header.getByRole('link').count()) === 0);
     await sidebar.getByRole('button', { name: 'Plegar el menú' }).click();
     check('la barra se pliega a iconos y se puede volver a desplegar', await sidebar.getByRole('button', { name: 'Desplegar el menú' }).isVisible());
@@ -90,8 +90,8 @@ const AXE = { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', '
     await p.waitForTimeout(400);
     check('cambiar contraseña lleva al campo de la contraseña actual', await p.evaluate(() => document.activeElement?.id) === 'account-current-password');
     await p.goto(`${BASE}/settings`);
-    await p.getByRole('heading', { level: 1, name: 'Administración' }).waitFor();
-    check('administración: título nuevo y marcada en la barra lateral', (await p.getByRole('complementary', { name: 'Menú de la aplicación' }).getByRole('link', { name: 'Administración' }).getAttribute('aria-current')) === 'page');
+    await p.getByRole('heading', { level: 1, name: 'Usuarios' }).waitFor();
+    check('usuarios: título nuevo y marcada en la barra lateral', (await p.getByRole('complementary', { name: 'Menú de la aplicación' }).getByRole('link', { name: 'Usuarios' }).getAttribute('aria-current')) === 'page');
     await ctx.close();
 
     console.log('— Gestor: cambiar el nombre');
@@ -100,7 +100,7 @@ const AXE = { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', '
     await e.goto(`${BASE}/account`);
     const name = e.getByLabel('Nombre', { exact: false }).first();
     await name.waitFor();
-    check('un gestor no ve Administración', (await e.getByRole('link', { name: 'Administración' }).count()) === 0);
+    check('un gestor no ve Usuarios', (await e.getByRole('link', { name: 'Usuarios' }).count()) === 0);
     await name.fill(`${me.name} prueba`);
     await e.getByRole('button', { name: 'Guardar nombre' }).click();
     await e.getByRole('button', { name: `Tu cuenta: ${me.name} prueba` }).waitFor({ timeout: 10000 });
@@ -116,7 +116,7 @@ const AXE = { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', '
     check('en móvil no hay barra lateral ni enlaces en la cabecera', !(await m.getByRole('complementary', { name: 'Menú de la aplicación' }).isVisible()) && (await m.locator('header').getByRole('link').filter({ hasNotText: 'Hosteleria Studio' }).count()) === 0);
     await mAvatar.click();
     const mItems = await m.getByRole('menu').getByRole('menuitem').allInnerTexts();
-    check('en móvil el menú de la cuenta lleva también a dónde ir', state(mItems) === state(['Inicio', 'Restaurantes', 'Administración', 'Mi cuenta', 'Cambiar contraseña', 'Ayuda y soporte', 'Cerrar sesión']), mItems);
+    check('en móvil el menú de la cuenta lleva también a dónde ir', state(mItems) === state(['Inicio', 'Restaurantes', 'Usuarios', 'Mi cuenta', 'Cambiar contraseña', 'Ayuda y soporte', 'Cerrar sesión']), mItems);
     await audit(m, 'menú de la cuenta en móvil');
     await mctx.close();
   } catch (err) {

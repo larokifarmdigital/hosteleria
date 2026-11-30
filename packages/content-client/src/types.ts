@@ -76,6 +76,10 @@ export type BloqueHome = {
   ctaHref?: string;
 };
 
+export type RedSocial =
+  | 'facebook' | 'instagram' | 'linkedin' | 'pinterest' | 'telegram'
+  | 'threads' | 'tiktok' | 'twitter' | 'whatsapp' | 'youtube';
+
 export type Restaurant = {
   _id: string;
   nombre: string;
@@ -102,7 +106,8 @@ export type Restaurant = {
   gruposDestacados?: Array<{ _key?: string; texto?: CampoI18n }>;
   gruposFeatures?: Array<{
     _key?: string;
-    icon: 'users' | 'chef' | 'wine' | 'clock' | 'pin' | 'star';
+    /** Clave del catálogo de iconos del backoffice (`GROUP_FEATURE_ICONS`). */
+    icon: string;
     label?: CampoI18n;
     texto?: CampoI18n;
   }>;
@@ -114,10 +119,11 @@ export type Restaurant = {
     barrio?: string;
     pais?: string;
   };
-  contacto?: { telefono?: string; whatsapp?: string; email?: string; web?: string };
+  contacto?: { telefono?: string; whatsapp?: string; email?: string; web?: string; reservasUrl?: string };
   mapaUrl?: string;
   mostrarRedes?: boolean;
-  redes?: { instagram?: string; facebook?: string; tiktok?: string };
+  /** Enlaces a los perfiles del local; solo vienen las redes que tiene. */
+  redes?: Partial<Record<RedSocial, string>>;
   mostrarResenas?: boolean;
   textosNav?: Record<string, CampoI18n>;
   textosSecciones?: Record<string, CampoI18n>;

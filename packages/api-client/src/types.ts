@@ -67,12 +67,12 @@ export interface Contact {
   whatsapp?: string;
   email?: string;
   web?: string;
+  bookingUrl?: string;
 }
-export interface Socials {
-  instagram?: string;
-  facebook?: string;
-  tiktok?: string;
-}
+export type SocialNetwork =
+  | 'facebook' | 'instagram' | 'linkedin' | 'pinterest' | 'telegram'
+  | 'threads' | 'tiktok' | 'twitter' | 'whatsapp' | 'youtube';
+export type Socials = Partial<Record<SocialNetwork, string>>;
 export interface Seo {
   title?: I18nString;
   description?: I18nText;
@@ -84,6 +84,8 @@ export interface Branding {
   logoAssetId?: string;
   faviconAssetId?: string;
   appIconAssetId?: string;
+  /** Color del fondo de la versión del icono para pestaña y app (#rrggbb). */
+  iconBackground?: string;
 }
 /** Tarjeta destacada de la portada de un grupo con varios espacios. */
 export interface HomeBlock {
@@ -101,7 +103,8 @@ export interface About {
   body?: I18nText;
   imageAssetIds?: string[];
 }
-export type GroupFeatureIcon = 'users' | 'chef' | 'wine' | 'clock' | 'pin' | 'star';
+export type GroupFeatureIcon =
+  | 'users' | 'chef' | 'wine' | 'clock' | 'pin' | 'star' | 'cake' | 'champagne' | 'cocktail' | 'coffee' | 'kitchen' | 'vegetarian' | 'music' | 'stage' | 'projector' | 'wifi' | 'camera' | 'gift' | 'terrace' | 'parking' | 'accessible' | 'kids' | 'pets' | 'calendar';
 export interface Groups {
   eyebrow?: I18nString;
   title?: I18nString;
@@ -185,6 +188,8 @@ export interface Restaurant {
   name: string;
   domain: string;
   logoInitial: string;
+  /** Dirección del logo (Icono de la web); solo viene en la lista de restaurantes. */
+  logoUrl: string | null;
   coverGradient: string;
   state: PublishState;
   activeLocales: LocaleCode[];

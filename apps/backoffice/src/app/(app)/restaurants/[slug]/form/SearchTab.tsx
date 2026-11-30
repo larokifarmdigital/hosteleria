@@ -4,13 +4,13 @@ import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { I18nField } from '@/components/editor/I18nField';
 import { TranslationBadge } from '@/components/editor/TranslationBadge';
 import { FormImageField } from '@/components/media/FormImageField';
-import { ImageField } from '@/components/media/ImageField';
 import { Section } from '@/components/shared/Section';
 import { Field } from '@/components/ui/Field';
 import { TextInput } from '@/components/ui/inputs';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { AI, BRAND_ICON, EXTRA_SERVICES, GOOGLE, PAYMENT_METHODS, type FormValues } from './model';
 import type { TabProps } from './types';
+import { BrandIconField } from './BrandIconField';
 
 
 export function SearchTab({ i18n, mediaScope, localeTabs, pendingIn, isAdmin }: TabProps & { isAdmin: boolean }) {
@@ -71,24 +71,5 @@ export function SearchTab({ i18n, mediaScope, localeTabs, pendingIn, isAdmin }: 
 
       </div>
     </div>
-  );
-}
-
-const BRAND_FIELDS = ['branding.faviconAssetId', 'branding.appIconAssetId', 'branding.logoAssetId'] as const;
-
-/** Una imagen para los tres usos (pestaña, móvil y logo para Google): se guarda en los tres. */
-function BrandIconField({ mediaScope }: Pick<TabProps, 'mediaScope'>) {
-  const { control, setValue } = useFormContext<FormValues>();
-  const ids = useWatch({ control, name: BRAND_FIELDS });
-  return (
-    <ImageField
-      label="Icono"
-      hint="Con color de fondo, no transparente: en el móvil se ve sobre fondos de cualquier color. Mejor un símbolo sencillo o la inicial que el logo con letra pequeña."
-      scope={mediaScope}
-      purpose="logo"
-      assetId={ids.find(Boolean) || null}
-      showDescription
-      onChange={asset => BRAND_FIELDS.forEach(name => setValue(name, asset?.id ?? '', { shouldDirty: true }))}
-    />
   );
 }

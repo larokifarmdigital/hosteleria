@@ -3,6 +3,7 @@ import type { Restaurant } from '@/lib/types';
 import { StatePill, restaurantPublication } from '@/components/shared/StatePill';
 import { LocaleChips } from '@/components/shared/LocaleChip';
 import { formatDate } from '@/lib/utils';
+import { RestaurantAvatar } from '@/components/shared/RestaurantAvatar';
 
 interface Props {
   restaurant: Restaurant;
@@ -18,13 +19,7 @@ export function RestaurantCard({ restaurant, href, pending }: Props) {
       className="flex h-full flex-col gap-3 rounded-[var(--radius)] border border-[color:var(--color-border)] bg-white p-4 text-left shadow-[var(--shadow-sm)] transition-all hover:-translate-y-0.5 hover:border-[color:var(--color-copper-300)] hover:shadow-[var(--shadow-lg)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       <div className="flex items-start gap-3">
-        <div
-          aria-hidden
-          className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-[12px] text-[16px] font-bold text-white"
-          style={{ background: 'var(--gradient-copper)' }}
-        >
-          {restaurant.logoInitial}
-        </div>
+        <RestaurantAvatar restaurant={restaurant} size={44} />
         <div className="min-w-0 flex-1">
           <strong className="block text-[15.5px] font-bold tracking-[-0.01em] text-[color:var(--color-ink)]">
             {restaurant.name}

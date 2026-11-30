@@ -51,15 +51,9 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
     check('el aviso describe el campo', (await page.locator('#hero-title-ca').getAttribute('aria-describedby')).includes('hero-title-ca-warning'));
     check('campo sin texto en ningún idioma: sin aviso', (await page.locator('#hero-note-ca-warning').count()) === 0);
 
-    const ref = page.locator('#hero-subtitle-ca-reference');
-    check('referencia en el idioma principal', await ref.isVisible() && /coctelería de autor/.test(await ref.innerText()) && /^En espa/i.test(await ref.innerText()), await ref.innerText().catch(() => 'no hay'));
-    check('la referencia lleva lang=es', (await ref.locator('[lang=es]').count()) === 1);
-    check('la referencia describe el campo', (await page.locator('#hero-subtitle-ca').getAttribute('aria-describedby')).includes('hero-subtitle-ca-reference'));
-    const box = await ref.boundingBox(), inp = await page.locator('#hero-subtitle-ca').boundingBox();
-    check('un solo campo: el original va debajo, en pequeño', box && inp && box.y >= inp.y + inp.height - 2 && Math.abs(box.x - inp.x) < 4, JSON.stringify([box, inp]));
-    check('sin referencia si el principal está vacío', (await page.locator('#hero-note-ca-reference').count()) === 0);
+    // No sale el texto del idioma principal debajo del campo, solo el aviso si falta.
+    check('sin referencia del idioma principal bajo el campo', (await page.locator('[id$="-reference"]').count()) === 0);
     await tab('Español').click();
-    check('en el idioma principal no hay referencia', (await page.locator('#hero-subtitle-es-reference').count()) === 0);
 
     // Con traducciones a medias, publicar dice qué falta y no deja.
     await page.getByRole('button', { name: 'Publicar la web' }).first().click();
@@ -135,7 +129,7 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
     check('pestañas marcadas', /falta 1 texto/.test(await tab('Català').innerText()) && /falta 1 texto/.test(await tab('English').innerText()));
     await tab('Català').click();
     check('aviso de campo en la pestaña que falta', /Falta en/.test(await page.locator('#seo-title-ca-warning').innerText()));
-    check('referencia visible', /Ocaña, cocina de mercado/.test(await page.locator('#seo-title-ca-reference').innerText()));
+    check('sin referencia del principal', (await page.locator('#seo-title-ca-reference').count()) === 0);
     await tab('Español').click();
     await page.locator('#seo-title-es').fill('');
     check('al vaciarlo se limpian los avisos', (await google.getByText(/Falta traducir/).count()) === 0);
@@ -159,7 +153,7 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
     check('panel: en español, sin aviso en el nombre', (await sheet.locator('#name-es-warning').count()) === 0);
     await sheet.getByRole('button', { name: /^Català/ }).click();
     check('panel: aviso en el nombre en català', /Falta en catal/i.test(await sheet.locator('#name-ca-warning').innerText()));
-    check('panel: original debajo', /Tortilla trufada/.test(await sheet.locator('#name-ca-reference').innerText()));
+    check('panel: sin original debajo', (await sheet.locator('#name-ca-reference').count()) === 0);
     await sheet.locator('#note-es').evaluate(() => {});
     await sheet.getByRole('button', { name: /^Español/ }).click();
     await sheet.locator('#note-es').fill('Con trufa negra');
@@ -191,8 +185,7 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
     const p = await m.newPage();
     await p.goto(`${BASE}/restaurants/pruebas?s=cover`);
     await p.getByRole('group', { name: 'Idioma del contenido' }).getByRole('button', { name: /^Català/ }).click();
-    const ref = await p.locator('#hero-cta-ca-reference').boundingBox(), inp = await p.locator('#hero-cta-ca').boundingBox();
-    check('en móvil el original también va debajo', ref && inp && ref.y >= inp.y + inp.height - 2, JSON.stringify([ref, inp]));
+    check('en móvil tampoco hay referencia del principal', (await p.locator('#hero-cta-ca-reference').count()) === 0);
     check('sin scroll horizontal', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await p.screenshot({ path: S + '/f2-movil.png', fullPage: true });
     await m.close();

@@ -5,6 +5,7 @@ import { Section } from '@/components/shared/Section';
 import { Field } from '@/components/ui/Field';
 import { SwitchRow, TextArea, TextInput } from '@/components/ui/inputs';
 import type { FormValues } from './model';
+import { SocialLinksField } from './SocialLinksField';
 import type { TabProps } from './types';
 
 type InputOptions = { hint?: string; type?: string; autoComplete?: string; inputMode?: 'tel' | 'email' | 'url' | 'numeric'; required?: boolean };
@@ -46,6 +47,7 @@ export function DataTab({ show, mediaScope, isAdmin }: Pick<TabProps, 'mediaScop
           {text('r-phone', 'Teléfono', 'contact.phone', errors.contact?.phone?.message, { type: 'tel', inputMode: 'tel' })}
           {text('r-whatsapp', 'WhatsApp', 'contact.whatsapp', errors.contact?.whatsapp?.message, { type: 'tel', inputMode: 'tel', hint: 'Con prefijo de país, por ejemplo +34 600 000 000.' })}
           {text('r-email', 'Email', 'contact.email', errors.contact?.email?.message, { type: 'email', inputMode: 'email' })}
+          {text('r-booking-url', 'Enlace para reservar', 'contact.bookingUrl', errors.contact?.bookingUrl?.message, { type: 'url', inputMode: 'url', hint: 'Si reservas con otro servicio (Restoo, CoverManager…), pega aquí su enlace y la web llevará ahí.' })}
         </div>
         <SwitchRow
           id="r-bookings"
@@ -70,12 +72,8 @@ export function DataTab({ show, mediaScope, isAdmin }: Pick<TabProps, 'mediaScop
         </div>
       </Section>
 
-      <Section title="Redes sociales" description="Pega el enlace completo de cada perfil.">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {text('r-instagram', 'Instagram', 'socials.instagram', errors.socials?.instagram?.message, { type: 'url', inputMode: 'url' })}
-          {text('r-facebook', 'Facebook', 'socials.facebook', errors.socials?.facebook?.message, { type: 'url', inputMode: 'url' })}
-          {text('r-tiktok', 'TikTok', 'socials.tiktok', errors.socials?.tiktok?.message, { type: 'url', inputMode: 'url' })}
-        </div>
+      <Section title="Redes sociales" description="Añade las redes del local y pega el enlace completo de cada perfil.">
+        <SocialLinksField />
         <SwitchRow id="r-show-socials" className="mt-5" label="Mostrar las redes en la web" {...register('showSocials')} />
       </Section>
 

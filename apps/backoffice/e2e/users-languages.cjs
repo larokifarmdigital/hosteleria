@@ -1,7 +1,6 @@
 // Fase 6: usuarios e idiomas en Ajustes, y la página de elegir contraseña (build de producción).
 // Crea un usuario y un idioma de prueba y los borra al acabar.
 const { chromium } = require(process.env.PW);
-const select = require('./select.cjs');
 const { spawnSync } = require('child_process');
 const S = process.env.S, BASE = process.env.BASE;
 const api = require('./api.cjs')(S + '/admin.json');
@@ -50,8 +49,8 @@ const cleanup = async () => {
     await p.getByRole('heading', { name: 'Usuarios' }).waitFor();
     await audit(p, 'ajustes');
 
-    console.log('— Idiomas: por restaurante, no en Administración');
-    check('Administración ya no tiene idiomas', (await p.getByRole('heading', { name: 'Idiomas' }).count()) === 0 && (await p.getByRole('button', { name: 'Añadir idioma' }).count()) === 0);
+    console.log('— Idiomas: por restaurante, no en Usuarios');
+    check('Usuarios no tiene idiomas', (await p.getByRole('heading', { name: 'Idiomas' }).count()) === 0 && (await p.getByRole('button', { name: 'Añadir idioma' }).count()) === 0);
     await p.goto(`${BASE}/restaurants/pruebas?s=languages`);
     await p.getByRole('button', { name: 'Añadir idioma' }).click();
     await dialog.getByRole('heading', { name: 'Añadir idiomas' }).waitFor();
@@ -64,7 +63,7 @@ const cleanup = async () => {
     await dialog.locator('#new-lang-code').fill(LANG.toUpperCase());
     await dialog.getByRole('button', { name: 'Crear idioma', exact: true }).click();
     await p.getByText('Idioma creado', { exact: true }).first().waitFor();
-    check('el idioma se crea en minúscula y queda marcado en la web', (await api('GET', '/languages')).body.languages.some(l => l.code === LANG && l.name === 'Prueba') && await dialog.locator(`#lang-${LANG}`).isChecked());
+    check('el idioma se crea en minúscula y queda marcado en la web', (await api('GET', '/languages')).body.languages.some(l => l.code === LANG && l.name === 'Prueba') && await dialog.getByRole('button', { name: /^Quitar Prueba/ }).isVisible());
     // Sin guardar: «pruebas» se queda con sus idiomas.
     await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
     for (const l of (await api('GET', '/languages')).body.languages.filter(l => l.code === LANG)) await api('DELETE', `/languages/${l.id}`);
@@ -84,7 +83,9 @@ const cleanup = async () => {
     await dialog.getByRole('button', { name: 'Crear usuario' }).click();
     check('un email mal escrito se rechaza con ejemplo', await dialog.getByText(/Escribe un email válido/).isVisible());
     await dialog.locator('#u-email').fill(EMAIL);
-    await dialog.getByLabel('Pruebas', { exact: true }).check();
+    await dialog.locator('#u-restaurants').click();
+    await p.getByRole('checkbox', { name: 'Pruebas', exact: true }).click();
+    await p.getByRole('button', { name: 'Listo' }).click();
     await dialog.getByRole('button', { name: 'Crear usuario' }).click();
     await dialog.getByRole('heading', { name: 'Enlace para elegir contraseña' }).waitFor();
     const link = await dialog.locator('#invitation-url').inputValue();
@@ -180,7 +181,7 @@ const cleanup = async () => {
     check('se puede crear un enlace nuevo, distinto del primero', link2 !== link && link2.includes('/set-password?token='));
     await dialog.getByRole('button', { name: 'Hecho' }).click();
     await users.getByRole('button', { name: `Editar a ${NAME}` }).click();
-    await select.pick(p, dialog.locator('#u-role'), 'admin');
+    await dialog.getByRole('radio', { name: /Administrador/ }).check();
     check('al pasar a administrador desaparece la lista de restaurantes', (await dialog.getByText('Restaurantes que puede editar').count()) === 0);
     await dialog.getByRole('button', { name: 'Guardar', exact: true }).click();
     await p.getByText('Usuario guardado', { exact: true }).first().waitFor();
@@ -190,7 +191,7 @@ const cleanup = async () => {
     check('en tu propia cuenta el menú no ofrece suspenderte ni eliminarte', JSON.stringify(await p.getByRole('menuitem').allInnerTexts()) === JSON.stringify(['Crear enlace para elegir contraseña']));
     await p.keyboard.press('Escape');
     await users.getByRole('button', { name: `Editar a ${me.name}` }).click();
-    check('ni cambiarte el rol', await dialog.locator('#u-role').isDisabled());
+    check('ni cambiarte el rol', await dialog.getByRole('radio', { name: /Administrador/ }).isDisabled() && await dialog.getByRole('radio', { name: /Editor/ }).isDisabled());
     const self = await api('PATCH', `/users/${me.id}`, { suspended: true });
     const selfRole = await api('PATCH', `/users/${me.id}`, { role: 'editor' });
     check('y el api tampoco lo permite', self.status === 400 && selfRole.status === 400 && self.body.code === 'CANNOT_LOCK_SELF_OUT', [self.status, selfRole.status]);

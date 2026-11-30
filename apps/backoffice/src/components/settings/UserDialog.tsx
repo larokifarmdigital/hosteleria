@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import type { Invitation, Restaurant, User } from '@hosteleria/api-client';
 import { Button } from '@/components/shared/Button';
 import { Field } from '@/components/ui/Field';
-import { Checkbox, FormSelect, TextInput } from '@/components/ui/inputs';
+import { TextInput } from '@/components/ui/inputs';
+import { MultiSelect } from '@/components/ui/MultiSelect';
 import { Modal } from '@/components/ui/Modal';
 import { showSuccessToast } from '@/lib/api';
 import { useCreateUser, useUpdateUser } from '@/lib/query/hooks';
@@ -15,7 +16,7 @@ interface FormValues {
   name: string;
   email: string;
   role: 'admin' | 'editor';
-  restaurants: Record<string, boolean>;
+  restaurants: string[];
 }
 
 interface Props {
@@ -27,6 +28,11 @@ interface Props {
   onClose: () => void;
 }
 
+const ROLES = [
+  { value: 'editor', label: 'Editor', text: 'Edita solo los restaurantes que le asignes.' },
+  { value: 'admin', label: 'Administrador', text: 'Ve todos los restaurantes y gestiona los usuarios.' }
+] as const;
+
 export function UserDialog({ user, restaurants, currentUserId, onClose }: Props) {
   const isSelf = user?.id === currentUserId;
   const { register, handleSubmit, watch, setError, control: formControl, formState: { errors } } = useForm<FormValues>({
@@ -34,7 +40,7 @@ export function UserDialog({ user, restaurants, currentUserId, onClose }: Props)
       name: user?.name ?? '',
       email: user?.email ?? '',
       role: user?.role ?? 'editor',
-      restaurants: Object.fromEntries(restaurants.map(r => [r.slug, user?.restaurants.includes(r.slug) ?? false]))
+      restaurants: user?.restaurants ?? []
     }
   });
   const role = watch('role');
@@ -51,7 +57,7 @@ export function UserDialog({ user, restaurants, currentUserId, onClose }: Props)
     const email = values.email.trim();
     if (!name) { setError('name', { message: 'Escribe el nombre.' }, { shouldFocus: true }); return; }
     if (!user && !/^\S+@\S+\.\S+$/.test(email)) { setError('email', { message: 'Escribe un email válido, por ejemplo nombre@restaurante.com.' }, { shouldFocus: true }); return; }
-    const restaurantSlugs = values.role === 'editor' ? Object.keys(values.restaurants).filter(slug => values.restaurants[slug]) : [];
+    const restaurantSlugs = values.role === 'editor' ? values.restaurants : [];
     try {
       if (user) {
         await update.mutateAsync({ id: user.id, body: { name, role: values.role, restaurantSlugs } });
@@ -96,31 +102,46 @@ export function UserDialog({ user, restaurants, currentUserId, onClose }: Props)
               {control => <TextInput type="email" autoComplete="off" {...control} {...register('email')} />}
             </Field>
           )}
-          <Field
-            id="u-role"
-            label="Rol"
-            hint={isSelf ? 'No puedes cambiar tu propio rol. Pídeselo a otro administrador.' : 'Un editor solo ve sus restaurantes. Un administrador los ve todos y gestiona usuarios e idiomas.'}
-          >
-            {control => (
-              <FormSelect {...control} disabled={isSelf} control={formControl} name='role'>
-                <option value="editor">Editor</option>
-                <option value="admin">Administrador</option>
-              </FormSelect>
-            )}
-          </Field>
+          <fieldset className="m-0 min-w-0 border-0 p-0" aria-describedby={isSelf ? 'u-role-self' : undefined}>
+            <legend className="mb-1.5 p-0 text-[13.5px] font-medium text-[color:var(--color-ink-soft)]">Rol</legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {ROLES.map(r => (
+                <label key={r.value} className={isSelf ? 'cursor-not-allowed' : 'cursor-pointer'}>
+                  <input type="radio" value={r.value} disabled={isSelf} className="peer sr-only" {...register('role')} />
+                  <span className="flex h-full flex-col gap-1 rounded-[8px] border border-[color:var(--color-control)] bg-white px-3.5 py-3 transition-colors peer-checked:border-[color:var(--color-accent)] peer-checked:bg-[color:var(--color-accent-soft)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[color:var(--color-accent)] peer-disabled:opacity-70">
+                    <span className="text-[14px] font-semibold text-[color:var(--color-ink)]">{r.label}</span>
+                    <span className="text-[12.5px] leading-[1.45] text-[color:var(--color-ink-soft)]">{r.text}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {isSelf && <p id="u-role-self" className="m-0 mt-1.5 text-[12.5px] text-[color:var(--color-muted)]">No puedes cambiar tu propio rol. Pídeselo a otro administrador.</p>}
+          </fieldset>
 
           {role === 'editor' && (
-            <fieldset className="m-0 border-0 p-0">
-              <legend className="mb-1 p-0 text-[13px] font-semibold text-[color:var(--color-ink)]">Restaurantes que puede editar</legend>
-              {restaurants.length === 0 ? (
-                <p className="m-0 text-[13px] text-[color:var(--color-muted)]">Todavía no hay restaurantes.</p>
-              ) : (
-                <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-                  {restaurants.map(r => <Checkbox key={r.slug} id={`u-r-${r.slug}`} label={r.name} {...register(`restaurants.${r.slug}`)} />)}
-                </div>
-              )}
-              <p className="m-0 mt-1 text-[12.5px] leading-[1.5] text-[color:var(--color-muted)]">Sin ninguno marcado, puede entrar pero no verá nada.</p>
-            </fieldset>
+            restaurants.length === 0 ? (
+              <p className="m-0 text-[13px] text-[color:var(--color-muted)]">Todavía no hay restaurantes.</p>
+            ) : (
+              <Field id="u-restaurants" label="Restaurantes que puede editar" hint="Sin ninguno, puede entrar pero no verá nada.">
+                {control => (
+                  <Controller
+                    control={formControl}
+                    name="restaurants"
+                    render={({ field }) => (
+                      <MultiSelect
+                        id={control.id}
+                        aria-describedby={control['aria-describedby']}
+                        noun="restaurantes"
+                        placeholder="Elegir restaurantes"
+                        options={restaurants.map(r => ({ value: r.slug, label: r.name }))}
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
+                )}
+              </Field>
+            )
           )}
 
           <div className="flex flex-wrap justify-end gap-2.5">

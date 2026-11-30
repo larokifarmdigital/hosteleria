@@ -16,13 +16,17 @@ export interface Contact {
   whatsapp?: string;
   email?: string;
   web?: string;
+  /** Sustituye al formulario propio. */
+  bookingUrl?: string;
 }
 
-export interface Socials {
-  instagram?: string;
-  facebook?: string;
-  tiktok?: string;
-}
+export const SOCIAL_NETWORKS = [
+  'facebook', 'instagram', 'linkedin', 'pinterest', 'telegram',
+  'threads', 'tiktok', 'twitter', 'whatsapp', 'youtube'
+] as const;
+export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
+
+export type Socials = Partial<Record<SocialNetwork, string>>;
 
 export interface Seo {
   title?: I18nValue;
@@ -32,9 +36,12 @@ export interface Seo {
 }
 
 export interface Branding {
+  /** El «Icono de la web» tal cual se subió: logo de la cabecera y de Google. */
   logoAssetId?: string;
+  /** Pestaña del navegador y app: el mismo icono o, si es transparente, su versión con fondo. */
   faviconAssetId?: string;
   appIconAssetId?: string;
+  iconBackground?: string;
 }
 
 /** Tarjeta destacada de la portada de un grupo con varios espacios. */
@@ -55,7 +62,12 @@ export interface About {
   imageAssetIds?: string[];
 }
 
-export const GROUP_FEATURE_ICONS = ['users', 'chef', 'wine', 'clock', 'pin', 'star'] as const;
+export const GROUP_FEATURE_ICONS = [
+  'users', 'chef', 'wine', 'clock', 'pin', 'star',
+  'cake', 'champagne', 'cocktail', 'coffee', 'kitchen', 'vegetarian',
+  'music', 'stage', 'projector', 'wifi', 'camera', 'gift',
+  'terrace', 'parking', 'accessible', 'kids', 'pets', 'calendar'
+] as const;
 export type GroupFeatureIcon = (typeof GROUP_FEATURE_ICONS)[number];
 
 export interface Groups {

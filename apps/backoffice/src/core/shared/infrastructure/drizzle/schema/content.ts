@@ -34,8 +34,8 @@ type AddressJson = {
   district?: string;
   country?: string;
 };
-type ContactJson = { phone?: string; whatsapp?: string; email?: string; web?: string };
-type SocialsJson = { instagram?: string; facebook?: string; tiktok?: string };
+type ContactJson = { phone?: string; whatsapp?: string; email?: string; web?: string; bookingUrl?: string };
+type SocialsJson = Partial<Record<'facebook' | 'instagram' | 'linkedin' | 'pinterest' | 'telegram' | 'threads' | 'tiktok' | 'twitter' | 'whatsapp' | 'youtube', string>>;
 type SeoJson = { title?: I18nValue; description?: I18nValue; imageAssetId?: string };
 
 export const restaurants = pgTable('restaurants', {

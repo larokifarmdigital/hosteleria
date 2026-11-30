@@ -8,12 +8,16 @@ import { FormImageField } from '@/components/media/FormImageField';
 import { ImageListField } from '@/components/media/ImageListField';
 import { Fold, Section } from '@/components/shared/Section';
 import { Field } from '@/components/ui/Field';
-import { FormSelect, TextInput } from '@/components/ui/inputs';
+import { TextInput } from '@/components/ui/inputs';
 import { newItemId } from '@/lib/forms/rules';
-import { ABOUT, FAQ, FEATURE_ICONS, HOME_BLOCKS, type FormValues } from './model';
+import type { GroupFeatureIcon } from '@hosteleria/api-client';
+import { ABOUT, FAQ, HOME_BLOCKS, type FormValues } from './model';
 import type { TabProps } from './types';
 import { useEditor } from '@/components/site-editor/EditorContext';
 import { localKindOf, sectionMeta } from '@/components/site-editor/sections';
+import { FeatureIconPicker } from './FeatureIconPicker';
+import { FEATURE_ICON_SRC } from './featureIcons';
+import { SvgIcon } from '@/components/ui/SvgIcon';
 
 type I18n = Record<string, string> | undefined;
 /** Texto de un campo traducible en el idioma principal o, si falta, en el primero que lo tenga. */
@@ -68,15 +72,19 @@ export function ContentTab({ show, i18n, mediaScope, localeTabs, pendingIn }: Ta
               </div>
             </Section>
 
-            <Section title="Ventajas con icono" description="Cada una con un icono, un título corto y una frase.">
+            <Section title="Ventajas con icono" description="Hasta 6, cada una con un icono, un título corto y una frase.">
               <ItemList
                 name="groups.features"
                 itemLabel={i => `Ventaja ${i + 1}`}
                 noun={{ singular: 'ventaja', feminine: true }}
-                summary={(item, locale) => ({ title: textOf(item.label, locale), detail: textOf(item.text, locale) })}
+                summary={(item, locale) => ({
+                  title: textOf(item.label, locale),
+                  detail: textOf(item.text, locale),
+                  icon: FEATURE_ICON_SRC[item.icon as GroupFeatureIcon] && <SvgIcon src={FEATURE_ICON_SRC[item.icon as GroupFeatureIcon]} size={18} tint />
+                })}
                 addLabel="Añadir ventaja"
                 emptyText={`Por ejemplo, ${examples.feature}.`}
-                max={12}
+                max={6}
                 newItem={() => ({ id: newItemId(), icon: 'users', label: emptyI18n(), text: emptyI18n() })}
                 focusField={i => `groups.features.${i}.label.${i18n.activeLocale}`}
               >
@@ -84,13 +92,7 @@ export function ContentTab({ show, i18n, mediaScope, localeTabs, pendingIn }: Ta
                   <div className="flex flex-col gap-5">
                     <I18nField name={`groups.features.${i}.label`} label="Título" hint={`Dos o tres palabras, por ejemplo ${examples.featureTitle}.`} {...i18n} />
                     <I18nField name={`groups.features.${i}.text`} label="Texto" multiline rows={2} {...i18n} />
-                    <Field id={`groups-features-${i}-icon`} label="Icono">
-                      {fieldControl => (
-                        <FormSelect {...fieldControl} control={control} name={`groups.features.${i}.icon`}>
-                          {FEATURE_ICONS.map(icon => <option key={icon.value} value={icon.value}>{icon.label}</option>)}
-                        </FormSelect>
-                      )}
-                    </Field>
+                    <FeatureIconPicker index={i} />
                   </div>
                 )}
               </ItemList>

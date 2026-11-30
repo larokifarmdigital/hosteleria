@@ -18,6 +18,10 @@ export interface MediaStorage {
   /** Verificación post-upload: `null` = el PUT nunca llegó. */
   head(key: string): Promise<{ sizeBytes: number; contentType?: string } | null>;
 
+  get(key: string): Promise<Uint8Array>;
+
+  put(key: string, body: Uint8Array, contentType: string): Promise<void>;
+
   /** Idempotente: si no existe, no lanza. */
   delete(key: string): Promise<void>;
 

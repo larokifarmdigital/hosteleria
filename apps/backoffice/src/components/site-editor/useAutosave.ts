@@ -35,6 +35,12 @@ export function useAutosave<T extends FieldValues>({ form, save, check, delay = 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inflight = useRef<Promise<void> | null>(null);
   const again = useRef(false);
+  // Lo último guardado, para saber si queda algo por guardar. No se usa `formState.isDirty`:
+  // react-hook-form solo lo recalcula si algún componente lo lee al pintar, y leído desde el
+  // temporizador podía decir «nada pendiente» con cambios escritos durante un guardado.
+  const lastSaved = useRef<string | null>(null);
+  const ownReset = useRef(false);
+  const snapshot = () => JSON.stringify(latest.current.form.getValues());
   // Siempre la última versión: el temporizador y la limpieza no deben quedarse con una antigua.
   const latest = useRef({ form, save, check });
   latest.current = { form, save, check };
@@ -43,7 +49,8 @@ export function useAutosave<T extends FieldValues>({ form, save, check, delay = 
     if (inflight.current) { again.current = true; return inflight.current; }
     const job = (async () => {
       const { form, save, check } = latest.current;
-      if (!form.formState.isDirty) {
+      if (lastSaved.current === null) lastSaved.current = snapshot();
+      if (snapshot() === lastSaved.current) {
         // Se ha vuelto a lo guardado (p. ej. se corrigió el campo dejándolo como estaba): el aviso sobra.
         if (statusRef.current.state === 'invalid' || statusRef.current.state === 'error') {
           if (await form.trigger()) setStatus({ state: 'saved', at: Date.now() });
@@ -54,7 +61,9 @@ export function useAutosave<T extends FieldValues>({ form, save, check, delay = 
       // precios convertidos…), no lo escrito tal cual.
       await form.handleSubmit(
         async data => {
-          const typed = form.getValues();
+          // Copia, no el objeto vivo: `getValues()` devuelve el estado del formulario, que sigue
+          // cambiando si se escribe durante el guardado.
+          const typed = structuredClone(form.getValues());
           const problem = check?.(data);
           if (problem) {
             form.setError(problem.path as Parameters<typeof form.setError>[0], { message: problem.message });
@@ -64,8 +73,12 @@ export function useAutosave<T extends FieldValues>({ form, save, check, delay = 
           setStatus({ state: 'saving' });
           try {
             await save(data);
-            // Lo enviado pasa a ser lo guardado; lo que se haya escrito entretanto sigue en pantalla.
+            // Lo enviado pasa a ser lo guardado; lo escrito entretanto ya no coincide y sale en la vuelta siguiente.
+            lastSaved.current = JSON.stringify(typed);
+            ownReset.current = true;
             form.reset(typed, { keepValues: true });
+            ownReset.current = false;
+            if (JSON.stringify(form.getValues()) !== lastSaved.current) again.current = true;
             setStatus({ state: 'saved', at: Date.now() });
           } catch {
             setStatus({ state: 'error' });
@@ -86,9 +99,14 @@ export function useAutosave<T extends FieldValues>({ form, save, check, delay = 
   }, [run]);
 
   useEffect(() => {
+    lastSaved.current = JSON.stringify(form.getValues());
     const sub = form.watch((_value, info) => {
-      // `reset` también avisa, pero sin campo: eso no es un cambio de quien edita.
-      if (!info.name) return;
+      // `reset` también avisa, pero sin campo: eso no es un cambio de quien edita. Si viene de
+      // fuera (datos recargados, «Descartar»), eso pasa a ser lo guardado.
+      if (!info.name) {
+        if (!ownReset.current) lastSaved.current = JSON.stringify(form.getValues());
+        return;
+      }
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => { timer.current = null; void run(); }, delay);
     });

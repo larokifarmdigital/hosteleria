@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ExtraService, GroupFeatureIcon, PaymentMethod, Restaurant, UiTexts } from '@hosteleria/api-client';
+import type { ExtraService, GroupFeatureIcon, PaymentMethod, Restaurant, SocialNetwork, UiTexts } from '@hosteleria/api-client';
 import type { ApiClient } from '@hosteleria/api-client';
 import { compact, i18nFromForm, i18nToForm, sameContent, type I18nValues } from '@/lib/forms/i18n';
 import { priceFromForm, priceText, priceToForm } from '@/lib/forms/price';
@@ -9,12 +9,43 @@ import type { TranslatableField } from '@/lib/forms/translations';
 // ─── Opciones cerradas ───────────────────────────────────────────
 
 export const FEATURE_ICONS: { value: GroupFeatureIcon; label: string }[] = [
-  { value: 'users', label: 'Personas (aforo)' },
-  { value: 'chef', label: 'Cocinero (menú)' },
-  { value: 'wine', label: 'Copa (vinos)' },
-  { value: 'clock', label: 'Reloj (horario)' },
-  { value: 'pin', label: 'Ubicación (sala)' },
-  { value: 'star', label: 'Estrella (celebración)' }
+  { value: 'users', label: 'Aforo' },
+  { value: 'chef', label: 'Menú' },
+  { value: 'wine', label: 'Vinos' },
+  { value: 'clock', label: 'Horario' },
+  { value: 'pin', label: 'Sala' },
+  { value: 'star', label: 'Celebración' },
+  { value: 'cake', label: 'Cumpleaños' },
+  { value: 'champagne', label: 'Brindis' },
+  { value: 'cocktail', label: 'Cócteles' },
+  { value: 'coffee', label: 'Café' },
+  { value: 'kitchen', label: 'Cocina' },
+  { value: 'vegetarian', label: 'Vegetariano' },
+  { value: 'music', label: 'Música' },
+  { value: 'stage', label: 'Escenario' },
+  { value: 'projector', label: 'Proyector' },
+  { value: 'wifi', label: 'Wifi' },
+  { value: 'camera', label: 'Fotos' },
+  { value: 'gift', label: 'Detalles' },
+  { value: 'terrace', label: 'Terraza' },
+  { value: 'parking', label: 'Parking' },
+  { value: 'accessible', label: 'Accesible' },
+  { value: 'kids', label: 'Niños' },
+  { value: 'pets', label: 'Mascotas' },
+  { value: 'calendar', label: 'Reserva' }
+];
+
+export const SOCIAL_NETWORKS: { value: SocialNetwork; label: string; placeholder: string }[] = [
+  { value: 'facebook', label: 'Facebook', placeholder: 'https://www.facebook.com/…' },
+  { value: 'instagram', label: 'Instagram', placeholder: 'https://www.instagram.com/…' },
+  { value: 'linkedin', label: 'LinkedIn', placeholder: 'https://www.linkedin.com/company/…' },
+  { value: 'pinterest', label: 'Pinterest', placeholder: 'https://www.pinterest.com/…' },
+  { value: 'telegram', label: 'Telegram', placeholder: 'https://t.me/…' },
+  { value: 'threads', label: 'Threads', placeholder: 'https://www.threads.net/@…' },
+  { value: 'tiktok', label: 'TikTok', placeholder: 'https://www.tiktok.com/@…' },
+  { value: 'twitter', label: 'X (Twitter)', placeholder: 'https://x.com/…' },
+  { value: 'whatsapp', label: 'WhatsApp', placeholder: 'https://wa.me/34…' },
+  { value: 'youtube', label: 'YouTube', placeholder: 'https://www.youtube.com/@…' }
 ];
 
 export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
@@ -126,7 +157,7 @@ export const schema = z.object({
     .string()
     .trim()
     .refine(v => v === '' || (/^\d{4}$/.test(v) && Number(v) >= 1500 && Number(v) <= thisYear), 'Escribe el año con cuatro cifras, por ejemplo 1987.'),
-  branding: z.object({ logoAssetId: assetId, faviconAssetId: assetId, appIconAssetId: assetId }),
+  branding: z.object({ logoAssetId: assetId, faviconAssetId: assetId, appIconAssetId: assetId, iconBackground: z.string() }),
   address: z.object({
     street: optionalText(200),
     postalCode: optionalText(20),
@@ -140,13 +171,12 @@ export const schema = z.object({
     phone: optionalText(40),
     whatsapp: optionalText(40),
     email: optionalEmail,
-    web: optionalUrl
+    web: optionalUrl,
+    bookingUrl: optionalUrl
   }),
-  socials: z.object({
-    instagram: optionalUrl,
-    facebook: optionalUrl,
-    tiktok: optionalUrl
-  }),
+  socials: z.object(
+    Object.fromEntries(SOCIAL_NETWORKS.map(n => [n.value, optionalUrl.optional()])) as Record<SocialNetwork, z.ZodOptional<typeof optionalUrl>>
+  ),
   showSocials: z.boolean(),
   acceptsBookings: z.boolean(),
   about: z.object({ eyebrow: i18nValues, title: i18nValues, body: i18nValues, imageAssetIds: z.array(assetId) }),
@@ -156,7 +186,7 @@ export const schema = z.object({
     cta: i18nValues,
     imageAssetId: assetId,
     highlights: z.array(z.object({ id: z.string(), text: i18nValues })),
-    features: z.array(z.object({ id: z.string(), icon: z.enum(['users', 'chef', 'wine', 'clock', 'pin', 'star']), label: i18nValues, text: i18nValues }))
+    features: z.array(z.object({ id: z.string(), icon: z.enum(FEATURE_ICONS.map(i => i.value) as [GroupFeatureIcon, ...GroupFeatureIcon[]]), label: i18nValues, text: i18nValues }))
   }),
   faq: z.object({
     eyebrow: i18nValues,
@@ -212,7 +242,8 @@ export function toForm(r: Restaurant): FormValues {
     branding: {
       logoAssetId: r.branding.logoAssetId ?? '',
       faviconAssetId: r.branding.faviconAssetId ?? '',
-      appIconAssetId: r.branding.appIconAssetId ?? ''
+      appIconAssetId: r.branding.appIconAssetId ?? '',
+      iconBackground: r.branding.iconBackground ?? ''
     },
     address: {
       street: r.address.street ?? '',
@@ -227,13 +258,10 @@ export function toForm(r: Restaurant): FormValues {
       phone: r.contact.phone ?? '',
       whatsapp: r.contact.whatsapp ?? '',
       email: r.contact.email ?? '',
-      web: r.contact.web ?? ''
+      web: r.contact.web ?? '',
+      bookingUrl: r.contact.bookingUrl ?? ''
     },
-    socials: {
-      instagram: r.socials.instagram ?? '',
-      facebook: r.socials.facebook ?? '',
-      tiktok: r.socials.tiktok ?? ''
-    },
+    socials: Object.fromEntries(SOCIAL_NETWORKS.filter(n => r.socials[n.value]).map(n => [n.value, r.socials[n.value]])),
     showSocials: r.showSocials,
     acceptsBookings: r.acceptsBookings,
     about: {
@@ -309,7 +337,7 @@ export function toPatch(values: FormValues, r: Restaurant): PatchInput {
     address: compact(values.address),
     mapUrl: values.mapUrl || null,
     contact: compact(values.contact),
-    socials: compact(values.socials),
+    socials: compact(Object.fromEntries(Object.entries(values.socials).filter(([, v]) => v !== undefined)) as Record<string, string>),
     showSocials: values.showSocials,
     acceptsBookings: values.acceptsBookings,
     about: {

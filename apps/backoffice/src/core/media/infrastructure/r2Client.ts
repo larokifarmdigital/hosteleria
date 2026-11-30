@@ -70,11 +70,19 @@ export class R2Client {
     await assertOk(res, 'DELETE', key);
   }
 
-  async put(key: string, body: string, opts: { contentType: string; metadata?: Record<string, string> }): Promise<void> {
+  async put(key: string, body: string | Uint8Array, opts: { contentType: string; metadata?: Record<string, string> }): Promise<void> {
     const headers: Record<string, string> = { 'Content-Type': opts.contentType };
+    // R2 rechaza (411) un PUT sin tamaño, y con un cuerpo binario no siempre se pone solo.
+    headers['Content-Length'] = String(typeof body === 'string' ? new TextEncoder().encode(body).length : body.byteLength);
     for (const [name, value] of Object.entries(opts.metadata ?? {})) headers[`x-amz-meta-${name}`] = value;
-    const res = await this.send(this.objectUrl(key), { method: 'PUT', headers, body });
+    const res = await this.send(this.objectUrl(key), { method: 'PUT', headers, body: body as BodyInit });
     await assertOk(res, 'PUT', key);
+  }
+
+  async get(key: string): Promise<Uint8Array> {
+    const res = await this.send(this.objectUrl(key), { method: 'GET' });
+    await assertOk(res, 'GET', key);
+    return new Uint8Array(await res.arrayBuffer());
   }
 
   async list(prefix: string): Promise<R2Object[]> {

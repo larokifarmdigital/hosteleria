@@ -42,6 +42,25 @@ export function createMediaRoutes() {
     return c.json({ media: await enrichMedia(c, m) });
   });
 
+  // `dryRun`: solo informa de si el icono es transparente, sin crear nada.
+  app.post('/:id/icon-with-background', validate('json', iconBackgroundSchema), async (c) => {
+    const id = c.req.param('id');
+    const existing = await c.get('container').repos.mediaRepo.findById(id);
+    if (!existing || !existing.restaurantId) throw new MediaNotFoundError(id);
+    await assertMediaAccess(c, existing);
+    const restaurant = await c.get('container').repos.restaurantsRepo.findById(existing.restaurantId);
+    if (!restaurant) throw new RestaurantNotFoundError(existing.restaurantId);
+    const body = c.req.valid('json');
+    const result = await c.get('container').media.iconWithBackground.execute({
+      sourceId: id,
+      background: body.background,
+      restaurantSlug: restaurant.slug,
+      uploadedBy: c.get('user')!.id,
+      dryRun: body.dryRun
+    });
+    return c.json({ transparent: result.transparent, media: await enrichMedia(c, result.asset) }, result.asset.id === id ? 200 : 201);
+  });
+
   app.get('/', async (c) => {
     const allowed = await allowedRestaurantIds(c);
     const restaurantSlug = c.req.query('restaurantSlug') || undefined;
@@ -146,6 +165,11 @@ async function assertMediaAccess(c: Context<AppBindings>, m: MediaAsset): Promis
     throw new HTTPException(403, { message: 'RESTAURANT_FORBIDDEN' });
   }
 }
+
+const iconBackgroundSchema = z.object({
+  background: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Color en formato #rrggbb'),
+  dryRun: z.boolean().optional()
+});
 
 const uploadUrlSchema = z.object({
   restaurantSlug: z.string().min(1),

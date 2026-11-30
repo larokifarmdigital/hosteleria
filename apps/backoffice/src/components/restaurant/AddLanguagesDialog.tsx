@@ -5,6 +5,7 @@ import type { Restaurant } from '@hosteleria/api-client';
 import { Button } from '@/components/shared/Button';
 import { Field } from '@/components/ui/Field';
 import { TextInput } from '@/components/ui/inputs';
+import { MultiSelect } from '@/components/ui/MultiSelect';
 import { Modal } from '@/components/ui/Modal';
 import { showSuccessToast } from '@/lib/api';
 import { useCreateLanguage, useLanguages } from '@/lib/query/hooks';
@@ -33,7 +34,6 @@ export function AddLanguagesDialog({ restaurant, isAdmin, onAdd, onClose }: Prop
   const [newName, setNewName] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const toggle = (code: string) => setPicked(list => (list.includes(code) ? list.filter(c => c !== code) : [...list, code]));
 
   const create = async () => {
     const code = newCode.trim().toLowerCase();
@@ -62,25 +62,22 @@ export function AddLanguagesDialog({ restaurant, isAdmin, onAdd, onClose }: Prop
       open
       onClose={() => { if (!saving) onClose(); }}
       title="Añadir idiomas"
-      description="Marca los idiomas que quieres añadir a la web. Después tendrás que traducir a ellos los textos que ya tienes."
+      description="Elige los idiomas que quieres añadir a la web. Después tendrás que traducir a ellos los textos que ya tienes."
     >
       {available.length > 0 ? (
-        <fieldset className="m-0 border-0 p-0">
-          <legend className="sr-only">Idiomas que se pueden añadir</legend>
-          <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 max-[420px]:grid-cols-1">
-            {available.map(l => {
-              const code = l.code as string;
-              return (
-                <li key={l.id}>
-                  <label htmlFor={`lang-${code}`} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-[color:var(--color-border)] bg-white px-3 text-[14px] font-semibold text-[color:var(--color-ink)]">
-                    <input id={`lang-${code}`} type="checkbox" checked={picked.includes(code)} onChange={() => toggle(code)} className="h-5 w-5 flex-shrink-0 cursor-pointer" style={{ accentColor: 'var(--color-accent)' }} />
-                    <span>{l.name} <span className="font-normal uppercase text-[color:var(--color-muted)]">· {code}</span></span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        </fieldset>
+        <Field id="lang" label="Idiomas que se pueden añadir">
+          {control => (
+            <MultiSelect
+              id={control.id}
+              aria-describedby={control['aria-describedby']}
+              noun="idiomas"
+              placeholder="Elegir idiomas"
+              options={available.map(l => ({ value: l.code as string, label: `${l.name} · ${(l.code as string).toUpperCase()}` }))}
+              value={picked}
+              onChange={setPicked}
+            />
+          )}
+        </Field>
       ) : (
         <p className="m-0 text-[14px] text-[color:var(--color-ink-soft)]">La web ya tiene todos los idiomas de la lista.</p>
       )}

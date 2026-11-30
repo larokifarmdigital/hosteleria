@@ -17,6 +17,7 @@ import { SectionHeadingLevel } from '@/components/shared/Section';
 import { useEditor, useFlushAll, useGoToField, useRestaurantDraft, useSpaceDraft } from './EditorContext';
 import { StatusContent } from './StatusContent';
 import type { SaveStatus } from './useAutosave';
+import { RestaurantAvatar } from '@/components/shared/RestaurantAvatar';
 
 type Unpublished = Extract<PendingTask, { type: 'unpublished' }>;
 
@@ -67,13 +68,7 @@ export function EditorTopBar() {
   return (
     <div className="sticky top-14 z-20 -mx-4 mb-6 [@media(max-height:500px)]:static border-b border-[color:var(--color-border)] bg-[color:var(--color-bg)]/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 lg:top-14 lg:-mx-8 lg:-mt-8 lg:px-8">
       <div className="flex items-center gap-3">
-        <div
-          aria-hidden
-          className="hidden h-10 w-10 flex-shrink-0 place-items-center rounded-[12px] text-[15px] font-bold text-white sm:grid"
-          style={{ background: 'var(--gradient-copper)' }}
-        >
-          {restaurant.logoInitial}
-        </div>
+        <RestaurantAvatar restaurant={restaurant} size={40} className="hidden sm:grid" />
         <div className="min-w-0 flex-1">
           <h1 className="m-0 truncate text-[17px] font-bold leading-[1.25] tracking-[-0.015em] sm:text-[19px]">{restaurant.name}</h1>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">

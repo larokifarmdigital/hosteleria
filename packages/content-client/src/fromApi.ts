@@ -162,10 +162,10 @@ function toRestaurant(site: PublishedSite): Restaurant {
       ? r.groups.features.map(f => compact({ _key: f.id, icon: f.icon, label: t(f.label), texto: t(f.text) }))
       : undefined,
     direccion: address(r.address),
-    contacto: orUndefined({ telefono: r.contact?.phone, whatsapp: r.contact?.whatsapp, email: r.contact?.email, web: r.contact?.web }),
+    contacto: orUndefined({ telefono: r.contact?.phone, whatsapp: r.contact?.whatsapp, email: r.contact?.email, web: r.contact?.web, reservasUrl: r.contact?.bookingUrl }),
     mapaUrl: r.mapUrl ?? undefined,
     mostrarRedes: r.showSocials,
-    redes: orUndefined({ instagram: r.socials?.instagram, facebook: r.socials?.facebook, tiktok: r.socials?.tiktok }),
+    redes: orUndefined({ ...r.socials }),
     mostrarResenas: r.showReviews,
     ...uiTexts,
     seoTitulo: t(r.seo?.title),

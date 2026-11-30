@@ -167,9 +167,12 @@ const cleanup = async (original) => {
     check('quitar y hacer principal se guardan con sus iconos', state.j([...r.activeLocales].sort()) === '["ca","es"]' && r.defaultLocale === 'ca', [r.activeLocales, r.defaultLocale]);
     await aside.getByRole('button', { name: 'Añadir idioma' }).click();
     await dialog.getByRole('heading', { name: 'Añadir idiomas' }).waitFor();
-    check('añadir solo ofrece los que faltan', await dialog.locator('#lang-en').isVisible() && (await dialog.locator('#lang-es').count()) === 0);
+    // Los idiomas se eligen en un selector múltiple: la lista se abre en un portal, fuera del diálogo.
+    await dialog.locator('#lang').click();
+    check('añadir solo ofrece los que faltan', await p.locator('#lang-en').isVisible() && (await p.locator('#lang-es').count()) === 0);
     await audit(p, 'añadir idiomas', '[role=dialog]');
-    await dialog.locator('#lang-en').check();
+    await p.locator('#lang-en').check();
+    await p.getByRole('button', { name: 'Listo' }).click();
     await dialog.getByRole('button', { name: 'Añadir idioma', exact: true }).click();
     await p.getByText('Idioma añadido', { exact: true }).first().waitFor();
     r = (await api('GET', '/restaurants/pruebas')).body.restaurant;

@@ -84,6 +84,7 @@ export function MultiSelect({ id, options, value, onChange, placeholder = 'Elegi
             align="start"
             side="bottom"
             sideOffset={6}
+            aria-label={`Elegir ${noun}`}
             className="z-[80] w-[var(--radix-popper-anchor-width)] max-w-[calc(100vw-24px)] rounded-[10px] border border-[color:var(--color-border)] bg-white shadow-[var(--shadow-md)]"
           >
             <div className="border-b border-[color:var(--color-border)] p-2">

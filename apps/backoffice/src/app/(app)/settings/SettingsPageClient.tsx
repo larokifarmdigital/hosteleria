@@ -29,16 +29,19 @@ export function SettingsPageClient() {
 
   return (
     <>
-      <PageHeader title="Administración">Quién entra al backoffice. Los idiomas de cada web se eligen en su editor, en «Idiomas».</PageHeader>
+      <PageHeader
+        title="Usuarios"
+        action={
+          <Button onClick={() => setEditing({ kind: 'user', user: null })}>
+            <Plus aria-hidden className="h-4 w-4" />
+            Añadir usuario
+          </Button>
+        }
+      >
+        Quién entra al backoffice y qué restaurantes puede editar cada persona.
+      </PageHeader>
 
       <QueryBoundary queries={[usersQuery, restaurantsQuery]}>
-      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="m-0 text-[15px] font-bold tracking-[-0.005em]">Usuarios</h2>
-        <Button onClick={() => setEditing({ kind: 'user', user: null })}>
-          <Plus aria-hidden className="h-4 w-4" />
-          Añadir usuario
-        </Button>
-      </div>
       <Table caption="Usuarios" columns={USER_COLUMNS}>
         {users.map(u => (
           <tr key={u.id}>

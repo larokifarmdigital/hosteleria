@@ -78,6 +78,8 @@ import {
   ConfirmMediaUploadUseCase,
   UpdateMediaUseCase,
   GetMediaReferencesUseCase,
+  GetMediaUrlsUseCase,
+  CreateIconWithBackgroundUseCase,
   DeleteMediaUseCase
 } from '@/core/media';
 import {
@@ -160,7 +162,13 @@ export function buildContainer(env: Env) {
       discardAll: new DiscardSiteChangesUseCase(
         restaurantsRepo, spacesRepo, siteCopiesRepo, dishesRepo, winesRepo, legalPagesRepo, discardRestaurant, discardSpace
       ),
-      delete: new DeleteRestaurantUseCase(restaurantsRepo),
+      delete: new DeleteRestaurantUseCase(restaurantsRepo, {
+        list: slug => mediaRepo.list({ restaurantSlug: slug }),
+        remove: async m => {
+          await storage.delete(m.r2Key);
+          await mediaRepo.deleteById(m.id);
+        }
+      }),
       pendingTasks: new GetPendingTasksUseCase(restaurantsRepo, spacesRepo, dishesRepo, winesRepo, legalPagesRepo, mediaRepo)
     },
 
@@ -243,6 +251,8 @@ export function buildContainer(env: Env) {
       confirmUpload: new ConfirmMediaUploadUseCase(mediaRepo, storage),
       update: new UpdateMediaUseCase(mediaRepo),
       references: new GetMediaReferencesUseCase(mediaRepo),
+      urls: new GetMediaUrlsUseCase(mediaRepo, env.R2_PUBLIC_URL),
+      iconWithBackground: new CreateIconWithBackgroundUseCase(mediaRepo, storage),
       delete: new DeleteMediaUseCase(mediaRepo, storage, async id => (await siteCopiesRepo.listMediaIds()).includes(id))
     }
   };

@@ -1,6 +1,6 @@
-import { sql, eq } from 'drizzle-orm';
+import { sql, eq, inArray } from 'drizzle-orm';
 import { getDb, type Env } from '@/core/shared';
-import { restaurants, restaurantLocales, languages } from '@/core/shared/infrastructure/drizzle/schema';
+import { restaurants, restaurantLocales, languages, spaces, dishes, wines } from '@/core/shared/infrastructure/drizzle/schema';
 import type { Restaurant, RestaurantSnapshot } from '../domain/models/restaurant';
 import { UnknownLocaleError, RESTAURANT_CONTENT_KEYS } from '../domain/models/restaurant';
 import { SlugTakenError } from '../domain/models/restaurant';
@@ -168,6 +168,15 @@ export class DrizzleRestaurantRepository implements RestaurantRepository {
   }
 
   async deleteBySlug(slug: string): Promise<void> {
-    await this.db.delete(restaurants).where(eq(restaurants.slug, slug));
+    await this.db.transaction(async (tx) => {
+      const [r] = await tx.select({ id: restaurants.id }).from(restaurants).where(eq(restaurants.slug, slug));
+      if (!r) return;
+      // Platos y vinos primero: apuntan a su categoría con `restrict`, y en la cascada
+      // desde el espacio la categoría podría borrarse antes que ellos.
+      const ofRestaurant = tx.select({ id: spaces.id }).from(spaces).where(eq(spaces.restaurantId, r.id));
+      await tx.delete(dishes).where(inArray(dishes.spaceId, ofRestaurant));
+      await tx.delete(wines).where(inArray(wines.spaceId, ofRestaurant));
+      await tx.delete(restaurants).where(eq(restaurants.id, r.id));
+    });
   }
 }

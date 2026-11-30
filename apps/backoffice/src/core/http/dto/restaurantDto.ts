@@ -4,9 +4,11 @@ import type { UserRole } from '@/core/auth/domain';
 // La UI espera `activeLocales` / `defaultLocale` (sin sufijo `Code`) y
 // fechas en ISO. `completePercent` va fijo en 0: la métrica real necesita
 // datos del space default, que aquí no se cargan.
-export function restaurantToDto(r: Restaurant, viewer: { role: UserRole }) {
+/** `logoUrl` solo la resuelve la ruta; si no, `null`. */
+export function restaurantToDto(r: Restaurant, viewer: { role: UserRole }, extras: { logoUrl?: string | null } = {}) {
   return {
     id: r.id,
+    logoUrl: extras.logoUrl ?? null,
     slug: r.slug,
     name: r.name,
     domain: r.domain,

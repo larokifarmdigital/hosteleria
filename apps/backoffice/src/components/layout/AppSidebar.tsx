@@ -3,16 +3,12 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Building2, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from 'lucide-react';
+import { Building2, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Users, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isLinkActive, useAppNav, type AppNavLink } from './AppHeader';
 
 const FOLDED_KEY = 'hs:sidebar-plegada';
 
-/**
- * Barra lateral clara (escritorio): Inicio, Restaurantes y Administración, o el restaurante
- * de quien solo gestiona uno. Se puede plegar a iconos para dar sitio al editor.
- */
 export function AppSidebar() {
   const pathname = usePathname();
   const { home, links, admin } = useAppNav();
@@ -28,7 +24,7 @@ export function AppSidebar() {
 
   const items: (AppNavLink & { icon: LucideIcon })[] = [
     ...links.map(link => ({ ...link, icon: link.href === '/dashboard' ? LayoutDashboard : Building2 })),
-    ...(admin ? [{ href: '/settings', label: 'Administración', icon: Settings }] : [])
+    ...(admin ? [{ href: '/settings', label: 'Usuarios', icon: Users }] : [])
   ];
 
   return (

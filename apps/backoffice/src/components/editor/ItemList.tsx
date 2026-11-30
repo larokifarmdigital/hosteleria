@@ -17,7 +17,7 @@ interface Props {
   /** Cómo se llama cada elemento cuando aún no tiene texto: «Pregunta 1». */
   itemLabel: (index: number) => string;
   /** Lo que se ve de cada elemento en la lista: su texto principal y, debajo, una línea de detalle. */
-  summary: (item: Record<string, unknown>, locale: string) => { title?: string; detail?: string };
+  summary: (item: Record<string, unknown>, locale: string) => { title?: string; detail?: string; icon?: React.ReactNode };
   /** Nombre de un elemento, en minúscula y con artículo de género: «pregunta», «ventaja». */
   noun: { singular: string; feminine?: boolean };
   addLabel: string;
@@ -49,7 +49,15 @@ export function ItemList({ name, itemLabel, summary, noun, addLabel, emptyText, 
   const full = fields.length >= max;
 
   const listErrors = name.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], errors) as unknown[] | undefined;
-  const titleOf = (index: number) => summary(values[index] ?? {}, defaultLocale).title?.trim() || itemLabel(index);
+  // La fila se lee en el idioma de la pestaña elegida. Si ahí falta el texto, se enseña el del
+  // principal y se avisa: así no parece que lo traducido no se haya guardado.
+  const rowSummary = (index: number) => {
+    const own = summary(values[index] ?? {}, locale);
+    if (own.title?.trim() || locale === defaultLocale) return { ...own, untranslated: false };
+    const main = summary(values[index] ?? {}, defaultLocale);
+    return { ...main, untranslated: !!main.title?.trim() };
+  };
+  const titleOf = (index: number) => rowSummary(index).title?.trim() || itemLabel(index);
   const indexOf = (key: string | null | undefined) => fields.findIndex(f => f.key === key);
 
   const open = (key: string, isNew = false) => {
@@ -100,8 +108,11 @@ export function ItemList({ name, itemLabel, summary, noun, addLabel, emptyText, 
 
   const closeEditor = () => {
     const index = editingIndex;
-    const blank = Object.values(summary(values[index] ?? {}, defaultLocale)).every(text => !text?.trim())
-      && Object.values(summary(values[index] ?? {}, locale)).every(text => !text?.trim());
+    const empty = (l: string) => {
+      const { title, detail } = summary(values[index] ?? {}, l);
+      return !title?.trim() && !detail?.trim();
+    };
+    const blank = empty(defaultLocale) && empty(locale);
     // Un elemento nuevo que se cierra sin escribir nada no se queda en la lista.
     if (editing?.isNew && index >= 0 && blank) return onRemove(index);
     setEditing(null);
@@ -130,7 +141,7 @@ export function ItemList({ name, itemLabel, summary, noun, addLabel, emptyText, 
           <SortableList ids={fields.map(f => f.key)} nameOf={key => titleOf(indexOf(key))} disabled={fields.length < 2} onReorder={(_, from, to) => onMove(from, to, false)}>
             <ol className="m-0 mb-3 flex list-none flex-col gap-0.5 rounded-[10px] border border-[color:var(--color-border)] bg-white p-1.5 shadow-[var(--shadow-sm)]">
               {fields.map((field, index) => {
-                const { title, detail } = summary(values[index] ?? {}, defaultLocale);
+                const { title, detail, icon, untranslated } = rowSummary(index);
                 return (
                   <Row
                     key={field.key}
@@ -138,6 +149,8 @@ export function ItemList({ name, itemLabel, summary, noun, addLabel, emptyText, 
                     domKey={`${domId}-${field.key}`}
                     sortable={fields.length > 1}
                     title={title?.trim()}
+                    icon={icon}
+                    missingIn={untranslated ? (localeNames[locale] ?? locale) : undefined}
                     fallback={`${itemLabel(index)}, sin texto`}
                     detail={detail?.trim()}
                     hasError={!!listErrors?.[index]}
@@ -206,6 +219,8 @@ interface RowProps {
   domKey: string;
   sortable: boolean;
   title?: string;
+  icon?: React.ReactNode;
+  missingIn?: string;
   fallback: string;
   detail?: string;
   hasError: boolean;
@@ -216,14 +231,16 @@ interface RowProps {
   onDown?: () => void;
 }
 
-function Row({ id, domKey, sortable, title, fallback, detail, hasError, name, onEdit, onDelete, onUp, onDown }: RowProps) {
+function Row({ id, domKey, sortable, title, icon, missingIn, fallback, detail, hasError, name, onEdit, onDelete, onUp, onDown }: RowProps) {
   const { container, handle, isDragging } = useSortableItem(id);
   return (
     <li ref={container.ref} style={container.style} className={sortableRowClass(isDragging)}>
       {sortable && <DragHandle handle={handle} name={name} />}
+      {icon && <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[color:var(--color-surface-2)] text-[color:var(--color-accent)]">{icon}</span>}
       <button type="button" data-item-key={domKey} onClick={onEdit} aria-label={`Editar ${name}`} className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center rounded-[6px] border-0 bg-transparent px-2 py-1 text-left">
         <span className={cn('line-clamp-2 text-[14px] font-semibold leading-snug', title ? 'text-[color:var(--color-ink)]' : 'font-medium text-[color:var(--color-muted)]')}>{title || fallback}</span>
         {detail && <span className="mt-0.5 hidden w-full truncate text-[13px] leading-tight text-[color:var(--color-muted)] sm:block">{detail}</span>}
+        {missingIn && <span className="mt-0.5 text-[12.5px] font-semibold text-[color:var(--color-warn-fg)]">Falta en {missingIn.toLowerCase()}</span>}
         {hasError && <span className="mt-0.5 text-[12.5px] font-medium text-[color:var(--color-danger)]">Hay un campo por corregir</span>}
       </button>
       <button type="button" tabIndex={-1} aria-hidden onClick={onEdit} className={cn(ROW_ICON_BUTTON, 'hidden sm:grid')}>

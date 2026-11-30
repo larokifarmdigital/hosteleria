@@ -28,6 +28,14 @@ export class R2MediaStorage implements MediaStorage {
     return this.r2.head(key);
   }
 
+  get(key: string): Promise<Uint8Array> {
+    return this.r2.get(key);
+  }
+
+  put(key: string, body: Uint8Array, contentType: string): Promise<void> {
+    return this.r2.put(key, body, { contentType });
+  }
+
   delete(key: string): Promise<void> {
     return this.r2.delete(key);
   }

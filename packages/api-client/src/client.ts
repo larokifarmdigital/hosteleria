@@ -326,6 +326,9 @@ export function createApiClient(opts: ApiClientOpts) {
         req<UploadUrlResponse>('/media/upload-url', { method: 'POST', body: JSON.stringify(body) }),
       confirm: (mediaId: string, body: { width?: number; height?: number; altText?: I18nString }) =>
         req<{ media: MediaAsset }>(`/media/${mediaId}/confirm`, { method: 'POST', body: JSON.stringify(body) }).then(r => r.media),
+      /** `dryRun` solo comprueba si es transparente. */
+      iconWithBackground: (id: string, body: { background: string; dryRun?: boolean }) =>
+        req<{ transparent: boolean; media: MediaAsset }>(`/media/${id}/icon-with-background`, { method: 'POST', body: JSON.stringify(body) }),
       patch: (id: string, body: { usage?: MediaAsset['usage']; hasAltText?: boolean; altText?: I18nString }) =>
         req<{ media: MediaAsset }>(`/media/${id}`, { method: 'PATCH', body: JSON.stringify(body) }).then(r => r.media),
       delete: (id: string) => req<{ ok: true }>(`/media/${id}`, { method: 'DELETE' }),

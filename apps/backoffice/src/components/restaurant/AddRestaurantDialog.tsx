@@ -1,10 +1,11 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/shared/Button';
 import { Field } from '@/components/ui/Field';
-import { Checkbox, FormSelect, TextInput } from '@/components/ui/inputs';
+import { FormSelect, TextInput } from '@/components/ui/inputs';
+import { MultiSelect } from '@/components/ui/MultiSelect';
 import { Modal } from '@/components/ui/Modal';
 import { showSuccessToast } from '@/lib/api';
 import { useCreateRestaurant, useLanguages } from '@/lib/query/hooks';
@@ -14,7 +15,7 @@ interface FormValues {
   name: string;
   domain: string;
   defaultLocale: string;
-  locales: Record<string, boolean>;
+  locales: string[];
 }
 
 interface Props {
@@ -31,10 +32,10 @@ export function AddRestaurantDialog({ takenSlugs, onClose }: Props) {
   const { data: languages = [] } = useLanguages();
   const create = useCreateRestaurant();
   const { register, handleSubmit, setError, watch, control: formControl, formState: { errors } } = useForm<FormValues>({
-    defaultValues: { name: '', domain: '', defaultLocale: 'es', locales: { es: true } }
+    defaultValues: { name: '', domain: '', defaultLocale: 'es', locales: ['es'] }
   });
   const locales = watch('locales');
-  const active = languages.map(l => l.code as string).filter(code => locales?.[code]);
+  const active = languages.map(l => l.code as string).filter(code => locales?.includes(code));
 
   const onSubmit = handleSubmit(async values => {
     const name = values.name.trim();
@@ -47,7 +48,7 @@ export function AddRestaurantDialog({ takenSlugs, onClose }: Props) {
       setError('domain', { message: 'Escribe la dirección de la web, por ejemplo «www.mirestaurante.com».' }, { shouldFocus: true });
       return;
     }
-    if (active.length === 0) { setError('defaultLocale', { message: 'Marca al menos un idioma.' }); return; }
+    if (active.length === 0) { setError('locales', { message: 'Elige al menos un idioma.' }); return; }
     const defaultLocaleCode = active.includes(values.defaultLocale) ? values.defaultLocale : active[0];
     try {
       const restaurant = await create.mutateAsync({ slug, name, domain, defaultLocaleCode, activeLocaleCodes: active });
@@ -72,12 +73,26 @@ export function AddRestaurantDialog({ takenSlugs, onClose }: Props) {
         <Field id="nr-domain" label="Dirección de la web" hint="Sin «https://», por ejemplo «www.mirestaurante.com». Se puede cambiar después." error={errors.domain?.message} required>
           {control => <TextInput autoComplete="off" autoCapitalize="none" spellCheck={false} inputMode="url" {...control} {...register('domain')} />}
         </Field>
-        <fieldset className="m-0 border-0 p-0">
-          <legend className="mb-1 p-0 text-[13px] font-semibold text-[color:var(--color-ink)]">Idiomas de la web</legend>
-          <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-            {languages.map(l => <Checkbox key={l.id} id={`nr-l-${l.code}`} label={l.name} {...register(`locales.${l.code}`)} />)}
-          </div>
-        </fieldset>
+        <Field id="nr-locales" label="Idiomas de la web" error={errors.locales?.message}>
+          {control => (
+            <Controller
+              control={formControl}
+              name="locales"
+              render={({ field }) => (
+                <MultiSelect
+                  id={control.id}
+                  aria-describedby={control['aria-describedby']}
+                  aria-invalid={control['aria-invalid']}
+                  noun="idiomas"
+                  placeholder="Elegir idiomas"
+                  options={languages.map(l => ({ value: l.code as string, label: l.name }))}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
+          )}
+        </Field>
         <Field id="nr-default" label="Idioma principal" hint="El que se enseña primero a quien entra." error={errors.defaultLocale?.message}>
           {control => (
             <FormSelect {...control} control={formControl} name='defaultLocale'>

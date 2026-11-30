@@ -29,7 +29,7 @@ export function AccountMenu() {
   const [leaving, startLeaving] = useTransition();
   const [helpOpen, setHelpOpen] = useState(false);
   if (!user) return null;
-  const mobileLinks = [...links, ...(admin ? [{ href: '/settings', label: 'Administración' }] : [])];
+  const mobileLinks = [...links, ...(admin ? [{ href: '/settings', label: 'Usuarios' }] : [])];
 
   return (
     <>

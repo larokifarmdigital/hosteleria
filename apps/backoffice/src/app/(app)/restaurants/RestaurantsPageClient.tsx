@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { AddRestaurantDialog } from '@/components/restaurant/AddRestaurantDialog';
 import { Button } from '@/components/shared/Button';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -13,6 +13,13 @@ import { StatePill, restaurantPublication } from '@/components/shared/StatePill'
 import { Table, Td } from '@/components/shared/Table';
 import { formatDate } from '@/lib/utils';
 import { useRestaurants, useSession } from '@/lib/query/hooks';
+import { RestaurantAvatar } from '@/components/shared/RestaurantAvatar';
+import { DeleteRestaurantDialog } from '@/components/restaurant/DeleteRestaurantDialog';
+import { SvgIcon } from '@/components/ui/SvgIcon';
+import { ROW_ICON_BUTTON } from '@/components/ui/Sortable';
+import trashIcon from '@/assets/icons/trash-2.svg';
+import pencilIcon from '@/assets/icons/pencil.svg';
+import type { Restaurant } from '@hosteleria/api-client';
 
 const COLUMNS = [
   { label: 'Restaurante' },
@@ -29,19 +36,28 @@ export function RestaurantsPageClient() {
   const restaurants = restaurantsQuery.data ?? [];
   const { data: user } = useSession();
   const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState<Restaurant | null>(null);
+  const isAdmin = user?.role === 'admin';
 
   return (
     <>
       <PageHeader title="Restaurantes">Cada restaurante tiene su propia web.</PageHeader>
       {user?.role === 'admin' && (
         <div className="-mt-2 mb-5">
-          <Button onClick={() => setAdding(true)}>
+          <Button data-add-restaurant onClick={() => setAdding(true)}>
             <Plus aria-hidden className="h-4 w-4" />
             Añadir restaurante
           </Button>
         </div>
       )}
       {adding && <AddRestaurantDialog takenSlugs={restaurants.map(r => r.slug)} onClose={() => setAdding(false)} />}
+      {deleting && (
+        <DeleteRestaurantDialog
+          restaurant={deleting}
+          onClose={() => setDeleting(null)}
+          returnFocusTo={() => document.querySelector<HTMLElement>('[data-add-restaurant]') ?? document.querySelector<HTMLElement>('h1')}
+        />
+      )}
 
       <QueryBoundary queries={[restaurantsQuery]}>
       {restaurants.length === 0 ? (
@@ -54,7 +70,7 @@ export function RestaurantsPageClient() {
             <tr key={r.id}>
               <Td>
                 <div className="flex items-center gap-3">
-                  <div aria-hidden className="h-10 w-10 flex-shrink-0 rounded-md" style={{ background: r.coverGradient }} />
+                  <RestaurantAvatar restaurant={r} size={40} />
                   <div className="min-w-0">
                     <strong className="block whitespace-nowrap font-semibold text-[color:var(--color-ink)]">{r.name}</strong>
                     <span className="slug block whitespace-nowrap">{r.domain}</span>
@@ -69,14 +85,22 @@ export function RestaurantsPageClient() {
               <Td><StatePill publication={restaurantPublication(r)} /></Td>
               <Td className="slug">{r.lastPublishedAt ? formatDate(r.lastPublishedAt) : 'Sin publicar'}</Td>
               <Td>
-                <Link
-                  href={`/restaurants/${r.slug}`}
-                  aria-label={`Abrir ${r.name}`}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[color:var(--color-accent)] hover:bg-[color:var(--color-accent-soft)]"
-                >
-                  Abrir
-                  <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+                <div className="flex items-center justify-end gap-1">
+                <Link href={`/restaurants/${r.slug}`} aria-label={`Editar ${r.name}`} title="Editar" className={ROW_ICON_BUTTON}>
+                  <SvgIcon src={pencilIcon} size={18} tint />
                 </Link>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    aria-label={`Eliminar ${r.name}`}
+                    onClick={() => setDeleting(r)}
+                    title="Eliminar"
+                    className={`${ROW_ICON_BUTTON} hover:bg-[color:var(--color-danger-soft)] hover:text-[color:var(--color-danger)]`}
+                  >
+                    <SvgIcon src={trashIcon} size={16} tint />
+                  </button>
+                )}
+                </div>
               </Td>
             </tr>
           ))}
