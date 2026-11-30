@@ -10,11 +10,13 @@
     "./robots": "./src/robots.ts",
     "./manifest": "./src/manifest.ts",
     "./llms": "./src/llms.ts",
-    "./buildInfo": "./src/buildInfo.ts"
+    "./buildInfo": "./src/buildInfo.ts",
+    "./brandIcons": "./src/brandIcons.ts"
   },
   "dependencies": {
     "@hosteleria/i18n-utils": "workspace:*",
-    "@hosteleria/content-client": "workspace:*"
+    "@hosteleria/content-client": "workspace:*",
+    "sharp": "^0.34.0"
   },
   "peerDependencies": {
     "astro": "^5"

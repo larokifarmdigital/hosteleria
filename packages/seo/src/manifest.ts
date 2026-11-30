@@ -8,6 +8,8 @@ export type CreateManifestOpts = {
   backgroundColor?: string;
   /** Color del tema PWA (color hex de la marca — mismo tono del CSS accent). */
   themeColor?: string;
+  /** Con `createBrandIconRoute` apunta a sus PNG; sin él, usa la imagen del backoffice tal cual. */
+  generatedIcons?: boolean;
 };
 
 /**
@@ -18,7 +20,8 @@ export function createManifestGET({
   fetchRestaurantData,
   img,
   backgroundColor = '#f5f1e8',
-  themeColor
+  themeColor,
+  generatedIcons = false
 }: CreateManifestOpts): APIRoute {
   return async () => {
     const { restaurant } = await fetchRestaurantData();
@@ -26,7 +29,13 @@ export function createManifestGET({
     const theme = themeColor ?? '#d2622a';
     const shortName = restaurant.nombre.split(' ').pop() ?? restaurant.nombre;
 
-    const icons = iconoApp
+    const icons = iconoApp && generatedIcons
+      ? [
+          { src: '/brand/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/brand/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/brand/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
+      : iconoApp
       ? [
           {
             src: img.pngSquare(iconoApp, 192)!,
