@@ -1,0 +1,93 @@
+---
+import type { Restaurant } from '../lib/queries';
+import type { HoursUi } from '../lib/hours';
+import { getLocation, telHref } from '../lib/location';
+import { copyFor } from '../lib/copy';
+import HoursList from '../components/HoursList.astro';
+import CtaButton from '../components/CtaButton.astro';
+import Icon from '../components/Icon.astro';
+import mapPinIcon from '../assets/icons/map-pin.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+
+interface Props {
+  restaurant: Restaurant;
+  hours: HoursUi;
+  locale: string;
+}
+
+const { restaurant, hours, locale } = Astro.props;
+const c = copyFor(locale);
+const { dir, mapSrc, mapsUrl, area } = getLocation(restaurant, locale);
+const phone = restaurant.contacto?.telefono ?? '';
+const noBookings = restaurant.aceptaReservas === false;
+
+if (!mapSrc && !hours.hasHours && !dir.calle) return null;
+---
+
+<section id='visit' aria-labelledby='visit-title' class='relative isolate bg-surface-2'>
+  {mapSrc && (
+    <!-- Fuera del Tab: un iframe de otro origen no deja marcar el foco; «Cómo llegar» cubre el acceso. -->
+    <div class='h-[340px] min-[961px]:absolute min-[961px]:inset-0 min-[961px]:h-auto'>
+      <iframe
+        src={mapSrc}
+        title={`${c.mapTitle}${area ? `, ${area}` : ''}`}
+        loading='lazy'
+        tabindex='-1'
+        referrerpolicy='no-referrer-when-downgrade'
+        class='block w-full h-full border-0 [filter:grayscale(0.35)_contrast(0.95)]'
+      ></iframe>
+    </div>
+  )}
+
+  <div class='relative px-(--gap) py-[clamp(40px,10vh,120px)] min-[961px]:pointer-events-none'>
+    <div class='mx-auto max-w-[var(--max)]'>
+      <article class='min-[961px]:pointer-events-auto w-full max-w-[480px] rounded-[var(--radius-card)] bg-surface border border-line shadow-[var(--shadow-card-lift)] p-[clamp(24px,3vw,40px)]'>
+        <p class='eyebrow mb-3'>{c.visitEyebrow}</p>
+        <h2 id='visit-title' class='font-serif text-ink text-[clamp(30px,3vw,40px)] leading-[1.08] tracking-[-0.02em] mb-6'>{c.visitTitle}</h2>
+
+        {dir.calle && (
+          <p class='flex items-start gap-3 text-ink-soft text-[16px] leading-[1.5] mb-5'>
+            <Icon svg={mapPinIcon} size={20} class='text-accent mt-0.5 shrink-0' />
+            <span>
+              <span class='sr-only'>{c.addressTitle}: </span>
+              {dir.calle}, {[dir.codigoPostal, dir.ciudad].filter(Boolean).join(' ')}
+              {dir.barrio && <span class='block text-muted'>{dir.barrio}</span>}
+            </span>
+          </p>
+        )}
+
+        {hours.hasHours && (
+          <div class='mb-6'>
+            <div class='flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-2 min-h-[32px]'>
+              <h3 class='label'>{c.hoursTitle}</h3>
+              <p data-open-status class='status-badge'>
+                <span class='status-dot' aria-hidden='true'></span>
+                <span class='font-semibold' data-status-label></span>
+                <span data-status-detail></span>
+              </p>
+            </div>
+            <HoursList hours={hours} />
+          </div>
+        )}
+
+        <div class='flex flex-wrap gap-3'>
+          {mapsUrl && (
+            <CtaButton href={mapsUrl} target='_blank' rel='noopener' class='max-[480px]:w-full'>
+              {c.directions}
+            </CtaButton>
+          )}
+          {phone && (
+            <a
+              href={telHref(phone)}
+              class='inline-flex items-center gap-2 min-h-[48px] px-5 rounded-full border border-line-strong text-ink font-semibold text-[15.5px] tabular-nums cursor-pointer transition-[background-color,border-color,transform] duration-200 hover:border-accent hover:text-accent active:scale-[0.97] max-[480px]:w-full max-[480px]:justify-center'
+            >
+              <Icon svg={phoneIcon} size={18} />
+              <span class='sr-only'>{c.phoneTitle}: </span>{phone}
+            </a>
+          )}
+        </div>
+        {noBookings && <p class='mt-5 text-muted text-[14.5px]'>{c.noBookings}</p>}
+      </article>
+    </div>
+  </div>
+</section>

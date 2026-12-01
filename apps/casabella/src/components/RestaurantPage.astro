@@ -12,15 +12,12 @@ import WhatsAppFab from '@hosteleria/ui/components/WhatsAppFab.astro';
 import RevealScript from '@hosteleria/ui/components/RevealScript.astro';
 
 import Hero from '../sections/Hero.astro';
-import Manifesto from '../sections/Manifesto.astro';
+import Today from '../sections/Today.astro';
 import About from '../sections/About.astro';
-import Dishes from '../sections/Dishes.astro';
-import Wines from '../sections/Wines.astro';
 import Gallery from '../sections/Gallery.astro';
 import Groups from '../sections/Groups.astro';
 import Faq from '../sections/Faq.astro';
-import Booking from '../sections/Booking.astro';
-import Map from '../sections/Map.astro';
+import Visit from '../sections/Visit.astro';
 
 interface Props extends RestaurantData {
   locale: string;
@@ -34,10 +31,10 @@ const {
   defaultLocale,
   activeLocales,
   restaurant,
-  wineCategories,
-  wines,
   dishCategories,
   dishes,
+  drinkCategories = [],
+  drinks = [],
   legalPages = [],
 } = Astro.props;
 
@@ -45,6 +42,10 @@ const espacio = restaurant.espacios?.[0];
 if (!espacio) throw new Error('Restaurante sin espacios[]');
 
 const hours = buildHoursUi(espacio.horariosSemana, locale);
+
+const firstCategory = [...dishCategories].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))[0];
+const firstItems = dishes.filter(d => d.categoria?._id === firstCategory?._id);
+const menuPrice = firstItems.length === 1 ? firstItems[0].precio : undefined;
 
 const bookingEmail = restaurant.contacto?.email ?? '';
 const bookingPhone = restaurant.contacto?.telefono ?? '';
@@ -72,33 +73,21 @@ const waHref = buildWhatsAppHref(whatsappRaw, restaurant.nombre, locale);
 
 <main id="main">
   <Hero restaurant={restaurant} espacio={espacio} hours={hours} locale={locale} defaultLocale={defaultLocale} />
-  <Manifesto restaurant={restaurant} espacio={espacio} locale={locale} defaultLocale={defaultLocale} />
-  <Dishes
+  <Today
     restaurant={restaurant}
+    espacio={espacio}
     dishCategories={dishCategories}
     dishes={dishes}
+    drinkCategories={drinkCategories}
+    drinks={drinks}
     locale={locale}
     defaultLocale={defaultLocale}
   />
-  <Wines
-    restaurant={restaurant}
-    wineCategories={wineCategories}
-    wines={wines}
-    locale={locale}
-    defaultLocale={defaultLocale}
-  />
-  <About restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
+  <About restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} menuPrice={menuPrice} />
   <Gallery restaurant={restaurant} espacio={espacio} locale={locale} defaultLocale={defaultLocale} />
   <Groups restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
   <Faq restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
-  <Booking
-    restaurant={restaurant}
-    espacio={espacio}
-    locale={locale}
-    defaultLocale={defaultLocale}
-    bookingEmail={bookingEmail}
-  />
-  <Map restaurant={restaurant} hours={hours} locale={locale} />
+  <Visit restaurant={restaurant} hours={hours} locale={locale} />
 </main>
 
 <Footer

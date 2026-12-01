@@ -16,7 +16,7 @@ const activeLocales = restaurant.idiomasActivos?.length
   ? restaurant.idiomasActivos
   : [{ codigo: defaultLocale, nombre: defaultLocale }];
 
-const siteUrl = restaurant.dominio ?? 'https://lapubilla.example.com';
+const siteUrl = restaurant.dominio ?? 'https://restaurantcasabella.com';
 const canonical = `${siteUrl}${localizedPath('/', locale, defaultLocale)}`;
 
 const hreflangs = resolveActiveLocales(
@@ -37,7 +37,7 @@ const appleTouchIconUrl = img.pngSquare(restaurant.iconoApp, 180);
 
 const menuId = `${canonical}#menu`;
 const jsonLd = [
-  buildRestaurantJsonLd({ restaurant, locale, defaultLocale, canonical, img, servesCuisine: ['Mediterránea', 'Contemporánea', 'Catalana', 'Italiana'], menuId }),
+  buildRestaurantJsonLd({ restaurant, locale, defaultLocale, canonical, img, servesCuisine: ['Catalana', 'Española', 'Casera'], menuId }),
   buildFaqJsonLd(restaurant.faq, locale, defaultLocale),
   buildMenuJsonLd({
     dishCategories: data.dishCategories,

@@ -167,6 +167,7 @@ export type Dish = {
   orden?: number;
   activo?: boolean;
   categoria?: { _id: string; orden?: number; nombre?: CampoI18n };
+  imagen?: ContentImage;
 };
 
 export type DrinkCategory = { _id: string; nombre?: CampoI18n; orden?: number };

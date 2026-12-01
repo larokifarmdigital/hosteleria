@@ -1,0 +1,118 @@
+---
+import { t } from '@hosteleria/i18n-utils';
+import type { Restaurant, Espacio, Dish, DishCategory } from '../lib/queries';
+import type { Drink, DrinkCategory } from '@hosteleria/content-client';
+import { img } from '../lib/content';
+import { copyFor, formatPrice } from '../lib/copy';
+
+interface Props {
+  restaurant: Restaurant;
+  espacio: Espacio;
+  dishCategories: DishCategory[];
+  dishes: Dish[];
+  drinkCategories: DrinkCategory[];
+  drinks: Drink[];
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, espacio, dishCategories, dishes, drinkCategories, drinks, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const sec = restaurant.textosSecciones ?? {};
+
+const byOrder = (a: { orden?: number }, b: { orden?: number }) => (a.orden ?? 0) - (b.orden ?? 0);
+const groups = [...dishCategories].sort(byOrder)
+  .map(cat => ({ name: tt(cat.nombre), items: dishes.filter(d => d.categoria?._id === cat._id && d.activo !== false).sort(byOrder) }))
+  .filter(g => g.items.length > 0);
+
+// Menú del día: primera categoría con un único plato con precio («Menú del día · 16 €»); el resto son sus platos sin precio.
+const lead = groups[0]?.items.length === 1 && groups[0].items[0].precio != null ? groups[0] : null;
+const offer = lead?.items[0];
+const courses = lead ? groups.slice(1) : groups;
+
+const photos = dishes
+  .filter(d => d.imagen && img.url(d.imagen))
+  .slice(0, 3)
+  .map(d => ({ url: img.url(d.imagen)!, name: tt(d.nombre) }));
+
+const drinkList = [...drinkCategories].sort(byOrder)
+  .flatMap(cat => drinks.filter(d => d.categoria?._id === cat._id && d.activo !== false).sort(byOrder));
+
+const intro = tt(espacio.manifiestoTexto);
+const drinksTitle = tt(sec.bebidasTitulo) || c.drinks;
+---
+
+{(groups.length > 0 || drinkList.length > 0) && (
+<section id='today' class='section-y px-(--gap) bg-surface'>
+  <div class='mx-auto max-w-[var(--max)]'>
+    <header class='reveal grid gap-6 mb-[clamp(40px,6vw,72px)] min-[961px]:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] min-[961px]:items-end'>
+      <div>
+        <p class='eyebrow mb-4'>{c.todayEyebrow}</p>
+        <h2 class='h-section'>{offer ? tt(offer.nombre) || c.todayTitle : c.menuFallback}{drinkList.length > 0 && <>{' '}<em>{c.todayTitleAccent}</em></>}</h2>
+      </div>
+      {intro && <p class='text-ink-soft text-[clamp(17px,1.4vw,19px)] leading-[1.65] max-w-[48ch]'>{intro}</p>}
+    </header>
+
+    <div class='grid gap-6 min-[1061px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] items-start'>
+      {groups.length > 0 && (
+        <article class='menu-card rounded-[var(--radius-card)] bg-bg border border-line p-[clamp(24px,3.6vw,48px)]'>
+          {offer && (
+            <div class='flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pb-7 mb-7 border-b border-line-strong'>
+              <p class='max-w-[46ch] text-ink-soft text-[16.5px] leading-[1.6]'>{tt(offer.nota) || c.menuChanges}</p>
+              <p class='font-serif text-accent leading-none tracking-[-0.02em] text-[clamp(56px,7vw,92px)] tabular-nums'>{formatPrice(offer.precio!, locale)}</p>
+            </div>
+          )}
+
+          <div class:list={['grid gap-x-10 gap-y-8', courses.length > 1 && 'min-[700px]:grid-cols-2']}>
+            {courses.map(g => (
+              <div>
+                <h3 class='font-serif italic text-warm text-[24px] leading-tight mb-3'>{g.name}</h3>
+                <ul class='list-none divide-y divide-line'>
+                  {g.items.map(d => (
+                    <li class='py-3'>
+                      <div class='flex items-baseline justify-between gap-4'>
+                        <span class='font-serif text-ink text-[18.5px] leading-snug'>{tt(d.nombre)}</span>
+                        {d.precio != null && <span class='price text-[15px]'>{formatPrice(d.precio, locale)}</span>}
+                      </div>
+                      {tt(d.nota) && <p class='text-muted text-[14px] leading-snug mt-0.5'>{tt(d.nota)}</p>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          <p class='mt-8 pt-5 border-t border-line text-muted text-[13.5px]'>{c.allergens}</p>
+        </article>
+      )}
+
+      <div class='grid gap-6'>
+        {drinkList.length > 0 && (
+          <article class='rounded-[var(--radius-card)] bg-accent text-white p-[clamp(24px,3vw,40px)]'>
+            <h3 class='font-serif text-[30px] leading-tight mb-4'>{drinksTitle}</h3>
+            <ul class='list-none divide-y divide-white/20'>
+              {drinkList.map(d => (
+                <li class='py-3 flex items-baseline justify-between gap-4'>
+                  <span class='text-[17px]'>{tt(d.nombre)}</span>
+                  {d.precio != null && <span class='font-semibold tabular-nums text-[16px] whitespace-nowrap'>{formatPrice(d.precio, locale)}</span>}
+                </li>
+              ))}
+            </ul>
+          </article>
+        )}
+
+        {photos.length > 0 && (
+          <div class:list={['grid gap-3', photos.length > 1 && 'grid-cols-2']}>
+            {photos.map((p, i) => (
+              <figure class:list={['reveal overflow-clip rounded-[var(--radius-card)] bg-surface-2', i === 0 && photos.length === 3 && 'col-span-2']} data-reveal='img' style={`--d:${i * 90}ms`}>
+                <img src={p.url} alt={p.name} loading='lazy' decoding='async' class:list={['w-full object-cover', i === 0 && photos.length === 3 ? 'aspect-[16/10]' : 'aspect-[4/5]']} />
+              </figure>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</section>
+)}

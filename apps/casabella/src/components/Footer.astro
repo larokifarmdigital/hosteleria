@@ -3,6 +3,20 @@ import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant, LegalPageDoc } from '../lib/queries';
 import { getLocation, telHref } from '../lib/location';
 import Icon from './Icon.astro';
+import mapPinIcon from '../assets/icons/map-pin.svg?raw';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+import whatsappIcon from '../assets/icons/whatsapp.svg?raw';
+import envelopeIcon from '../assets/icons/envelope.svg?raw';
+import facebookIcon from '../assets/icons/facebooks.svg?raw';
+import instagramIcon from '../assets/icons/instagram.svg?raw';
+import linkedinIcon from '../assets/icons/linkedin.svg?raw';
+import pinterestIcon from '../assets/icons/pinterest.svg?raw';
+import telegramIcon from '../assets/icons/telegram.svg?raw';
+import threadsIcon from '../assets/icons/threads.svg?raw';
+import tiktokIcon from '../assets/icons/tiktok.svg?raw';
+import twitterIcon from '../assets/icons/twitter.svg?raw';
+import youtubeIcon from '../assets/icons/youtube.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -29,14 +43,21 @@ const {
 const { dir, mapsUrl } = getLocation(restaurant, locale);
 const byline = t(restaurant.textosFooter?.bylineIzq, locale, defaultLocale);
 
-const showSocial = restaurant.mostrarRedes === true;
-const social = showSocial
-  ? [
-      { label: 'Instagram', icon: 'instagram', href: restaurant.redes?.instagram },
-      { label: 'Facebook', icon: 'facebook', href: restaurant.redes?.facebook },
-      { label: 'TikTok', icon: 'tiktok', href: restaurant.redes?.tiktok }
-    ].filter((s) => s.href)
-  : [];
+const NETWORKS: Array<{ key: keyof NonNullable<Restaurant['redes']>; label: string; icon: string }> = [
+  { key: 'instagram', label: 'Instagram', icon: instagramIcon },
+  { key: 'facebook', label: 'Facebook', icon: facebookIcon },
+  { key: 'tiktok', label: 'TikTok', icon: tiktokIcon },
+  { key: 'youtube', label: 'YouTube', icon: youtubeIcon },
+  { key: 'twitter', label: 'X', icon: twitterIcon },
+  { key: 'threads', label: 'Threads', icon: threadsIcon },
+  { key: 'linkedin', label: 'LinkedIn', icon: linkedinIcon },
+  { key: 'pinterest', label: 'Pinterest', icon: pinterestIcon },
+  { key: 'telegram', label: 'Telegram', icon: telegramIcon },
+  { key: 'whatsapp', label: 'WhatsApp', icon: whatsappIcon }
+];
+const social = restaurant.mostrarRedes === false
+  ? []
+  : NETWORKS.map(n => ({ ...n, href: restaurant.redes?.[n.key] })).filter(s => s.href);
 
 const legalPath = (slug: string) =>
   locale === defaultLocale ? `/legal/${slug}` : `/${locale}/legal/${slug}`;
@@ -86,9 +107,9 @@ const legalCls =
             rel='noopener'
             class='group mt-4 inline-flex items-center gap-2 min-h-[42px] pl-3.5 pr-4 rounded-full border border-line-strong text-ink text-[14.5px] font-semibold cursor-pointer transition-colors duration-200 hover:border-accent hover:text-accent'
           >
-            <Icon name='pin' size={17} class='text-accent' />
+            <Icon svg={mapPinIcon} size={17} class='text-accent' />
             {tt.directions}
-            <Icon name='arrow' size={15} class='transition-transform duration-200 group-hover:translate-x-1' />
+            <Icon svg={arrowRightIcon} size={15} class='transition-transform duration-200 group-hover:translate-x-1' />
           </a>
         )}
       </div>
@@ -99,21 +120,21 @@ const legalCls =
           {bookingPhone && (
             <li>
               <a href={telHref(bookingPhone)} class:list={[contactCls, 'tabular-nums']}>
-                <Icon name='phone' size={18} class={contactIconCls} />{bookingPhone}
+                <Icon svg={phoneIcon} size={18} class={contactIconCls} />{bookingPhone}
               </a>
             </li>
           )}
           {waHref && whatsappRaw && (
             <li>
               <a href={waHref} target='_blank' rel='noopener' class={contactCls}>
-                <Icon name='chat' size={18} class={contactIconCls} />WhatsApp · {whatsappRaw}
+                <Icon svg={whatsappIcon} size={18} class={contactIconCls} />WhatsApp · {whatsappRaw}
               </a>
             </li>
           )}
           {bookingEmail && (
             <li>
               <a href={`mailto:${bookingEmail}`} class:list={[contactCls, 'break-all']}>
-                <Icon name='mail' size={18} class={contactIconCls} />{bookingEmail}
+                <Icon svg={envelopeIcon} size={18} class={contactIconCls} />{bookingEmail}
               </a>
             </li>
           )}
@@ -134,7 +155,7 @@ const legalCls =
                   title={s.label}
                   class='flex items-center justify-center w-11 h-11 rounded-full border border-line-strong text-ink cursor-pointer transition-[background-color,border-color,color,transform] duration-200 hover:bg-accent hover:border-accent hover:text-white hover:-translate-y-0.5 motion-reduce:hover:translate-y-0'
                 >
-                  <Icon name={s.icon} size={20} />
+                  <Icon svg={s.icon} size={20} />
                 </a>
               </li>
             ))}

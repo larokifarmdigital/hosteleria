@@ -3,20 +3,35 @@ import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant } from '../lib/queries';
 import { extractI18nParagraphs } from '@hosteleria/utils';
+import { copyFor, fill, formatPrice } from '../lib/copy';
+import Icon from '../components/Icon.astro';
+import sunIcon from '../assets/icons/sun.svg?raw';
+import wheelchairIcon from '../assets/icons/wheelchair.svg?raw';
+import forkKnifeIcon from '../assets/icons/fork-knife.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
   locale: string;
   defaultLocale: string;
+  menuPrice?: number;
 }
 
-const { restaurant, locale, defaultLocale } = Astro.props;
+const { restaurant, locale, defaultLocale, menuPrice } = Astro.props;
+const c = copyFor(locale);
 
 const imagesInput = (restaurant.sobreImagenes ?? [])
   .slice(0, 2)
   .map(i => img.url(i))
   .filter((u): u is string => Boolean(u));
-const images = imagesInput.length > 0 ? imagesInput : ['/img/gal-room.jpg'];
+const images = imagesInput;
+const alts = (restaurant.sobreImagenes ?? []).slice(0, 2).map(i => t((i as { alt?: Parameters<typeof t>[0] }).alt, locale, defaultLocale));
+
+const services = restaurant.serviciosExtras ?? [];
+const facts = [
+  menuPrice != null && { icon: forkKnifeIcon, text: fill(c.factPrice, { p: formatPrice(menuPrice, locale) }) },
+  services.includes('terraza') && { icon: sunIcon, text: c.factTerrace },
+  services.includes('accesible') && { icon: wheelchairIcon, text: c.factAccessible }
+].filter((f): f is { icon: string; text: string } => Boolean(f));
 
 const eyebrow = t(restaurant.sobreEyebrow, locale, defaultLocale);
 const titulo = t(restaurant.sobreTitulo, locale, defaultLocale);
@@ -25,7 +40,7 @@ const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, default
 const [emph, ...restTitle] = titulo.split(' ');
 const restText = restTitle.join(' ');
 
-const figureCls = 'overflow-hidden bg-surface-2 rounded-[var(--radius-card)] shadow-[var(--shadow-card-lift)]';
+const figureCls = 'overflow-clip bg-surface-2 rounded-[var(--radius-card)] shadow-[var(--shadow-card-lift)]';
 ---
 
 <section id='about' class='section-y px-(--gap)'>
@@ -55,18 +70,30 @@ const figureCls = 'overflow-hidden bg-surface-2 rounded-[var(--radius-card)] sha
           </div>
         )
       }
+
+      {facts.length > 0 && (
+        <ul aria-label={c.factsLabel} class='mt-9 flex flex-wrap gap-2.5 list-none'>
+          {facts.map(f => (
+            <li class='inline-flex items-center gap-2.5 min-h-[44px] pl-3 pr-4 rounded-full bg-warm-soft text-ink text-[15px] font-medium'>
+              <Icon svg={f.icon} size={19} class='text-accent' />{f.text}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
 
     <!-- Una foto, o dos solapadas: la segunda baja y monta sobre la primera. -->
+    {images.length > 0 && (
     <div class:list={['relative', images.length > 1 && 'pb-[14%] pr-[12%]']}>
       <figure data-reveal='img' class:list={['reveal', figureCls, 'aspect-[4/5]']}>
-        <img src={images[0]} alt='' class='w-full h-full object-cover' loading='lazy' decoding='async' />
+        <img src={images[0]} alt={alts[0] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
       </figure>
       {images.length > 1 && (
         <figure data-reveal='img' style='--d:250ms' class:list={['reveal', figureCls, 'absolute bottom-0 right-0 w-[46%] aspect-square border-[6px] border-bg']}>
-          <img src={images[1]} alt='' class='w-full h-full object-cover' loading='lazy' decoding='async' />
+          <img src={images[1]} alt={alts[1] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
         </figure>
       )}
     </div>
+    )}
   </div>
 </section>

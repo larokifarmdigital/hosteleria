@@ -1,0 +1,69 @@
+---
+// WCAG 2.2.2. Oculto hasta que el script lo activa.
+import { copyFor } from '../lib/copy';
+import Icon from './Icon.astro';
+import pauseIcon from '../assets/icons/pause.svg?raw';
+import playIcon from '../assets/icons/play.svg?raw';
+
+interface Props {
+  target: string;
+  locale: string;
+  class?: string;
+}
+
+const { target, locale, class: className } = Astro.props;
+const c = copyFor(locale);
+---
+
+<button
+  type='button'
+  class:list={['video-toggle', className]}
+  aria-controls={target}
+  data-video-toggle={target}
+  data-label-pause={c.pauseVideo}
+  data-label-play={c.playVideo}
+  hidden
+>
+  <span class='video-toggle-icon' data-when='playing'><Icon svg={pauseIcon} size={20} /></span>
+  <span class='video-toggle-icon' data-when='paused'><Icon svg={playIcon} size={20} /></span>
+  <span class='sr-only' data-video-label>{c.playVideo}</span>
+</button>
+
+<style>
+  .video-toggle {
+    display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px;
+    background: var(--color-bg); color: var(--color-ink); border: 1px solid var(--color-line-strong);
+    transition: background-color .2s ease, border-color .2s ease, transform .16s var(--ease-out);
+  }
+  .video-toggle[hidden] { display: none; }
+  .video-toggle:hover { background: var(--color-surface); border-color: var(--color-ink); }
+  .video-toggle:active { transform: scale(0.94); }
+  .video-toggle-icon { grid-area: 1 / 1; display: grid; }
+  .video-toggle:not([data-playing]) [data-when='playing'],
+  .video-toggle[data-playing] [data-when='paused'] { display: none; }
+</style>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+
+  document.querySelectorAll<HTMLButtonElement>('[data-video-toggle]').forEach(btn => {
+    const video = document.getElementById(btn.dataset.videoToggle ?? '');
+    if (!(video instanceof HTMLVideoElement)) return;
+    const label = btn.querySelector('[data-video-label]');
+    const sync = () => {
+      const playing = !video.paused;
+      btn.toggleAttribute('data-playing', playing);
+      if (label) label.textContent = (playing ? btn.dataset.labelPause : btn.dataset.labelPlay) ?? '';
+    };
+    video.addEventListener('play', sync);
+    video.addEventListener('pause', sync);
+    btn.addEventListener('click', () => {
+      if (video.paused) video.play().catch(sync);
+      else video.pause();
+    });
+    btn.hidden = false;
+    sync();
+    if (!reduce && !saveData) video.play().catch(sync);
+  });
+</script>

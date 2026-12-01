@@ -189,7 +189,7 @@ function toRestaurant(site: PublishedSite): Restaurant {
   }) as Restaurant;
 }
 
-function menuOf(space: PublishedSpace | undefined, locales: string[]): EspacioMenu {
+function menuOf(space: PublishedSpace | undefined, locales: string[], media: Record<string, PublishedMedia> = {}): EspacioMenu {
   const t = (v: I18n) => i18n(v, locales);
   const dishCategories: DishCategory[] = [];
   const dishes: Dish[] = [];
@@ -208,7 +208,8 @@ function menuOf(space: PublishedSpace | undefined, locales: string[]): EspacioMe
     const categoria = { _id: c.id, orden: (ci + 1) * 10, nombre: t(c.name) };
     dishCategories.push(categoria);
     c.dishes.forEach((d, di) => dishes.push(compact({
-      _id: d.id, nombre: t(d.name), nota: t(d.note), precio: d.price ?? undefined, orden: (di + 1) * 10, activo: true, categoria
+      _id: d.id, nombre: t(d.name), nota: t(d.note), precio: d.price ?? undefined, orden: (di + 1) * 10, activo: true, categoria,
+      imagen: image(d.imageAssetId, media, locales)
     }) as Dish));
   });
   (space?.wineCategories ?? []).forEach((c, ci) => {
@@ -224,12 +225,12 @@ function menuOf(space: PublishedSpace | undefined, locales: string[]): EspacioMe
 
 /** Ficha, espacios y la carta del espacio principal. */
 export function toRestaurantData(site: PublishedSite): RestaurantData {
-  return { restaurant: toRestaurant(site), ...menuOf(site.spaces[0], site.restaurant.activeLocales) };
+  return { restaurant: toRestaurant(site), ...menuOf(site.spaces[0], site.restaurant.activeLocales, site.media) };
 }
 
 /** La carta de un espacio concreto, para landings con varios. */
 export function toSpaceMenu(site: PublishedSite, spaceId: string): EspacioMenu {
-  return menuOf(site.spaces.find(s => s.id === spaceId), site.restaurant.activeLocales);
+  return menuOf(site.spaces.find(s => s.id === spaceId), site.restaurant.activeLocales, site.media);
 }
 
 /** Ficha y espacios, sin cartas: para la portada de un grupo con varios espacios. */
@@ -244,7 +245,7 @@ export function toSpaceData(site: PublishedSite, spaceSlug: string): EspacioData
   if (!space) return null;
   const restaurant = toRestaurant(site);
   const espacio = restaurant.espacios!.find(e => e.slug?.current === spaceSlug)!;
-  return { restaurant, espacio, ...menuOf(space, site.restaurant.activeLocales) };
+  return { restaurant, espacio, ...menuOf(space, site.restaurant.activeLocales, site.media) };
 }
 
 export function toLegalPages(site: PublishedSite): LegalPageDoc[] {

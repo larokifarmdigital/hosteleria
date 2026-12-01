@@ -2,6 +2,7 @@
 import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant } from '../lib/queries';
 import Icon from '../components/Icon.astro';
+import plusIcon from '../assets/icons/plus.svg?raw';
 import { telHref } from '../lib/location';
 
 interface Props {
@@ -33,7 +34,7 @@ const moreText =
                     '¿Tienes otra duda? Llámanos al';
 ---
 
-<section id='faq' class='section-y px-(--gap) bg-surface-2'>
+<section id='faq' class='section-y px-(--gap) bg-surface'>
   <div class='mx-auto max-w-[840px]'>
     <header class='reveal text-center mb-12 max-[960px]:mb-9'>
       <p class='eyebrow mb-4'>{eyebrowText}</p>
@@ -55,7 +56,7 @@ const moreText =
                      transition-transform duration-300 ease-[cubic-bezier(.65,0,.35,1)]
                      group-open:rotate-45 motion-reduce:transition-none'
             >
-              <Icon name='plus' size={16} />
+              <Icon svg={plusIcon} size={16} />
             </span>
           </summary>
           <div

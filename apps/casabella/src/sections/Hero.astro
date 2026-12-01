@@ -4,9 +4,16 @@ import { img } from '../lib/content';
 import type { Restaurant, Espacio } from '../lib/queries';
 import type { HoursUi } from '../lib/hours';
 import { getLocation, telHref } from '../lib/location';
+import { copyFor } from '../lib/copy';
+import { videoOf } from '../lib/media';
 import CtaButton from '../components/CtaButton.astro';
 import Icon from '../components/Icon.astro';
-import { resolveBookingAction } from '@hosteleria/utils';
+import HeroVideo from '../components/HeroVideo.astro';
+import VideoToggle from '../components/VideoToggle.astro';
+import clockIcon from '../assets/icons/clock.svg?raw';
+import mapPinIcon from '../assets/icons/map-pin.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -18,7 +25,8 @@ interface Props {
 
 const { restaurant, espacio, hours, locale, defaultLocale } = Astro.props;
 const heroImgUrl = img.url(espacio.heroImagen) ?? '/img/hero.jpg';
-const bookingAction = resolveBookingAction(restaurant, locale);
+const c = copyFor(locale);
+const hasVideo = Boolean(videoOf(espacio.heroImagen));
 
 const metaIzq = t(espacio.heroMetaIzq, locale, defaultLocale);
 const metaDer = t(espacio.heroMetaDer, locale, defaultLocale);
@@ -30,9 +38,9 @@ const { dir, mapsUrl, area } = getLocation(restaurant, locale);
 const phone = restaurant.contacto?.telefono ?? '';
 
 const T = {
-  es: { menu: 'Ver la carta', directions: 'Cómo llegar', call: 'Llamar', info: 'Horario, dirección y teléfono' },
-  ca: { menu: 'Veure la carta', directions: 'Com arribar', call: 'Trucar', info: 'Horari, adreça i telèfon' },
-  en: { menu: 'View the menu', directions: 'Get directions', call: 'Call us', info: 'Opening hours, address and phone' }
+  es: { menu: 'Qué hay hoy', info: 'Horario, dirección y teléfono' },
+  ca: { menu: 'Què hi ha avui', info: 'Horari, adreça i telèfon' },
+  en: { menu: 'What’s on today', info: 'Opening hours, address and phone' }
 };
 const tt = T[locale as keyof typeof T] ?? T.es;
 
@@ -55,10 +63,13 @@ const cellArrowCls =
     decoding='async'
     class='hero-img absolute inset-0 w-full h-full object-cover'
   />
+  {hasVideo && (
+    <HeroVideo image={espacio.heroImagen} id='heroVideo' locale={locale} defaultLocale={defaultLocale} decorative class='hero-img absolute inset-0 w-full h-full object-cover' />
+  )}
   <div
     aria-hidden='true'
     data-hero-veil
-    class='absolute inset-0 bg-[linear-gradient(105deg,rgb(18_12_6/0.78)_0%,rgb(18_12_6/0.5)_45%,rgb(18_12_6/0.12)_80%),linear-gradient(to_top,rgb(18_12_6/0.6),transparent_45%)]'
+    class='absolute inset-0 bg-[linear-gradient(105deg,rgb(8_20_16/0.8)_0%,rgb(8_20_16/0.52)_45%,rgb(8_20_16/0.1)_80%),linear-gradient(to_top,rgb(8_20_16/0.6),transparent_45%)]'
   ></div>
 
   <div class='relative z-[1] px-(--gap)'>
@@ -70,7 +81,7 @@ const cellArrowCls =
     <div class='flex flex-col gap-6 max-w-[720px]'>
       {hours.hasHours && (
         <!-- Estado de apertura: lo rellena HoursScript; sin JS no se muestra. -->
-        <a href='#hours' data-open-status class='status-chip hero-in' style='--i:0'>
+        <a href='#visit' data-open-status class='status-chip hero-in' style='--i:0'>
           <span class='status-dot' aria-hidden='true'></span>
           <span class='font-semibold' data-status-label></span>
           <span class='status-chip-detail' data-status-detail></span>
@@ -96,21 +107,17 @@ const cellArrowCls =
       />
 
       <div style='--i:4' class='hero-in flex items-center gap-x-4 gap-y-3 flex-wrap mt-2'>
-        {bookingAction && (
-          <CtaButton
-            href={bookingAction.href}
-            target={bookingAction.external ? '_blank' : undefined}
-            rel={bookingAction.external ? 'noopener' : undefined}
-            variant='primary'
-          >
-            {t(espacio.heroCta, locale, defaultLocale)}
+        {phone && (
+          <CtaButton href={telHref(phone)} variant='primary'>
+            {t(espacio.heroCta, locale, defaultLocale) || c.call}
           </CtaButton>
         )}
-        <CtaButton href='#plates' variant='ghostOnDark'>{tt.menu}</CtaButton>
+        <CtaButton href='#today' variant='ghostOnDark'>{tt.menu}</CtaButton>
       </div>
     </div>
   </div>
   </div>
+  {hasVideo && <VideoToggle target='heroVideo' locale={locale} class='absolute z-[2] right-(--gap) bottom-[clamp(72px,10vh,110px)]' />}
 </section>
 
 <!-- Lo que más busca quien llega a la web de un bar: si está abierto, dónde
@@ -125,37 +132,37 @@ const cellArrowCls =
   >
     {hours.hasHours && (
       <li>
-        <a href='#hours' class={cellCls}>
-          <span class={cellIconCls}><Icon name='clock' /></span>
+        <a href='#visit' class={cellCls}>
+          <span class={cellIconCls}><Icon svg={clockIcon} /></span>
           <span class='min-w-0'>
             <span class:list={[cellValueCls, 'tabular-nums']} data-today-hours>{hours.strings.hours}</span>
             <span class={cellLabelCls}>{hours.strings.todayHours} · {hours.strings.fullWeek}</span>
           </span>
-          <Icon name='arrow' size={18} class={cellArrowCls} />
+          <Icon svg={arrowRightIcon} size={18} class={cellArrowCls} />
         </a>
       </li>
     )}
     {dir.calle && (
       <li>
-        <a href={mapsUrl || '#map'} target={mapsUrl ? '_blank' : undefined} rel={mapsUrl ? 'noopener' : undefined} class={cellCls}>
-          <span class={cellIconCls}><Icon name='pin' /></span>
+        <a href={mapsUrl || '#visit'} target={mapsUrl ? '_blank' : undefined} rel={mapsUrl ? 'noopener' : undefined} class={cellCls}>
+          <span class={cellIconCls}><Icon svg={mapPinIcon} /></span>
           <span class='min-w-0'>
             <span class={cellValueCls}>{dir.calle}</span>
-            <span class={cellLabelCls}>{[area, tt.directions].filter(Boolean).join(' · ')}</span>
+            <span class={cellLabelCls}>{[area, c.directions].filter(Boolean).join(' · ')}</span>
           </span>
-          <Icon name='arrow' size={18} class={cellArrowCls} />
+          <Icon svg={arrowRightIcon} size={18} class={cellArrowCls} />
         </a>
       </li>
     )}
     {phone && (
       <li>
         <a href={telHref(phone)} class={cellCls}>
-          <span class={cellIconCls}><Icon name='phone' /></span>
+          <span class={cellIconCls}><Icon svg={phoneIcon} /></span>
           <span class='min-w-0'>
             <span class:list={[cellValueCls, 'tabular-nums']}>{phone}</span>
-            <span class={cellLabelCls}>{tt.call}</span>
+            <span class={cellLabelCls}>{c.call}</span>
           </span>
-          <Icon name='arrow' size={18} class={cellArrowCls} />
+          <Icon svg={arrowRightIcon} size={18} class={cellArrowCls} />
         </a>
       </li>
     )}

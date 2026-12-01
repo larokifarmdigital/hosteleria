@@ -1,9 +1,18 @@
 ---
+// Mosaico fijo de 5 fotos: así nunca quedan huecos.
 import { t } from '@hosteleria/i18n-utils';
-import { img } from '../lib/content';
+import type { CampoI18n } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
-import SectionHeader from '../components/SectionHeader.astro';
+import { copyFor, fill } from '../lib/copy';
+import { img } from '../lib/content';
+import { videoOf } from '../lib/media';
 import Icon from '../components/Icon.astro';
+import arrowLeftIcon from '../assets/icons/arrow-left.svg?raw';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import arrowsOutIcon from '../assets/icons/arrows-out.svg?raw';
+import playIcon from '../assets/icons/play.svg?raw';
+import squaresFourIcon from '../assets/icons/squares-four.svg?raw';
+import xIcon from '../assets/icons/x.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -13,140 +22,259 @@ interface Props {
 }
 
 const { restaurant, espacio, locale, defaultLocale } = Astro.props;
-
+const c = copyFor(locale);
 const sec = restaurant.textosSecciones ?? {};
+const eyebrow = t(sec.galeriaEyebrow, locale, defaultLocale) || c.galleryEyebrow;
+const title = t(sec.galeriaTitulo, locale, defaultLocale) || c.galleryTitle;
 
-const galleryFallback = [
-  '/img/gal-table.jpg', '/img/gal-room.jpg', '/img/gal-soup.jpg',
-  '/img/gal-martini.jpg', '/img/cellar.jpg', '/img/pass.jpg',
-  '/img/glass.jpg', '/img/hire.jpg', '/img/kitchen.jpg'
-];
-const images = espacio.galeria?.length
-  ? espacio.galeria.map((g) => img.url(g) ?? '/img/gal-room.jpg')
-  : galleryFallback;
-
-const T = {
-  es: { photo: 'Foto {n} de {total}', open: 'Ampliar foto {n} de {total}', viewer: 'Galería de fotos', close: 'Cerrar', prev: 'Foto anterior', next: 'Foto siguiente' },
-  ca: { photo: 'Foto {n} de {total}', open: 'Ampliar foto {n} de {total}', viewer: 'Galeria de fotos', close: 'Tancar', prev: 'Foto anterior', next: 'Foto següent' },
-  en: { photo: 'Photo {n} of {total}', open: 'Enlarge photo {n} of {total}', viewer: 'Photo gallery', close: 'Close', prev: 'Previous photo', next: 'Next photo' }
+const photos = (espacio.galeria ?? [])
+  .map(image => ({
+    src: img.url(image),
+    alt: t((image as { alt?: CampoI18n }).alt, locale, defaultLocale),
+    video: videoOf(image)
+  }))
+  .filter((p): p is typeof p & { src: string } => Boolean(p.src));
+const total = photos.length;
+const shown = photos.slice(0, 5);
+const n = shown.length;
+const cell = (i: number) => {
+  if (n === 1) return 'col-span-2 row-span-2 md:col-span-4';
+  if (i === 0) return 'col-span-2 row-span-2';
+  if (n === 2) return 'col-span-2 row-span-2';
+  if (n === 3) return 'col-span-1 md:col-span-2';
+  if (n === 4) return i === 1 ? 'col-span-2' : 'col-span-1';
+  return 'col-span-1';
 };
-const tt = T[locale as keyof typeof T] ?? T.es;
-const fill = (template: string, n: number) =>
-  template.replace('{n}', String(n)).replace('{total}', String(images.length));
-
-const viewerBtnCls =
-  'flex items-center justify-center w-12 h-12 rounded-full bg-white/10 text-white border border-white/25 cursor-pointer transition-colors duration-200 hover:bg-white/25';
+const more = total - n;
+const openLabel = (p: (typeof photos)[number], i: number) =>
+  p.video ? (p.alt ? fill(c.watchVideo, { alt: p.alt }) : fill(c.openVideo, { n: i + 1, total })) : fill(c.openPhoto, { n: i + 1, total });
 ---
 
-<section id='gallery' class='section-y px-(--gap) bg-surface-2'>
-  <div class='mx-auto max-w-[var(--max)]'>
-    <SectionHeader
-      eyebrow={t(sec.galeriaEyebrow, locale, defaultLocale)}
-      title={t(sec.galeriaTitulo, locale, defaultLocale) || 'Nuestro espacio'}
-    />
-
-    <ul class='stagger grid grid-cols-3 gap-3 auto-rows-[250px] list-none max-[960px]:grid-cols-2 max-[960px]:gap-2 max-[960px]:auto-rows-[190px] max-[480px]:auto-rows-[150px]'>
-      {images.map((src, i) => (
-        <li
-          data-reveal='zoom'
-          class='reveal [&:nth-child(6n+1)]:row-span-2 [&:nth-child(6n+4)]:row-span-2
-                 max-[960px]:[&:nth-child(6n+4)]:row-span-1 max-[960px]:[&:nth-child(6n+1)]:col-span-2'
-        >
-          <button
-            type='button'
-            data-gallery-item={i}
-            aria-label={fill(tt.open, i + 1)}
-            class='group block w-full h-full overflow-hidden bg-surface cursor-pointer rounded-[10px] focus-visible:outline-[3px] focus-visible:outline-white focus-visible:-outline-offset-[5px] focus-visible:ring-2 focus-visible:ring-accent'
-          >
-            <img
-              src={src} alt='' loading='lazy' decoding='async'
-              class='w-full h-full object-cover transition-transform duration-[700ms] ease-[cubic-bezier(.2,.6,.2,1)] group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100'
-            />
+{total > 0 && (
+  <section id='gallery' aria-labelledby='gallery-title' class='section-y px-(--gap) bg-surface-2'>
+    <div class='mx-auto max-w-[var(--max)]'>
+      <div class='reveal flex flex-wrap items-end justify-between gap-6 mb-[clamp(32px,4vw,52px)]'>
+        <div>
+          <p class='eyebrow mb-4'>{eyebrow}</p>
+          <h2 id='gallery-title' class='h-section'>{title}</h2>
+        </div>
+        {more > 0 && (
+          <button type='button' data-gallery-open='0' aria-haspopup='dialog'
+            class='inline-flex items-center gap-2.5 min-h-[46px] px-5 rounded-full border border-line-strong bg-bg text-ink font-semibold text-[15px] cursor-pointer transition-[background-color,border-color,transform] duration-200 hover:border-accent hover:text-accent active:scale-[0.97]'>
+            <Icon svg={squaresFourIcon} size={18} />
+            {fill(c.morePhotos, { n: total })}
           </button>
-        </li>
-      ))}
-    </ul>
-  </div>
-</section>
+        )}
+      </div>
 
-<dialog
-  id='lightbox'
-  aria-label={tt.viewer}
-  data-photo-label={tt.photo}
-  class='fixed inset-0 m-0 w-screen h-dvh max-w-none max-h-none p-0 bg-[rgb(20_14_8/0.94)] text-white backdrop:bg-transparent
-         open:grid grid-rows-[auto_1fr_auto]'
->
-  <div class='flex items-center justify-between gap-4 p-4'>
-    <p data-lightbox-count aria-live='polite' class='font-sans text-[15px] text-white/85 tabular-nums pl-2'></p>
-    <button type='button' data-lightbox-close aria-label={tt.close} class={viewerBtnCls}>
-      <Icon name='close' />
-    </button>
-  </div>
-  <div class='min-h-0 flex items-center justify-center px-4' data-lightbox-stage>
-    <img src='' alt='' class='max-w-full max-h-full object-contain rounded-[6px]' />
-  </div>
-  <div class='flex items-center justify-center gap-4 p-4'>
-    <button type='button' data-lightbox-prev aria-label={tt.prev} class={viewerBtnCls}>
-      <Icon name='arrow-left' />
-    </button>
-    <button type='button' data-lightbox-next aria-label={tt.next} class={viewerBtnCls}>
-      <Icon name='arrow' />
-    </button>
-  </div>
-</dialog>
+      <ul class='gallery-grid grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 list-none'>
+        {shown.map((p, i) => (
+          <li class:list={['reveal tile', cell(i)]} data-reveal='img' style={`--d:${i * 80}ms`}>
+            <button
+              type='button'
+              class='group relative block size-full overflow-clip rounded-[var(--radius-card)] bg-bg cursor-pointer'
+              data-gallery-open={i}
+              aria-label={i === n - 1 && more > 0 ? fill(c.morePhotos, { n: total }) : openLabel(p, i)}
+              aria-haspopup='dialog'
+            >
+              <img src={p.src} alt='' loading='lazy' decoding='async' class='size-full object-cover transition-[scale] duration-700 ease-[var(--ease-out)] group-hover:scale-[1.04]' />
+              {i === n - 1 && more > 0 ? (
+                <span class='absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[rgb(8_20_16/0.58)] text-white transition-colors duration-300 group-hover:bg-[rgb(8_20_16/0.45)]' aria-hidden='true'>
+                  <span class='font-serif italic text-[clamp(44px,5vw,68px)] leading-none'>+{more}</span>
+                  <Icon svg={squaresFourIcon} size={22} />
+                </span>
+              ) : p.video ? (
+                <span class='play-badge' aria-hidden='true'><Icon svg={playIcon} size={26} /></span>
+              ) : (
+                <span class='expand' aria-hidden='true'><Icon svg={arrowsOutIcon} size={18} /></span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <dialog class='viewer' aria-label={c.viewer} data-gallery>
+      <div class='viewer-inner'>
+        <div class='flex items-center justify-between gap-4 px-4 py-3 md:px-6'>
+          <p class='text-sm font-semibold tabular-nums text-white/85' aria-live='polite' data-gallery-count />
+          <button type='button' class='round-btn' data-gallery-close>
+            <Icon svg={xIcon} size={22} />
+            <span class='sr-only'>{c.close}</span>
+          </button>
+        </div>
+
+        <figure class='stage'>
+          <img class='stage-img' alt='' data-gallery-img />
+          <video class='stage-img' controls playsinline preload='metadata' hidden data-gallery-video />
+          <figcaption class='mx-auto mt-4 max-w-[70ch] px-6 text-center text-[15px] text-white/85' data-gallery-caption />
+          <button type='button' class='round-btn nav-prev' data-gallery-prev>
+            <Icon svg={arrowLeftIcon} size={22} />
+            <span class='sr-only'>{c.prev}</span>
+          </button>
+          <button type='button' class='round-btn nav-next' data-gallery-next>
+            <Icon svg={arrowRightIcon} size={22} />
+            <span class='sr-only'>{c.next}</span>
+          </button>
+        </figure>
+
+        <ul class='thumbs' aria-label={c.thumbnails}>
+          {photos.map((p, i) => (
+            <li>
+              <button type='button' class='thumb relative' data-gallery-thumb={i} aria-label={openLabel(p, i)}>
+                <img src={p.src} alt='' loading='lazy' decoding='async' class='size-full object-cover' />
+                {p.video && <span class='thumb-play' aria-hidden='true'><Icon svg={playIcon} size={16} /></span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </dialog>
+    <script is:inline type='application/json' data-gallery-photos set:html={JSON.stringify(photos)} />
+  </section>
+)}
+
+<style>
+  .gallery-grid { grid-auto-rows: 160px; }
+  @media (min-width: 768px) { .gallery-grid { grid-auto-rows: 240px; } }
+  @media (min-width: 1280px) { .gallery-grid { grid-auto-rows: 270px; } }
+  .tile { overflow: clip; border-radius: var(--radius-card); }
+
+  .expand {
+    position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center;
+    width: 40px; height: 40px; border-radius: 999px;
+    background: rgb(8 20 16 / 0.7); color: #fff;
+    opacity: 0; transition: opacity .25s ease;
+  }
+  @media (hover: hover) and (pointer: fine) { .group:hover .expand { opacity: 1; } }
+  .group:focus-visible .expand { opacity: 1; }
+
+  .play-badge {
+    position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center;
+    width: 64px; height: 64px; border-radius: 999px;
+    background: rgb(8 20 16 / 0.7); color: #fff; border: 1px solid rgb(255 255 255 / 0.4);
+    transition: background-color .25s ease, scale .3s var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) { .group:hover .play-badge { background: var(--color-accent); scale: 1.06; } }
+  .thumb-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(8 20 16 / 0.35); color: #fff; }
+
+  .viewer {
+    width: 100%; max-width: none; height: 100%; max-height: none;
+    background: #0d1714; color: #fff; border: 0; overflow: hidden;
+  }
+  .viewer::backdrop { background: #0d1714; }
+  .viewer-inner { display: flex; flex-direction: column; height: 100%; }
+  .stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 16px; }
+  .stage-img { max-width: 100%; max-height: calc(100% - 3.5rem); margin: 0 auto; object-fit: contain; border-radius: 14px; touch-action: pan-y; }
+  video.stage-img { width: 100%; }
+  .stage-img[hidden] { display: none; }
+  @media (min-width: 768px) { .stage { padding: 0 96px; } }
+
+  .round-btn {
+    display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; cursor: pointer;
+    background: rgb(255 255 255 / 0.1); color: #fff; border: 1px solid rgb(255 255 255 / 0.3);
+    transition: background-color .2s ease, transform .16s var(--ease-out);
+  }
+  .round-btn:hover { background: rgb(255 255 255 / 0.2); }
+  .round-btn:active { transform: scale(0.94); }
+  .round-btn:focus-visible, .thumb:focus-visible { outline-color: #fff; }
+  .nav-prev, .nav-next { position: absolute; top: 50%; translate: 0 -50%; }
+  .nav-prev { left: 20px; }
+  .nav-next { right: 20px; }
+  @media (max-width: 767px) {
+    .nav-prev, .nav-next { top: auto; bottom: -4px; translate: none; }
+    .nav-prev { left: calc(50% - 56px); }
+    .nav-next { right: calc(50% - 56px); }
+    .stage { padding-bottom: 64px; }
+  }
+
+  .thumbs { display: flex; gap: 8px; padding: 16px; overflow-x: auto; justify-content: safe center; scrollbar-width: thin; list-style: none; }
+  .thumb { display: block; width: 72px; height: 54px; flex: none; border-radius: 10px; overflow: clip; opacity: 0.5; cursor: pointer; transition: opacity .2s ease; }
+  .thumb:hover { opacity: 0.85; }
+  .thumb[aria-current='true'] { opacity: 1; box-shadow: 0 0 0 2px #fff; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .viewer[open] { animation: viewerIn .3s var(--ease-out); }
+    .stage-img[data-dir='next'] { animation: fromRight .4s var(--ease-out); }
+    .stage-img[data-dir='prev'] { animation: fromLeft .4s var(--ease-out); }
+    .stage-img[data-dir='open'] { animation: photoIn .4s var(--ease-out); }
+  }
+  @keyframes viewerIn { from { opacity: 0; } }
+  @keyframes photoIn { from { opacity: 0; transform: scale(0.96); } }
+  @keyframes fromRight { from { opacity: 0; transform: translateX(40px); } }
+  @keyframes fromLeft { from { opacity: 0; transform: translateX(-40px); } }
+</style>
 
 <script is:inline>
   (function () {
-    const lb = document.getElementById('lightbox');
-    const items = Array.from(document.querySelectorAll('[data-gallery-item]'));
-    if (!lb || !items.length || typeof lb.showModal !== 'function') return;
+    var dialog = document.querySelector('[data-gallery]');
+    var data = document.querySelector('[data-gallery-photos]');
+    if (!dialog || !data) return;
+    var photos = JSON.parse(data.textContent);
+    var image = dialog.querySelector('[data-gallery-img]');
+    var video = dialog.querySelector('[data-gallery-video]');
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var caption = dialog.querySelector('[data-gallery-caption]');
+    var count = dialog.querySelector('[data-gallery-count]');
+    var thumbs = Array.from(dialog.querySelectorAll('[data-gallery-thumb]'));
+    var current = 0, opener = null;
 
-    const image = lb.querySelector('[data-lightbox-stage] img');
-    const count = lb.querySelector('[data-lightbox-count]');
-    const sources = items.map((item) => item.querySelector('img').src);
-    let index = 0;
-    let opener = null;
-
-    const show = (next) => {
-      index = (next + sources.length) % sources.length;
-      image.src = sources[index];
-      count.textContent = lb.dataset.photoLabel
-        .replace('{n}', index + 1)
-        .replace('{total}', sources.length);
-    };
-
-    items.forEach((item, i) => {
-      item.addEventListener('click', () => {
-        opener = item;
-        show(i);
-        lb.showModal();
+    function show(i, dir) {
+      current = (i + photos.length) % photos.length;
+      var item = photos[current];
+      var el = item.video ? video : image;
+      video.pause();
+      image.hidden = !!item.video;
+      video.hidden = !item.video;
+      el.removeAttribute('data-dir');
+      void el.offsetWidth;
+      if (item.video) {
+        video.poster = item.src;
+        video.src = item.video.url;
+        if (item.alt) video.setAttribute('aria-label', item.alt);
+        else video.removeAttribute('aria-label');
+        // Lo abrió una interacción, así que puede sonar; con movimiento reducido espera al botón de reproducir.
+        if (!reduce) video.play().catch(function () {});
+      } else {
+        if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
+        image.src = item.src;
+        image.alt = item.alt;
+      }
+      el.setAttribute('data-dir', dir);
+      caption.textContent = item.alt;
+      count.textContent = (current + 1) + ' / ' + photos.length;
+      thumbs.forEach(function (t, j) {
+        if (j === current) { t.setAttribute('aria-current', 'true'); t.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+        else t.removeAttribute('aria-current');
+      });
+      [current + 1, current - 1].forEach(function (k) { new Image().src = photos[(k + photos.length) % photos.length].src; });
+    }
+    document.querySelectorAll('[data-gallery-open]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        opener = btn;
+        dialog.showModal();
+        show(Number(btn.dataset.galleryOpen), 'open');
       });
     });
-
-    lb.querySelector('[data-lightbox-close]').addEventListener('click', () => lb.close());
-    lb.querySelector('[data-lightbox-prev]').addEventListener('click', () => show(index - 1));
-    lb.querySelector('[data-lightbox-next]').addEventListener('click', () => show(index + 1));
-    // Clic fuera de la foto (en el fondo) cierra.
-    lb.querySelector('[data-lightbox-stage]').addEventListener('click', (e) => {
-      if (e.target !== image) lb.close();
+    thumbs.forEach(function (t, j) { t.addEventListener('click', function () { show(j, j > current ? 'next' : 'prev'); }); });
+    dialog.querySelector('[data-gallery-close]').addEventListener('click', function () { dialog.close(); });
+    dialog.querySelector('[data-gallery-prev]').addEventListener('click', function () { show(current - 1, 'prev'); });
+    dialog.querySelector('[data-gallery-next]').addEventListener('click', function () { show(current + 1, 'next'); });
+    dialog.addEventListener('keydown', function (e) {
+      if (e.target === video) return;
+      if (e.key === 'ArrowLeft') show(current - 1, 'prev');
+      if (e.key === 'ArrowRight') show(current + 1, 'next');
     });
-    lb.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft') show(index - 1);
-      if (e.key === 'ArrowRight') show(index + 1);
+    var startX = null;
+    image.addEventListener('pointerdown', function (e) { startX = e.clientX; });
+    image.addEventListener('pointerup', function (e) {
+      if (startX === null) return;
+      var dx = e.clientX - startX; startX = null;
+      if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1), dx < 0 ? 'next' : 'prev');
     });
-    lb.addEventListener('close', () => {
-      image.src = '';
-      opener?.focus();
+    dialog.addEventListener('close', function () {
+      video.pause();
+      if (opener) opener.focus();
     });
-
-    // Deslizar en móvil.
-    let startX = null;
-    lb.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
-    lb.addEventListener('touchend', (e) => {
-      if (startX == null) return;
-      const dx = e.changedTouches[0].clientX - startX;
-      if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
-      startX = null;
-    }, { passive: true });
   })();
 </script>

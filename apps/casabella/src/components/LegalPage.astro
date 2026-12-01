@@ -6,6 +6,7 @@ import Nav from './Nav.astro';
 import MobileOverlay from './MobileOverlay.astro';
 import Footer from './Footer.astro';
 import Icon from './Icon.astro';
+import arrowLeftIcon from '../assets/icons/arrow-left.svg?raw';
 import WhatsAppFab from '@hosteleria/ui/components/WhatsAppFab.astro';
 
 interface Props {
@@ -86,7 +87,7 @@ const formattedDate = lastUpdated
       style="--i:0"
       class="hero-in group inline-flex items-center gap-2 min-h-[42px] pl-3.5 pr-4.5 mb-9 rounded-full border border-line-strong font-sans font-semibold text-ink-soft text-[14.5px] cursor-pointer transition-colors duration-200 hover:border-accent hover:text-accent"
     >
-      <Icon name="arrow-left" size={16} class="transition-transform duration-200 group-hover:-translate-x-1" />
+      <Icon svg={arrowLeftIcon} size={16} class="transition-transform duration-200 group-hover:-translate-x-1" />
       {T.back}
     </a>
 
@@ -114,8 +115,7 @@ const formattedDate = lastUpdated
     <h1 style="--i:2" class="hero-in font-serif font-light leading-none tracking-[-0.015em] mb-[clamp(40px,5vw,60px)] pb-[clamp(24px,3vw,36px)] border-b border-line text-[clamp(40px,5.4vw,68px)] max-[700px]:text-[clamp(32px,8vw,44px)]">
       {title}
     </h1>
-    <!-- Portable Text renderiza HTML crudo (h2, h3, p, a, strong, ul, ol, li).
-         Estilos aplicados via arbitrary child variants [&_h2]:, [&_a]:, etc. -->
+    <!-- Markdown renderizado a HTML crudo; los estilos van por variantes de hijo ([&_h2]:, [&_a]:…). -->
     <article
       style="--i:3"
       class="hero-in text-ink-soft leading-[1.75] text-base max-[700px]:text-[15.5px]
