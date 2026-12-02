@@ -11,7 +11,8 @@
     "./manifest": "./src/manifest.ts",
     "./llms": "./src/llms.ts",
     "./buildInfo": "./src/buildInfo.ts",
-    "./brandIcons": "./src/brandIcons.ts"
+    "./brandIcons": "./src/brandIcons.ts",
+    "./socialImage": "./src/socialImage.ts"
   },
   "dependencies": {
     "@hosteleria/i18n-utils": "workspace:*",

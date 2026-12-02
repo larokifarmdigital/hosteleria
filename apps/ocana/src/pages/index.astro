@@ -36,6 +36,7 @@ const seoDescription = t(restaurant.seoDescripcion, locale, defaultLocale) || ''
 const ogImage =
   img.url(restaurant.seoImagen) ??
   img.url(espacios[0]?.heroImagen);
+const ogImageAlt = t(((img.url(restaurant.seoImagen) ? restaurant.seoImagen : espacios[0]?.heroImagen) as { alt?: Parameters<typeof t>[0] } | undefined)?.alt, locale, defaultLocale);
 const faviconUrl = brandIcons(restaurant).favicon;
 const appleTouchIconUrl = brandIcons(restaurant).appleTouch;
 
@@ -53,6 +54,7 @@ const single = singleData ? spacePageSeo(singleData, { siteUrl, path: '/', local
   description={single?.description ?? seoDescription}
   canonical={canonical}
   ogImage={single ? single.ogImage : ogImage}
+  ogImageAlt={single ? single.ogImageAlt : ogImageAlt}
   hreflangs={hreflangs}
   jsonLd={single?.jsonLd ?? jsonLd}
   faviconUrl={faviconUrl}

@@ -43,6 +43,7 @@ const heroSpace = espacio ?? restaurant.espacios?.[0];
 const heroImageUrl = img.url((mode === 'home' ? homeHeroImage(restaurant, heroSpace) : undefined) ?? heroSpace?.heroImagen);
 const heroPreload = await responsive(heroImageUrl, HERO_SIZES);
 const ogImage = espacio ? heroImageUrl : img.url(restaurant.seoImagen) ?? heroImageUrl;
+const ogImageAlt = t((((espacio ? undefined : restaurant.seoImagen) ?? heroSpace?.heroImagen) as { alt?: Parameters<typeof t>[0] } | undefined)?.alt, locale, defaultLocale);
 const { favicon: faviconUrl, appleTouch: appleTouchIconUrl } = brandIcons(restaurant);
 
 const menuId = `${canonical}#menu`;
@@ -76,6 +77,7 @@ const jsonLd = [
   description={seoDescription}
   canonical={canonical}
   ogImage={ogImage}
+  ogImageAlt={ogImageAlt}
   preloadImage={heroPreload}
   hreflangs={hreflangs}
   jsonLd={jsonLd}

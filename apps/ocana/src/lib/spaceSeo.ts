@@ -100,9 +100,11 @@ export function spacePageSeo(data: EspacioData, { siteUrl, path, locale, default
   const description = single
     ? tt(restaurant.seoDescripcion) || tt(espacio.manifiestoTexto) || tt(espacio.heroNota) || ''
     : tt(espacio.manifiestoTexto) || tt(espacio.heroNota) || tt(restaurant.seoDescripcion) || '';
-  const ogImage = single
-    ? img.url(restaurant.seoImagen) ?? img.url(espacio.heroImagen)
-    : img.url(espacio.heroImagen) ?? img.url(restaurant.seoImagen);
+  const ogSource = single
+    ? (img.url(restaurant.seoImagen) ? restaurant.seoImagen : espacio.heroImagen)
+    : (img.url(espacio.heroImagen) ? espacio.heroImagen : restaurant.seoImagen);
+  const ogImage = img.url(ogSource);
+  const ogImageAlt = tt((ogSource as { alt?: Parameters<typeof t>[0] } | undefined)?.alt);
 
   const openingHours = openingHoursOf(espacio.horariosSemana);
   const contacto = restaurant.contacto ?? {};
@@ -162,6 +164,7 @@ export function spacePageSeo(data: EspacioData, { siteUrl, path, locale, default
     title: stripEmphasis(title),
     description: stripEmphasis(description),
     ogImage,
+    ogImageAlt,
     jsonLd: [business, menu, breadcrumbs, buildFaqJsonLd(restaurant.faq, locale, defaultLocale)].filter(Boolean)
   };
 }

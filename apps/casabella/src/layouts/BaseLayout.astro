@@ -1,4 +1,5 @@
 ---
+import { socialImage, socialJsonLd } from '@hosteleria/seo/socialImage';
 import frauncesUrl from '@fontsource-variable/fraunces/files/fraunces-latin-soft-normal.woff2?url';
 import '../styles/global.css';
 import { accentColor } from '../lib/theme';
@@ -14,6 +15,8 @@ interface Props {
   description: string;
   canonical: string;
   ogImage?: string;
+  /** Descripción de la foto para redes; si falta, el título. */
+  ogImageAlt?: string;
   /** URL de imagen crítica para LCP (hero). Emite `<link rel="preload" as="image">`
    *  con `fetchpriority="high"` para que el navegador la descargue lo antes posible. */
   preloadImage?: string | { src: string; srcset?: string; sizes?: string };
@@ -30,6 +33,7 @@ const {
   description,
   canonical,
   ogImage,
+  ogImageAlt,
   preloadImage,
   hreflangs,
   jsonLd,
@@ -66,6 +70,10 @@ const SKIP_TO_CONTENT: Record<string, string> = {
   ca: 'Saltar al contingut',
 };
 const skipToContent = SKIP_TO_CONTENT[locale] ?? SKIP_TO_CONTENT.es;
+const social = await socialImage(ogImage, Astro.site);
+const jsonLdList = jsonLd
+  ? await Promise.all((Array.isArray(jsonLd) ? jsonLd : [jsonLd]).filter((ld): ld is Record<string, unknown> => Boolean(ld)).map(ld => socialJsonLd(ld, Astro.site)))
+  : [];
 ---
 
 <!doctype html>
@@ -113,19 +121,19 @@ const skipToContent = SKIP_TO_CONTENT[locale] ?? SKIP_TO_CONTENT.es;
     <meta property='og:description' content={description} />
     <meta property='og:locale' content={locale} />
     <meta property='og:url' content={canonical} />
-    {ogImage && <meta property='og:image' content={ogImage} />}
+    {social && <meta property='og:image' content={social.url} />}
+    {social?.width && <meta property='og:image:width' content={String(social.width)} />}
+    {social?.height && <meta property='og:image:height' content={String(social.height)} />}
+    {social?.type && <meta property='og:image:type' content={social.type} />}
+    {social && <meta property='og:image:alt' content={ogImageAlt || title} />}
 
     <meta name='twitter:card' content='summary_large_image' />
     <meta name='twitter:title' content={title} />
     <meta name='twitter:description' content={description} />
-    {ogImage && <meta name='twitter:image' content={ogImage} />}
+    {social && <meta name='twitter:image' content={social.url} />}
+    {social && <meta name='twitter:image:alt' content={ogImageAlt || title} />}
 
-    {
-      jsonLd &&
-        (Array.isArray(jsonLd) ? jsonLd : [jsonLd])
-          .filter(Boolean)
-          .map(ld => <script type='application/ld+json' set:html={JSON.stringify(ld)} />)
-    }
+    {jsonLdList.map(ld => <script type='application/ld+json' set:html={JSON.stringify(ld)} />)}
 
     {
       cloudflareAnalyticsToken && (
