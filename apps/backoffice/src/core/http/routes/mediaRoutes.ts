@@ -9,6 +9,15 @@ import { MediaNotFoundError, type MediaAsset } from '@/core/media';
 import { RestaurantNotFoundError } from '@/core/restaurants';
 import type { AppBindings } from '../types';
 import { MB, MEDIA_LIMITS } from '@/core/shared/domain';
+import { rateLimit } from '../middleware/rate-limit';
+
+// Cada propuesta llama a Gemini, que cuesta: un tope por usuario aparte del global.
+const aiLimiter = rateLimit({
+  bucket: 'ai-alt',
+  limit: 60,
+  windowSeconds: 3600,
+  keyFn: (c) => `user:${c.get('user')?.id ?? 'anon'}`
+});
 
 const IMAGE_TYPES: readonly string[] = MEDIA_LIMITS.image.types;
 const VIDEO_TYPES: readonly string[] = MEDIA_LIMITS.video.storedTypes;
@@ -61,6 +70,18 @@ export function createMediaRoutes() {
       dryRun: body.dryRun
     });
     return c.json({ transparent: result.transparent, media: await enrichMedia(c, result.asset) }, result.asset.id === id ? 200 : 201);
+  });
+
+  app.get('/ai', (c) => c.json({ altText: c.get('container').media.suggestAlt.available }));
+
+  app.use('/:id/suggest-alt', aiLimiter);
+  app.post('/:id/suggest-alt', validate('json', suggestAltSchema), async (c) => {
+    const id = c.req.param('id');
+    const existing = await c.get('container').repos.mediaRepo.findById(id);
+    if (!existing) throw new MediaNotFoundError(id);
+    await assertMediaAccess(c, existing);
+    const altText = await c.get('container').media.suggestAlt.execute(id, c.req.valid('json').locales);
+    return c.json({ altText });
   });
 
   app.get('/usage', async (c) => {
@@ -194,6 +215,10 @@ const uploadUrlSchema = z.object({
   }
   if (video && !body.posterSizeBytes) ctx.addIssue({ code: 'custom', path: ['posterSizeBytes'], message: 'Falta la carátula del vídeo.' });
   if (!video && body.posterSizeBytes) ctx.addIssue({ code: 'custom', path: ['posterSizeBytes'], message: 'Solo los vídeos llevan carátula.' });
+});
+
+const suggestAltSchema = z.object({
+  locales: z.array(z.string().regex(/^[a-z]{2}(-[a-z]{2})?$/)).min(1).max(10)
 });
 
 const confirmSchema = z.object({

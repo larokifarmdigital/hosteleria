@@ -35,6 +35,10 @@ const WORDS = {
     nameLabel: 'Nombre del plato', edit: 'Editar plato', create: 'Nuevo plato', saved: 'Plato guardado', added: 'Plato añadido',
     remove: 'Eliminar plato', removed: 'Plato eliminado', fallback: 'este plato'
   },
+  item: {
+    nameLabel: 'Nombre', edit: 'Editar elemento', create: 'Nuevo elemento', saved: 'Guardado', added: 'Añadido',
+    remove: 'Eliminar', removed: 'Eliminado', fallback: 'este elemento'
+  },
   drink: {
     nameLabel: 'Nombre de la bebida', edit: 'Editar bebida', create: 'Nueva bebida', saved: 'Bebida guardada', added: 'Bebida añadida',
     remove: 'Eliminar bebida', removed: 'Bebida eliminada', fallback: 'esta bebida'
@@ -52,11 +56,12 @@ interface Props {
   nextOrder: number;
   /** Es una bebida: mismos campos, sin foto. */
   drink?: boolean;
+  item?: boolean;
   onClose: () => void;
 }
 
-export function DishSheet({ scope, categories, dish, initialCategoryId, nextOrder, drink = false, onClose }: Props) {
-  const words = drink ? WORDS.drink : WORDS.dish;
+export function DishSheet({ scope, categories, dish, initialCategoryId, nextOrder, drink = false, item = false, onClose }: Props) {
+  const words = drink ? WORDS.drink : item ? WORDS.item : WORDS.dish;
   const texts = [
     { name: 'name', label: words.nameLabel, section: '' },
     { name: 'note', label: 'Descripción', section: '' }

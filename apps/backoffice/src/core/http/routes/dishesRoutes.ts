@@ -9,6 +9,7 @@ import {
   assertSameGroup,
   DISH_KINDS,
   DishCategoryNotFoundError,
+  MenuPartNotFoundError,
   type Dish,
   type DishKind
 } from '@/core/menu';
@@ -34,7 +35,11 @@ export function createDishesRoutes() {
   cats.post('/', validate('json', categoryCreateSchema), async (c) => {
     const body = c.req.valid('json');
     await assertSpaceAccess(c, body.spaceId);
-    const row = await c.get('container').dishes.createCategory.execute(body);
+    if (body.kind === 'custom') {
+      const part = body.partId ? await c.get('container').repos.dishesRepo.findPartById(body.partId) : null;
+      if (!part || part.spaceId !== body.spaceId) throw new MenuPartNotFoundError(body.partId ?? '');
+    }
+    const row = await c.get('container').dishes.createCategory.execute({ ...body, partId: body.kind === 'custom' ? body.partId : null });
     return c.json({ category: row }, 201);
   });
 
@@ -43,7 +48,7 @@ export function createDishesRoutes() {
     const { ids } = c.req.valid('json');
     const repo = c.get('container').repos.dishesRepo;
     const found = await Promise.all(ids.map(id => repo.findCategoryById(id)));
-    const group = assertSameGroup(ids, found, cat => `${cat.spaceId}|${cat.kind}`);
+    const group = assertSameGroup(ids, found, cat => `${cat.spaceId}|${cat.kind}|${cat.partId ?? ''}`);
     const spaceId = group.split('|')[0];
     await assertSpaceAccess(c, spaceId);
     await repo.reorderCategories(ids);
@@ -65,11 +70,65 @@ export function createDishesRoutes() {
     const cat = await c.get('container').repos.dishesRepo.findCategoryById(id);
     if (!cat) throw new DishCategoryNotFoundError(id);
     await assertSpaceAccess(c, cat.spaceId);
-    await c.get('container').dishes.deleteCategory.execute(id);
+    // `withItems`: borra también lo que tiene dentro (se confirma en la pantalla).
+    if (c.req.query('withItems') === 'true') await c.get('container').repos.dishesRepo.deleteCategoryWithItems(id);
+    else await c.get('container').dishes.deleteCategory.execute(id);
     return c.json({ ok: true });
   });
 
   app.route('/categories', cats);
+
+  const parts = new Hono<AppBindings>();
+  parts.get('/', async (c) => {
+    const spaceId = c.req.query('spaceId');
+    if (!spaceId) return c.json({ parts: [] });
+    await assertSpaceAccess(c, spaceId);
+    return c.json({ parts: await c.get('container').repos.dishesRepo.listParts(spaceId) });
+  });
+  parts.post('/', validate('json', partCreateSchema), async (c) => {
+    const body = c.req.valid('json');
+    await assertSpaceAccess(c, body.spaceId);
+    const repo = c.get('container').repos.dishesRepo;
+    const order = (await repo.listParts(body.spaceId)).length;
+    return c.json({ part: await repo.createPart({ ...body, order }) }, 201);
+  });
+  parts.post('/reorder', validate('json', reorderSchema), async (c) => {
+    const { ids } = c.req.valid('json');
+    const repo = c.get('container').repos.dishesRepo;
+    const found = await Promise.all(ids.map(id => repo.findPartById(id)));
+    const spaceId = assertSameGroup(ids, found, p => p.spaceId);
+    await assertSpaceAccess(c, spaceId);
+    await repo.reorderParts(ids);
+    return c.json({ ok: true });
+  });
+  parts.patch('/:id', validate('json', partPatchSchema), async (c) => {
+    const repo = c.get('container').repos.dishesRepo;
+    const part = await repo.findPartById(c.req.param('id'));
+    if (!part) throw new MenuPartNotFoundError(c.req.param('id'));
+    await assertSpaceAccess(c, part.spaceId);
+    await repo.updatePart(part.id, c.req.valid('json'));
+    return c.json({ part: await repo.findPartById(part.id) });
+  });
+  parts.delete('/:id', async (c) => {
+    const repo = c.get('container').repos.dishesRepo;
+    const part = await repo.findPartById(c.req.param('id'));
+    if (!part) throw new MenuPartNotFoundError(c.req.param('id'));
+    await assertSpaceAccess(c, part.spaceId);
+    await repo.deletePart(part.id);
+    return c.json({ ok: true });
+  });
+  app.route('/parts', parts);
+
+  app.delete('/menus/:kind', async (c) => {
+    const kind = c.req.param('kind');
+    const spaceId = c.req.query('spaceId');
+    if (!spaceId || !['dish', 'drink', 'wine'].includes(kind)) return c.json({ code: 'VALIDATION_ERROR', message: 'Falta el espacio o la carta no existe.' }, 400);
+    await assertSpaceAccess(c, spaceId);
+    const container = c.get('container');
+    if (kind === 'wine') await container.repos.winesRepo.deleteAllInSpace(spaceId);
+    else await container.repos.dishesRepo.deleteKind(spaceId, kind as 'dish' | 'drink');
+    return c.json({ ok: true });
+  });
 
   app.get('/', async (c) => {
     const container = c.get('container');
@@ -146,7 +205,8 @@ export function createDishesRoutes() {
 
 /** `?kind=drink` pide la carta de bebidas; sin él, la de platos. */
 function kindOf(c: Context<AppBindings>): DishKind {
-  return c.req.query('kind') === 'drink' ? 'drink' : 'dish';
+  const kind = c.req.query('kind');
+  return kind === 'drink' || kind === 'custom' ? kind : 'dish';
 }
 
 async function assertDishImage(c: Context<AppBindings>, spaceId: string, mediaId: string) {
@@ -178,8 +238,12 @@ const categoryCreateSchema = z.object({
   spaceId: z.string().min(1),
   name: i18nSchema,
   order: z.number().int().min(0).default(0),
-  kind: z.enum(DISH_KINDS).default('dish')
+  kind: z.enum(DISH_KINDS).default('dish'),
+  partId: z.string().min(1).optional()
 });
+
+const partCreateSchema = z.object({ spaceId: z.string().min(1), name: i18nSchema });
+const partPatchSchema = z.object({ name: i18nSchema.optional() });
 
 const categoryPatchSchema = z.object({
   name: i18nSchema.optional(),

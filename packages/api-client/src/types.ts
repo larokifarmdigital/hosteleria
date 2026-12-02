@@ -106,6 +106,7 @@ export interface About {
 export type GroupFeatureIcon =
   | 'users' | 'chef' | 'wine' | 'clock' | 'pin' | 'star' | 'cake' | 'champagne' | 'cocktail' | 'coffee' | 'kitchen' | 'vegetarian' | 'music' | 'stage' | 'projector' | 'wifi' | 'camera' | 'gift' | 'terrace' | 'parking' | 'accessible' | 'kids' | 'pets' | 'calendar';
 export interface Groups {
+  enabled?: boolean;
   eyebrow?: I18nString;
   title?: I18nString;
   cta?: I18nString;
@@ -164,7 +165,8 @@ export interface SiteRowChange {
   before?: { price?: number | null; priceGlass?: number | null; priceBottle?: number | null };
 }
 export interface SiteRemovedRow {
-  kind: 'dish' | 'drink' | 'wine';
+  kind: 'dish' | 'drink' | 'custom' | 'wine';
+  partId?: string | null;
   id: string;
   spaceId: string;
   categoryId: string;
@@ -174,11 +176,10 @@ export interface SiteRemovedRow {
 }
 export interface SiteChanges {
   hasCopy: boolean;
-  /** Por id de plato, vino o categoría. */
   rows: Record<string, SiteRowChange>;
   removed: SiteRemovedRow[];
   legal: LegalPageType[];
-  spaces: { order: boolean; isDefault: boolean; removed: { id: string; name: string }[] };
+  spaces: { order: boolean; isDefault: boolean; removed: { id: string; name: string }[]; visibility: { id: string; name: string; visible: boolean }[] };
   menuSpaceIds: string[];
 }
 
@@ -275,6 +276,8 @@ export interface Space {
   name: string;
   type: SpaceType;
   isDefault: boolean;
+  /** Oculto en la web (se aplica al publicar). */
+  visible: boolean;
   order: number;
   state: PublishState;
   coverGradient: string;
@@ -300,13 +303,20 @@ export interface Space {
 
 // ─── Menu ────────────────────────────────────────────────────────
 /** Platos y bebidas tienen la misma forma; la categoría dice de qué carta es. */
-export type DishKind = 'dish' | 'drink';
+export type DishKind = 'dish' | 'drink' | 'custom';
 export interface DishCategory {
   id: string;
   spaceId: string;
   name: I18nString;
   order: number;
   kind: DishKind;
+  partId: string | null;
+}
+export interface MenuPart {
+  id: string;
+  spaceId: string;
+  name: I18nString;
+  order: number;
 }
 export interface Dish {
   id: string;
@@ -416,8 +426,15 @@ export type PendingTask =
   | { type: 'image_descriptions'; target: { kind: 'media' }; count: number; locales: LocaleCode[] }
   /** Espacio sin ningún turno: la web lo enseña como cerrado toda la semana. */
   | { type: 'no_schedule'; target: { kind: 'space' } & SpaceRef }
+  | { type: 'required'; target: { kind: 'restaurant' }; items: PublishRequirement[] }
   /** Nunca publicado, o con cambios guardados que la web aún no enseña. */
   | { type: 'unpublished'; target: { kind: 'restaurant' } | ({ kind: 'space' } & SpaceRef); neverPublished: boolean };
+
+export interface PublishRequirement {
+  label: string;
+  field: string;
+  space?: { id: string; name: string };
+}
 
 // ─── Estado de la web ────────────────────────────────────────────
 export type SiteState =
@@ -476,6 +493,7 @@ export interface PublishedSpace extends Pick<Space,
   /** Carta de bebidas: misma forma que la de platos. */
   drinkCategories: { id: string; name: I18nString; drinks: PublishedDish[] }[];
   wineCategories: { id: string; name: I18nString; wines: PublishedWine[] }[];
+  menuParts?: { id: string; name: I18nString; categories: { id: string; name: I18nString; items: PublishedDish[] }[] }[];
 }
 /** Lo que una landing necesita para construirse: solo lo publicado. */
 export interface PublishedSite {

@@ -58,7 +58,8 @@ export function createWinesRoutes() {
     const cat = await c.get('container').repos.winesRepo.findCategoryById(id);
     if (!cat) throw new WineCategoryNotFoundError(id);
     await assertSpaceAccess(c, cat.spaceId);
-    await c.get('container').wines.deleteCategory.execute(id);
+    if (c.req.query('withItems') === 'true') await c.get('container').repos.winesRepo.deleteCategoryWithItems(id);
+    else await c.get('container').wines.deleteCategory.execute(id);
     return c.json({ ok: true });
   });
 

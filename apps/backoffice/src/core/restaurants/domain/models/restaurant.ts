@@ -71,12 +71,21 @@ export const GROUP_FEATURE_ICONS = [
 export type GroupFeatureIcon = (typeof GROUP_FEATURE_ICONS)[number];
 
 export interface Groups {
+  /** La sección se enseña en la web. Sin valor: activa si tiene contenido. */
+  enabled?: boolean;
   eyebrow?: I18nValue;
   title?: I18nValue;
   cta?: I18nValue;
   imageAssetId?: string;
   highlights?: { id: string; text?: I18nValue }[];
   features?: { id: string; icon: GroupFeatureIcon; label?: I18nValue; text?: I18nValue }[];
+}
+
+export function groupsEnabled(g: Groups | undefined): boolean {
+  if (!g) return false;
+  if (g.enabled !== undefined) return g.enabled;
+  const any = (v: I18nValue | undefined) => Object.values(v ?? {}).some(t => t?.trim());
+  return any(g.title) || any(g.eyebrow) || any(g.cta) || Boolean(g.imageAssetId) || (g.highlights?.length ?? 0) > 0 || (g.features?.length ?? 0) > 0;
 }
 
 export const UI_TEXT_KEYS = {
@@ -99,18 +108,10 @@ export type UiTextGroup = keyof typeof UI_TEXT_KEYS;
  * fijos: los traduce `packages/content-client` y no cuentan para publicar.
  */
 export const EDITABLE_UI_TEXT_LABELS: Record<string, string> = {
-  'sections.dishesEyebrow': 'Carta: antetítulo',
-  'sections.dishesTitle': 'Carta: título',
-  'sections.winesEyebrow': 'Vinos: antetítulo',
-  'sections.winesTitle': 'Vinos: título',
-  'sections.winesFootnote': 'Vinos: nota final',
-  'sections.drinksEyebrow': 'Bebidas: antetítulo',
-  'sections.drinksTitle': 'Bebidas: título',
   'sections.galleryEyebrow': 'Galería: antetítulo',
   'sections.galleryTitle': 'Galería: título',
   'form.title': 'Reservas: título',
-  'form.intro': 'Reservas: texto de entrada',
-  'footer.byline': 'Pie de página: frase'
+  'form.intro': 'Reservas: texto de entrada'
 };
 
 /** Textos fijos de la landing (menú, títulos de sección, formulario, pie). */
@@ -212,19 +213,19 @@ export function restaurantTranslatableTexts(c: Partial<RestaurantContent>): Reco
     'Sobre nosotros: antetítulo': c.about?.eyebrow,
     'Sobre nosotros: título': c.about?.title,
     'Sobre nosotros: texto': c.about?.body,
-    'Grupos: antetítulo': c.groups?.eyebrow,
-    'Grupos: título': c.groups?.title,
-    'Grupos: texto del botón': c.groups?.cta,
     'Preguntas frecuentes: antetítulo': c.faq?.eyebrow,
-    'Preguntas frecuentes: título': c.faq?.title,
-    'Preguntas frecuentes: título destacado': c.faq?.titleAccent,
-    'Resumen para asistentes de IA': c.aiSummary
+    'Preguntas frecuentes: título': c.faq?.title
   };
-  c.groups?.highlights?.forEach((h, i) => { texts[`Grupos: punto destacado ${i + 1}`] = h.text; });
-  c.groups?.features?.forEach((f, i) => {
-    texts[`Grupos: ventaja ${i + 1}, título`] = f.label;
-    texts[`Grupos: ventaja ${i + 1}, texto`] = f.text;
-  });
+  if (groupsEnabled(c.groups)) {
+    texts['Grupos: antetítulo'] = c.groups?.eyebrow;
+    texts['Grupos: título'] = c.groups?.title;
+    texts['Grupos: texto del botón'] = c.groups?.cta;
+    c.groups?.highlights?.forEach((h, i) => { texts[`Grupos: punto destacado ${i + 1}`] = h.text; });
+    c.groups?.features?.forEach((f, i) => {
+      texts[`Grupos: ventaja ${i + 1}, título`] = f.label;
+      texts[`Grupos: ventaja ${i + 1}, texto`] = f.text;
+    });
+  }
   c.homeBlocks?.forEach((b, i) => {
     texts[`Bloque destacado ${i + 1}: título`] = b.title;
     texts[`Bloque destacado ${i + 1}: texto`] = b.text;

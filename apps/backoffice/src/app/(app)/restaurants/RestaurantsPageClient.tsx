@@ -59,7 +59,7 @@ export function RestaurantsPageClient() {
         />
       )}
 
-      <QueryBoundary queries={[restaurantsQuery]}>
+      <QueryBoundary queries={[restaurantsQuery]} skeleton="table">
       {restaurants.length === 0 ? (
         <EmptyState title="Todavía no tienes ningún restaurante asignado">
           Pide a un administrador que te dé acceso al tuyo.

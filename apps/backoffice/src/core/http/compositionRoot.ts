@@ -83,6 +83,8 @@ import {
   DeleteMediaUseCase,
   GetStorageUsageUseCase,
   SharpImageOptimizer,
+  SuggestAltTextUseCase,
+  GeminiAltTextSuggester,
   objectKeysOf
 } from '@/core/media';
 import {
@@ -141,6 +143,7 @@ export function buildContainer(env: Env) {
 
   const patchRestaurant = new PatchRestaurantUseCase(restaurantsRepo, languagesRepo);
   const patchSpace = new PatchSpaceUseCase(spacesRepo, restaurantsRepo);
+  const pendingTasks = new GetPendingTasksUseCase(restaurantsRepo, spacesRepo, dishesRepo, winesRepo, legalPagesRepo, mediaRepo);
   const discardRestaurant = new DiscardChangesUseCase(restaurantsRepo, languagesRepo);
   const discardSpace = new DiscardSpaceChangesUseCase(spacesRepo);
 
@@ -158,7 +161,7 @@ export function buildContainer(env: Env) {
       list: new ListRestaurantsUseCase(restaurantsRepo, usersRepo),
       get: new GetRestaurantUseCase(restaurantsRepo),
       patch: patchRestaurant,
-      publishAll: new PublishSiteUseCase(restaurantsRepo, spacesRepo, patchRestaurant, patchSpace),
+      publishAll: new PublishSiteUseCase(restaurantsRepo, spacesRepo, patchRestaurant, patchSpace, pendingTasks),
       discard: discardRestaurant,
       changes: new GetSiteChangesUseCase(restaurantsRepo, siteCopiesRepo, siteSources),
       restoreRow: new RestorePublishedRowUseCase(restaurantsRepo, spacesRepo, siteCopiesRepo, dishesRepo, winesRepo),
@@ -172,7 +175,7 @@ export function buildContainer(env: Env) {
           await mediaRepo.deleteById(m.id);
         }
       }),
-      pendingTasks: new GetPendingTasksUseCase(restaurantsRepo, spacesRepo, dishesRepo, winesRepo, legalPagesRepo, mediaRepo)
+      pendingTasks
     },
 
     auth: {
@@ -253,6 +256,7 @@ export function buildContainer(env: Env) {
       requestUpload: new RequestMediaUploadUseCase(mediaRepo, storage),
       confirmUpload: new ConfirmMediaUploadUseCase(mediaRepo, storage, new SharpImageOptimizer()),
       storageUsage: new GetStorageUsageUseCase(mediaRepo),
+      suggestAlt: new SuggestAltTextUseCase(mediaRepo, storage, env.GEMINI_API_KEY ? new GeminiAltTextSuggester(env.GEMINI_API_KEY) : null),
       update: new UpdateMediaUseCase(mediaRepo),
       references: new GetMediaReferencesUseCase(mediaRepo),
       urls: new GetMediaUrlsUseCase(mediaRepo, env.R2_PUBLIC_URL),

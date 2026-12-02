@@ -1,7 +1,7 @@
 import { type I18nValue, DomainError } from '@/core/shared/domain';
 
-export const DISH_KINDS = ['dish', 'drink'] as const;
-/** Platos y bebidas tienen la misma forma; la categoría dice a qué carta pertenece. */
+export const DISH_KINDS = ['dish', 'drink', 'custom'] as const;
+/** Platos, bebidas y partes propias comparten forma; la categoría dice a qué carta pertenece. */
 export type DishKind = (typeof DISH_KINDS)[number];
 
 export interface DishCategory {
@@ -10,6 +10,23 @@ export interface DishCategory {
   name: I18nValue;
   order: number;
   readonly kind: DishKind;
+  readonly partId: string | null;
+}
+
+export interface MenuPart {
+  readonly id: string;
+  readonly spaceId: string;
+  name: I18nValue;
+  order: number;
+}
+
+export class MenuPartNotFoundError extends DomainError {
+  readonly code = 'MENU_PART_NOT_FOUND';
+  readonly status = 404;
+  constructor(_id: string) {
+    super('Esa parte de la carta no existe o no pertenece a este espacio.');
+    this.name = 'MenuPartNotFoundError';
+  }
 }
 
 export interface Dish {

@@ -30,7 +30,7 @@ function restaurant(over: Partial<Restaurant> = {}): Restaurant {
 
 function space(over: Partial<Space> = {}): Space {
   return {
-    id: 's1', restaurantId: 'r1', slug: 'sala', name: 'Sala (borrador)', type: 'restaurant', isDefault: true, order: 0,
+    id: 's1', restaurantId: 'r1', slug: 'sala', name: 'Sala (borrador)', type: 'restaurant', isDefault: true, visible: true, order: 0,
     state: 'draft', coverGradient: 'g', descriptor: '', hero: { title: t('Borrador'), imageAssetId: 'hero-borrador' },
     manifesto: {}, gallery: ['gal-borrador'], scheduleTexts: {}, address: {}, mapUrl: null, bookingContact: {},
     schedule: [{ day: 'Mo', shifts: [{ open: '09:00', close: '10:00' }] }],
@@ -48,7 +48,7 @@ const asset = (id: string, over: Partial<MediaAsset> = {}): MediaAsset => ({
   usage: 'unused', hasAltText: true, altText: t(id), createdAt: new Date(), confirmedAt: new Date(), uploadedBy: null, ...over
 });
 
-const cat = (id: string, spaceId: string, order: number, kind: DishCategory['kind'] = 'dish'): DishCategory => ({ id, spaceId, name: t(id), order, kind });
+const cat = (id: string, spaceId: string, order: number, kind: DishCategory['kind'] = 'dish', partId: string | null = null): DishCategory => ({ id, spaceId, name: t(id), order, kind, partId });
 const dish = (id: string, categoryId: string, over: Partial<Dish> = {}): Dish => ({
   id, spaceId: 's1', categoryId, name: t(id), price: 10, order: 0, active: true, imageAssetId: null, imageGradient: 'g', ...over
 });
@@ -123,6 +123,20 @@ describe('sitio publicado', () => {
     expect(schedule.find(d => d.day === 'Mo')!.shifts).toEqual([]);
   });
 
+  it('un espacio oculto no sale, ni sus fotos; las copias sin el campo cuentan como visibles', () => {
+    const src = {
+      restaurant: restaurant(),
+      spaces: [space(), space({ id: 's2', slug: 'terraza', order: 1, visible: false, publishedSnapshot: { name: 'Terraza', hero: { imageAssetId: 'oculta' }, manifesto: {}, descriptor: '', coverGradient: 'g', gallery: ['oculta-gal'] } }), { ...space({ id: 's3', slug: 'barra', order: 2 }), visible: undefined } as never],
+      ...empty
+    };
+    const site = buildPublishedSite(src, [], 'https://m')!;
+    expect(site.spaces.map(s => s.slug)).toEqual(['sala', 'barra']);
+    const ids = publishedSiteMediaIds(src);
+    expect(ids).toContain('hero');
+    expect(ids).not.toContain('oculta');
+    expect(ids).not.toContain('oculta-gal');
+  });
+
   it('la carta: por categoría y en orden, sin lo inactivo, sin categorías vacías ni de espacios sin publicar', () => {
     const site = buildPublishedSite({
       restaurant: restaurant(),
@@ -188,5 +202,22 @@ describe('sitio publicado', () => {
       legalPages: [{ id: 'l1', restaurantId: 'r1', type: 'privacy', title: t('Privacidad'), content: t('## Texto'), lastUpdated: '2026-11-20', updatedAt: new Date() }]
     }, [], 'https://m')!;
     expect(site.legalPages).toEqual([{ type: 'privacy', title: t('Privacidad'), content: t('## Texto'), lastUpdated: '2026-11-20' }]);
+  });
+
+  it('las partes propias salen en su orden, con sus categorías, y sin las vacías', () => {
+    const site = buildPublishedSite({
+      restaurant: restaurant(), spaces: [space()], ...empty,
+      menuParts: [
+        { id: 'p2', spaceId: 's1', name: t('Cafés'), order: 1 },
+        { id: 'p1', spaceId: 's1', name: t('Postres'), order: 0 },
+        { id: 'p3', spaceId: 's1', name: t('Vacía'), order: 2 }
+      ],
+      dishCategories: [cat('cp1', 's1', 0, 'custom', 'p1'), cat('cp2', 's1', 0, 'custom', 'p2'), cat('cd', 's1', 0)],
+      dishes: [dish('d1', 'cp1'), dish('d2', 'cp2'), dish('d3', 'cd'), dish('d4', 'cp2', { active: false })]
+    }, [], 'https://m')!;
+    const s1 = site.spaces[0];
+    expect(s1.menuParts.map(p => p.id)).toEqual(['p1', 'p2']);
+    expect(s1.menuParts[1].categories[0].items.map(i => i.id)).toEqual(['d2']);
+    expect(s1.dishCategories.map(c => c.id)).toEqual(['cd']);
   });
 });

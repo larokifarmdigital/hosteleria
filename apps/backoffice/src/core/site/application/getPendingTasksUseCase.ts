@@ -26,11 +26,12 @@ export class GetPendingTasksUseCase {
       this.legalPages.listByRestaurantId(restaurant.id),
       this.media.list({ restaurantSlug: slug })
     ]);
-    const [dishCategories, wineCategories] = await Promise.all([
+    const [dishCategories, wineCategories, menuParts] = await Promise.all([
       Promise.all(spaces.map(s => this.dishes.listCategories(s.id))).then(lists => lists.flat()),
-      Promise.all(spaces.map(s => this.wines.listCategories(s.id))).then(lists => lists.flat())
+      Promise.all(spaces.map(s => this.wines.listCategories(s.id))).then(lists => lists.flat()),
+      Promise.all(spaces.map(s => this.dishes.listParts(s.id))).then(lists => lists.flat())
     ]);
 
-    return buildPendingTasks({ restaurant, spaces, dishCategories, dishes, wineCategories, wines, legalPages, media });
+    return buildPendingTasks({ restaurant, spaces, dishCategories, dishes, wineCategories, wines, menuParts, legalPages, media });
   }
 }

@@ -18,11 +18,13 @@ const HTTP_EXCEPTION_MESSAGES: Record<string, string> = {
 export interface ErrorBody {
   code: string;
   message: string;
+  details?: unknown;
 }
 
 export function globalErrorHandler(err: Error, c: Context): Response {
   if (err instanceof DomainError) {
-    return c.json<ErrorBody>({ code: err.code, message: err.message }, err.status);
+    const details = (err as { details?: unknown }).details;
+    return c.json<ErrorBody>({ code: err.code, message: err.message, ...(details !== undefined ? { details } : {}) }, err.status);
   }
 
   if (err instanceof HTTPException) {

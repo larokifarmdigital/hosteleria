@@ -2,7 +2,7 @@ import type { I18nValue } from '@/core/shared/domain';
 import type { Dish, DishCategory, DishKind, Wine, WineCategory } from '@/core/menu/domain';
 import type { LegalPage, LegalPageType } from '@/core/legal/domain';
 import type { Space } from '@/core/spaces/domain';
-import type { PublishedSiteSources } from './publishedSite';
+import { isOnWeb, type PublishedSiteSources } from './publishedSite';
 
 /**
  * Qué ha cambiado en el backoffice desde el último «Publicar», en lo que no tiene
@@ -17,6 +17,7 @@ export interface RowChange {
 
 export interface RemovedRow {
   kind: DishKind | 'wine';
+  partId?: string | null;
   id: string;
   spaceId: string;
   categoryId: string;
@@ -28,17 +29,17 @@ export interface RemovedRow {
 export interface SiteChanges {
   /** Sin copia (nunca publicado) no hay nada con qué comparar: no hay marcas. */
   hasCopy: boolean;
-  /** Por id de plato, vino o categoría. */
+  /** Por id de plato, vino, categoría o parte propia de la carta. */
   rows: Record<string, RowChange>;
   /** Lo que la web enseña y en el backoffice ya no existe: se quitará al publicar. */
   removed: RemovedRow[];
   legal: LegalPageType[];
-  spaces: { order: boolean; isDefault: boolean; removed: { id: string; name: string }[] };
+  spaces: { order: boolean; isDefault: boolean; removed: { id: string; name: string }[]; visibility: { id: string; name: string; visible: boolean }[] };
   /** Espacios cuya carta (platos, bebidas o vinos) tiene cambios. */
   menuSpaceIds: string[];
 }
 
-type Sources = Pick<PublishedSiteSources, 'spaces' | 'dishCategories' | 'dishes' | 'wineCategories' | 'wines' | 'legalPages'>;
+type Sources = Pick<PublishedSiteSources, 'spaces' | 'dishCategories' | 'dishes' | 'wineCategories' | 'wines' | 'legalPages' | 'menuParts'>;
 
 /** JSON con las claves ordenadas: jsonb no conserva el orden. */
 function stable(value: unknown): string {
@@ -63,7 +64,7 @@ function visibleOrder<T extends { id: string; order: number }>(rows: T[], groupO
 }
 
 export function computeSiteChanges(draft: Sources, copy: Sources | null): SiteChanges {
-  const empty: SiteChanges = { hasCopy: false, rows: {}, removed: [], legal: [], spaces: { order: false, isDefault: false, removed: [] }, menuSpaceIds: [] };
+  const empty: SiteChanges = { hasCopy: false, rows: {}, removed: [], legal: [], spaces: { order: false, isDefault: false, removed: [], visibility: [] }, menuSpaceIds: [] };
   if (!copy) return empty;
   const changes: SiteChanges = { ...empty, hasCopy: true };
   const menuSpaces = new Set<string>();
@@ -95,7 +96,7 @@ export function computeSiteChanges(draft: Sources, copy: Sources | null): SiteCh
   for (const d of copy.dishes) {
     if (draftIds.has(d.id) || !d.active || !liveSpaces.has(d.spaceId)) continue;
     const cat = dishCategory.get(d.categoryId);
-    changes.removed.push({ kind: cat?.kind ?? 'dish', id: d.id, spaceId: d.spaceId, categoryId: d.categoryId, categoryName: cat?.name ?? {}, name: d.name, price: d.price });
+    changes.removed.push({ kind: cat?.kind ?? 'dish', partId: cat?.partId ?? null, id: d.id, spaceId: d.spaceId, categoryId: d.categoryId, categoryName: cat?.name ?? {}, name: d.name, price: d.price });
     menuSpaces.add(d.spaceId);
   }
   for (const w of copy.wines) {
@@ -129,7 +130,27 @@ export function computeSiteChanges(draft: Sources, copy: Sources | null): SiteCh
       if (!shownNow || moved || inside || stable(c.name) !== stable(was!.name)) mark(c.id, c.spaceId, { status: 'changed' });
     }
   };
-  compareCategories(draft.dishCategories, copy.dishCategories, draft.dishes, copy.dishes, c => `${c.spaceId}:${c.kind}`);
+  compareCategories(draft.dishCategories, copy.dishCategories, draft.dishes, copy.dishes, c => `${c.spaceId}:${c.kind}:${c.partId ?? ''}`);
+
+  // Partes propias: aparece, cambia de nombre o de sitio.
+  const partsShown = (src: Sources) => {
+    const visibleCats = new Set(src.dishes.filter(d => d.active).map(d => d.categoryId));
+    return new Set(src.dishCategories.filter(c => c.partId && visibleCats.has(c.id)).map(c => c.partId!));
+  };
+  const shownNow = partsShown(draft);
+  const shownThen = partsShown(copy);
+  const draftParts = draft.menuParts ?? [];
+  const copyParts = copy.menuParts ?? [];
+  const partOrder = visibleOrder(draftParts, p => p.spaceId, p => shownNow.has(p.id));
+  const partOrderThen = visibleOrder(copyParts, p => p.spaceId, p => shownThen.has(p.id));
+  const partBefore = new Map(copyParts.map(p => [p.id, p]));
+  for (const p of draftParts) {
+    if (!onWeb.has(p.spaceId) || !shownNow.has(p.id)) continue;
+    const was = partBefore.get(p.id);
+    if (!was || !shownThen.has(p.id)) { mark(p.id, p.spaceId, { status: 'new' }); continue; }
+    const moved = (partOrder.get(p.spaceId) ?? []).indexOf(p.id) !== (partOrderThen.get(p.spaceId) ?? []).indexOf(p.id);
+    if (moved || stable(p.name) !== stable(was.name)) mark(p.id, p.spaceId, { status: 'changed' });
+  }
   compareCategories(draft.wineCategories, copy.wineCategories, draft.wines, copy.wines, c => c.spaceId);
 
   // Textos legales.
@@ -145,6 +166,10 @@ export function computeSiteChanges(draft: Sources, copy: Sources | null): SiteCh
   const defaultOf = (spaces: Space[]) => spaces.find(s => s.isDefault)?.id ?? null;
   changes.spaces.isDefault = defaultOf(draft.spaces) !== defaultOf(copy.spaces);
   changes.spaces.removed = copy.spaces.filter(s => !liveSpaces.has(s.id)).map(s => ({ id: s.id, name: s.name }));
+  const visibleBefore = new Map(copy.spaces.map(s => [s.id, isOnWeb(s)]));
+  changes.spaces.visibility = draft.spaces
+    .filter(s => visibleBefore.has(s.id) && visibleBefore.get(s.id) !== isOnWeb(s))
+    .map(s => ({ id: s.id, name: s.name, visible: isOnWeb(s) }));
 
   changes.menuSpaceIds = [...menuSpaces];
   return changes;

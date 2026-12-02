@@ -1,61 +1,58 @@
-import {
-  type RestaurantRepository,
-  type PatchRestaurantUseCase,
-  RestaurantNotFoundError,
-  restaurantTranslatableTexts
-} from '@/core/restaurants';
-import { type SpaceRepository, type PatchSpaceUseCase, spaceTranslatableTexts } from '@/core/spaces';
-import { i18nMissingLocales, TranslationsIncompleteError, type I18nValue } from '@/core/shared';
+import { type RestaurantRepository, type PatchRestaurantUseCase, RestaurantNotFoundError } from '@/core/restaurants';
+import type { SpaceRepository, PatchSpaceUseCase } from '@/core/spaces';
+import { TranslationsIncompleteError } from '@/core/shared';
+import { PublishRequirementsMissingError } from '../domain/models/publishRequirements';
+import type { PendingTask } from '../domain/models/pendingTasks';
 
 export interface PublishSiteResult {
   /** `true` si la ficha tenía algo que publicar y se publicó. */
   restaurant: boolean;
   spaces: { id: string; name: string }[];
-  /** Textos que se han publicado sin traducir del todo: en esos idiomas sale el idioma principal. */
+  /** Siempre vacío; se conserva por compatibilidad con clientes del api. */
   untranslated: string[];
 }
 
-/**
- * Publica de una vez todo lo que el restaurante tiene sin publicar: la ficha y
- * cada espacio con cambios. El editor no tiene que saber qué vive dónde.
- *
- * Traducciones: la primera vez la web tiene que salir completa en todos sus idiomas,
- * y se comprueba todo antes de publicar nada. Después, lo que falte traducir no frena
- * un cambio de precio o de horario: se publica y se devuelve la lista para avisar
- * (las webs enseñan el idioma principal donde falta). Los espacios van antes que la
- * ficha: si la ficha nunca se publicó, la web no enseña nada hasta el final.
- */
+const LEGAL_NAMES: Record<string, string> = { 'legal-notice': 'Aviso legal', privacy: 'Política de privacidad', cookies: 'Política de cookies' };
+const MENU_NAMES = { dishes: 'carta', drinks: 'bebidas', wines: 'vinos' } as const;
+
+function untranslatedLabels(tasks: PendingTask[]): string[] {
+  return tasks.flatMap(t => {
+    if (t.type === 'image_descriptions') return [`Descripción de ${t.count === 1 ? '1 foto' : `${t.count} fotos`}`];
+    if (t.type !== 'translations') return [];
+    const target = t.target;
+    if (target.kind === 'space') return t.examples.map(e => `${target.spaceName} · ${e}`);
+    if (target.kind === 'menu') return [`${target.spaceName} · ${MENU_NAMES[target.menu]}`];
+    if (target.kind === 'legal') return [LEGAL_NAMES[target.legalType] ?? target.legalType];
+    return t.examples;
+  });
+}
+
+/** Espacios primero y la ficha después: si la ficha nunca se publicó, la web no enseña nada hasta el final. Si falta algo obligatorio, no publica nada. */
 export class PublishSiteUseCase {
   constructor(
     private readonly restaurants: RestaurantRepository,
     private readonly spaces: SpaceRepository,
     private readonly patchRestaurant: Pick<PatchRestaurantUseCase, 'execute'>,
-    private readonly patchSpace: Pick<PatchSpaceUseCase, 'execute'>
+    private readonly patchSpace: Pick<PatchSpaceUseCase, 'execute'>,
+    private readonly pendingTasks: { execute(slug: string): Promise<PendingTask[]> }
   ) {}
 
   async execute(slug: string, actorId: string): Promise<PublishSiteResult> {
     const r = await this.restaurants.findBySlug(slug);
     if (!r) throw new RestaurantNotFoundError(slug);
 
+    const tasks = await this.pendingTasks.execute(slug);
+    const required = tasks.flatMap(t => (t.type === 'required' ? t.items : []));
+    if (required.length > 0) throw new PublishRequirementsMissingError(required);
+    const untranslated = untranslatedLabels(tasks);
+    if (untranslated.length > 0) throw new TranslationsIncompleteError(untranslated);
+
     const restaurantPending = r.state !== 'published' || !r.publishedSnapshot;
-    const spaces = (await this.spaces.listByRestaurantId(r.id))
-      .filter(s => s.state !== 'published' || !s.publishedSnapshot);
+    // Los ocultos no salen en la web: su contenido se publicará cuando se vuelvan a mostrar.
+    const spaces = (await this.spaces.listByRestaurantId(r.id)).filter(s => s.visible !== false && (s.state !== 'published' || !s.publishedSnapshot));
+    for (const s of spaces) await this.patchSpace.execute(r.id, s.id, { state: 'published' }, actorId);
+    if (restaurantPending) await this.patchRestaurant.execute(slug, { state: 'published' }, actorId);
 
-    const missing = [
-      ...(restaurantPending ? incomplete(restaurantTranslatableTexts(r), r.activeLocaleCodes) : []),
-      ...spaces.flatMap(s => incomplete(spaceTranslatableTexts(s), r.activeLocaleCodes).map(label => `${s.name} · ${label}`))
-    ];
-    const firstTime = !r.publishedSnapshot;
-    if (missing.length > 0 && firstTime) throw new TranslationsIncompleteError(missing);
-    const opts = { allowIncompleteTranslations: !firstTime };
-
-    for (const s of spaces) await this.patchSpace.execute(r.id, s.id, { state: 'published' }, actorId, opts);
-    if (restaurantPending) await this.patchRestaurant.execute(slug, { state: 'published' }, actorId, opts);
-
-    return { restaurant: restaurantPending, spaces: spaces.map(s => ({ id: s.id, name: s.name })), untranslated: missing };
+    return { restaurant: restaurantPending, spaces: spaces.map(s => ({ id: s.id, name: s.name })), untranslated: [] };
   }
-}
-
-function incomplete(texts: Record<string, I18nValue | null | undefined>, locales: string[]): string[] {
-  return Object.entries(texts).filter(([, value]) => i18nMissingLocales(value, locales).length > 0).map(([label]) => label);
 }

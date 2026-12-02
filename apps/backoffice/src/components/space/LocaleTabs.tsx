@@ -28,8 +28,9 @@ export function LocaleTabs({ locales, value, onChange, names = {}, missing = {},
       className={cn(
         'mb-6 flex',
         compact
-          ? 'gap-1 overflow-x-auto rounded-[10px] bg-[color:var(--color-surface-2)] p-1'
-          : 'items-end gap-1 overflow-x-auto border-b border-[color:var(--color-border)]'
+          ? 'gap-1 overflow-x-auto overflow-y-hidden rounded-[10px] bg-[color:var(--color-surface-2)] p-1'
+          // Sombra, no borde: un `-mb-px` creaba scroll vertical por un píxel.
+          : 'items-end gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)]'
       )}
     >
       {ordered.map(code => {
@@ -42,10 +43,10 @@ export function LocaleTabs({ locales, value, onChange, names = {}, missing = {},
             aria-pressed={isActive}
             onClick={() => onChange(code)}
             className={cn(
-              'inline-flex flex-shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-[14px] leading-none transition-colors',
+              'inline-flex flex-shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-[14px] leading-none transition-colors focus-visible:outline-offset-[-2px]',
               compact
                 ? cn('min-h-11 flex-1 justify-center rounded-[7px] border-0 px-3 sm:min-h-9', isActive ? 'bg-white font-semibold text-[color:var(--color-ink)] shadow-[var(--shadow-sm)]' : 'bg-transparent font-medium text-[color:var(--color-muted)] hover:text-[color:var(--color-ink)]')
-                : cn('-mb-px min-h-11 border-0 border-b-2 bg-transparent px-3 sm:px-4', isActive ? 'border-[color:var(--color-accent)] font-semibold text-[color:var(--color-ink)]' : 'border-transparent font-medium text-[color:var(--color-muted)] hover:text-[color:var(--color-ink)]')
+                : cn('min-h-11 border-0 border-b-2 bg-transparent px-3 sm:px-4', isActive ? 'border-[color:var(--color-accent)] font-semibold text-[color:var(--color-ink)]' : 'border-transparent font-medium text-[color:var(--color-muted)] hover:text-[color:var(--color-ink)]')
             )}
           >
             {names[code] ?? code.toUpperCase()}

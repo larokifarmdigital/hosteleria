@@ -61,7 +61,8 @@ interface Props {
   removed?: RemovedMenuRow[];
   onRestore?: (id: string) => void;
   /** Nivel del título de cada categoría: va debajo del de su carta (Platos, Vinos, Bebidas). */
-  categoryHeading?: 'h3' | 'h4';
+  categoryHeading?: 'h2' | 'h3' | 'h4';
+  onlyCategoryId?: string;
 }
 
 function moved<T>(list: T[], from: number, to: number): T[] {
@@ -70,7 +71,7 @@ function moved<T>(list: T[], from: number, to: number): T[] {
   return next;
 }
 
-export function MenuList({ categories, locales, rows, totals, filtering, defaultLocale, itemNoun, onAdd, onEdit, onToggle, onRenameCategory, onDeleteCategory, onReorderItems, onReorderCategories, unpublishedCategories, removed = [], onRestore, categoryHeading }: Props) {
+export function MenuList({ categories, locales, rows, totals, filtering, defaultLocale, itemNoun, onAdd, onEdit, onToggle, onRenameCategory, onDeleteCategory, onReorderItems, onReorderCategories, unpublishedCategories, removed = [], onRestore, categoryHeading, onlyCategoryId }: Props) {
   const contextHeading = useCardHeading();
   const CardHeading = categoryHeading ?? contextHeading;
   const [announcement, setAnnouncement] = useState('');
@@ -92,6 +93,7 @@ export function MenuList({ categories, locales, rows, totals, filtering, default
         const items = rows.filter(r => r.categoryId === category.id);
         const total = totals[category.id] ?? 0;
         const untranslated = missingLocales(category.name, locales);
+        if (onlyCategoryId && category.id !== onlyCategoryId) return null;
         // Con un filtro activo, las categorías sin coincidencias solo estorban.
         if (filtering && items.length === 0) return null;
         // Con un filtro activo no se ve la lista entera: mover ahí daría un orden que no se entiende.
@@ -111,12 +113,13 @@ export function MenuList({ categories, locales, rows, totals, filtering, default
                 {untranslated.length > 0 && <Pill variant="warn">Falta traducir: {untranslated.map(c => c.toUpperCase()).join(', ')}</Pill>}
               </div>
               <div className="flex flex-shrink-0 items-center gap-1">
-                <Button size="sm" variant="ghost" aria-label={`Añadir ${itemNoun} a ${label}`} onClick={() => onAdd(category.id)}>
+                <Button size="sm" variant={onlyCategoryId ? 'primary' : 'ghost'} aria-label={`Añadir ${itemNoun} a ${label}`} onClick={() => onAdd(category.id)}>
                   <Plus aria-hidden className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Añadir {itemNoun}</span>
                   <span className="sm:hidden">Añadir</span>
                 </Button>
                 <RowMenu
+                  className={onlyCategoryId ? 'md:hidden' : undefined}
                   name={`categoría ${label}`}
                   actions={[
                     { label: 'Cambiar nombre', onSelect: () => onRenameCategory(category) },
@@ -124,7 +127,7 @@ export function MenuList({ categories, locales, rows, totals, filtering, default
                       { label: 'Subir categoría', disabled: categoryIndex === 0, onSelect: () => moveCategory(categoryIndex, categoryIndex - 1, label) },
                       { label: 'Bajar categoría', disabled: categoryIndex === categories.length - 1, onSelect: () => moveCategory(categoryIndex, categoryIndex + 1, label) }
                     ] : []),
-                    ...(total === 0 ? [{ label: 'Eliminar categoría', danger: true, separated: true, onSelect: () => onDeleteCategory(category) }] : [])
+                    { label: 'Eliminar categoría', danger: true, separated: true, onSelect: () => onDeleteCategory(category) }
                   ]}
                 />
               </div>
@@ -227,7 +230,8 @@ function ItemRow({ row, sortable, onEdit, onToggle, onUp, onDown }: { row: MenuR
       )}
     >
       {sortable && <td className="hidden w-10 pl-1.5 sm:table-cell"><DragHandle handle={handle} name={row.name} /></td>}
-      <td className="px-1.5 py-1">
+      {/* `max-w-0` + `w-full`: sin ellos, la nota recortada ensancha la tabla y esconde el precio. */}
+      <td className="w-full max-w-0 px-1.5 py-1">
         {/* El nombre abre el plato: nombre, foto y precio se cambian ahí. */}
         <button
           type="button"

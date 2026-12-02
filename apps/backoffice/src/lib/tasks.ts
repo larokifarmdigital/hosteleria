@@ -1,5 +1,6 @@
 import type { PendingTask } from '@hosteleria/api-client';
 import { localeList } from '@/lib/forms/translations';
+import { restaurantSectionOf, spaceSectionOf } from '@/components/site-editor/sections';
 
 export interface TaskLine {
   /** Estable entre recargas: sirve de `key`. */
@@ -33,6 +34,12 @@ function uiTextsTab(label: string | undefined): string {
   return 'menu';
 }
 
+export function requirementSection(field: string, inSpace: boolean): string {
+  if (field === 'spaces') return 'spaces';
+  if (field.startsWith('legal.')) return 'legal';
+  return inSpace ? spaceSectionOf(field) : restaurantSectionOf(field);
+}
+
 /** Una tarea pendiente dicha con las palabras del editor, con el enlace al sitio donde se arregla. */
 export function describeTask(task: PendingTask, slug: string, localeNames: Record<string, string>): TaskLine {
   const ficha = `/restaurants/${slug}`;
@@ -48,6 +55,17 @@ export function describeTask(task: PendingTask, slug: string, localeNames: Recor
       text: task.neverPublished ? `${subject} aún no se ha publicado` : `${subject} tiene cambios sin publicar`,
       detail: task.neverPublished ? (isSpace ? 'Hasta entonces no sale en la web, ni su carta.' : 'Hasta entonces la web no enseña nada de este restaurante.') : undefined,
       href: task.target.kind === 'space' ? spaceHref(task.target.spaceId) : ficha
+    };
+  }
+
+  if (task.type === 'required') {
+    const first = task.items[0];
+    const n = task.items.length;
+    return {
+      id: 'required',
+      text: n === 1 ? 'Falta 1 dato para poder publicar' : `Faltan ${n} datos para poder publicar`,
+      detail: `${task.items.slice(0, 3).map(i => i.label).join(', ')}${n > 3 ? '…' : '.'}`,
+      href: first.space ? section(requirementSection(first.field, true), { e: first.space.id }) : section(requirementSection(first.field, false), first.field.startsWith('legal.') ? { p: first.field.slice(6) } : {})
     };
   }
 

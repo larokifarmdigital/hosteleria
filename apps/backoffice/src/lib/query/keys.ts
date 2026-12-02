@@ -41,7 +41,8 @@ export const qk = {
     list: (filters?: { restaurantSlug?: string; categoryId?: string; missingLocale?: string }) =>
       [...qk.dishes.all, 'list', filters ?? {}] as const,
     detail: (id: string) => [...qk.dishes.all, 'detail', id] as const,
-    categories: (spaceId?: string, kind?: string) => [...qk.dishes.all, 'categories', spaceId ?? null, kind ?? 'dish'] as const
+    categories: (spaceId?: string, kind?: string) => [...qk.dishes.all, 'categories', spaceId ?? null, kind ?? 'dish'] as const,
+    parts: (spaceId: string) => [...qk.dishes.all, 'parts', spaceId] as const
   },
   wines: {
     all: ['wines'] as const,
@@ -64,6 +65,7 @@ export const qk = {
     list: (filters?: { restaurantSlug?: string; usage?: string; missingAlt?: boolean }) =>
       [...qk.media.lists(), filters ?? {}] as const,
     detail: (id: string) => [...qk.media.all, 'detail', id] as const,
-    usage: (restaurantSlug: string) => [...qk.media.all, 'usage', restaurantSlug] as const
+    usage: (restaurantSlug: string) => [...qk.media.all, 'usage', restaurantSlug] as const,
+    ai: () => ['media-ai'] as const
   }
 } as const;

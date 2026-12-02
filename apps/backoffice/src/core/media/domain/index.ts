@@ -3,3 +3,4 @@ export * from './models/media';
 export * from './repositories/mediaRepository';
 export * from './services/mediaStorage';
 export * from './services/imageOptimizer';
+export * from './services/altTextSuggester';

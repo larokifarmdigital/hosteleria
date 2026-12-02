@@ -2,15 +2,17 @@
 
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Button } from './Button';
+import { Skeleton, type SkeletonShape } from './Skeleton';
 
 interface Props {
   /** Todas las consultas de las que depende la pantalla. */
   queries: UseQueryResult<unknown>[];
   children: React.ReactNode;
+  skeleton?: SkeletonShape;
 }
 
 /** Sin esto, un fallo de carga se confundiría con «no hay datos» y se pintaría el estado vacío. */
-export function QueryBoundary({ queries, children }: Props) {
+export function QueryBoundary({ queries, children, skeleton = 'block' }: Props) {
   const failed = queries.filter(q => q.isError);
 
   if (failed.length > 0) {
@@ -31,12 +33,7 @@ export function QueryBoundary({ queries, children }: Props) {
   }
 
   if (queries.some(q => q.isPending)) {
-    return (
-      <div role="status" aria-live="polite">
-        <span className="sr-only">Cargando…</span>
-        <div aria-hidden className="h-40 animate-pulse rounded-[var(--radius)] border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] motion-reduce:animate-none" />
-      </div>
-    );
+    return <Skeleton shape={skeleton} />;
   }
 
   return <>{children}</>;

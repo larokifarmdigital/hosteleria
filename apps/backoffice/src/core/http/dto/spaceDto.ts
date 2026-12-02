@@ -15,6 +15,7 @@ export function spaceToDto(s: Space) {
     name: s.name,
     type: s.type,
     isDefault: s.isDefault,
+    visible: s.visible,
     order: s.order,
     state: s.state,
     coverGradient: s.coverGradient,

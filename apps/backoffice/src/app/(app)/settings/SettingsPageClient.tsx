@@ -41,7 +41,7 @@ export function SettingsPageClient() {
         Quién entra al backoffice y qué restaurantes puede editar cada persona.
       </PageHeader>
 
-      <QueryBoundary queries={[usersQuery, restaurantsQuery]}>
+      <QueryBoundary queries={[usersQuery, restaurantsQuery]} skeleton="table">
       <Table caption="Usuarios" columns={USER_COLUMNS}>
         {users.map(u => (
           <tr key={u.id}>

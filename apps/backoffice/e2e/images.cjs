@@ -152,12 +152,12 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
   console.log('— B. Portada del espacio');
   await step('B', async () => {
     await page.goto(`${BASE}/restaurants/pruebas?s=cover`);
-    const group = page.getByRole('group', { name: 'Foto de portada' });
+    const group = page.getByRole('group', { name: 'Foto o vídeo de portada' });
     await group.getByText('Sin foto').waitFor();
-    check('campo de foto de portada, sin foto', await group.getByText('Sin foto').isVisible() && await group.getByRole('button', { name: 'Elegir foto' }).isVisible());
-    check('sin foto no se pide descripción', (await page.getByLabel(/Descripción de la foto/).count()) === 0);
-    await group.getByRole('button', { name: 'Elegir foto' }).click();
-    const picker = page.getByRole('dialog', { name: 'Elegir foto' });
+    check('campo de foto de portada, sin foto', await group.getByRole('button', { name: 'Elegir foto o vídeo' }).isVisible());
+    check('la portada ya no tiene su propia descripción: vive en la foto', (await page.getByLabel(/Descripción de la foto/).count()) === 0);
+    await group.getByRole('button', { name: 'Elegir foto o vídeo' }).click();
+    const picker = page.getByRole('dialog', { name: 'Elegir foto o vídeo' });
     await picker.waitFor();
     await picker.getByRole('button', { name: /^Usar la foto/ }).first().waitFor();
     check('el selector lista las fotos y permite subir', (await picker.getByRole('button', { name: /^Usar la foto/ }).count()) === 5 && await picker.getByRole('heading', { name: 'Subir nueva' }).isVisible());
@@ -166,33 +166,24 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
     await describe.waitFor();
     await describe.getByRole('button', { name: 'Guardar y usar esta foto' }).click();
     check('foto sin descripción: no se puede asignar', (await describe.getByText(/Escribe la descripción en/).count()) === 3);
-    await describe.getByRole('button', { name: 'Volver a las fotos' }).click();
+    await describe.getByRole('button', { name: 'Volver a la lista' }).click();
     await picker.waitFor();
     await picker.getByRole('button', { name: 'Usar la foto: Texto de prueba 3' }).click();
     await picker.waitFor({ state: 'hidden' });
     check('foto con descripción: se asigna y se ve', await group.locator('img').getAttribute('alt') === 'Texto de prueba 3');
-    check('la descripción de la foto entra en la portada', await page.locator('#hero-imageAlt-es').inputValue() === 'Texto de prueba 3' && await page.locator('#hero-imageAlt-ca').inputValue() === 'Text de prova 1');
-    // Se guarda sola: la foto lleva su descripción en todos los idiomas.
+    check('la descripción de la foto se ve debajo, en el idioma de la pestaña', await group.getByText('Texto de prueba 3').isVisible());
+    await page.getByRole('tab', { name: /Català/ }).click();
+    check('al cambiar de idioma, la descripción cambia', await group.getByText('Text de prova 1').isVisible());
+    await page.getByRole('tab', { name: /Español/ }).click();
     await page.getByText('Cambios guardados', { exact: true }).first().waitFor({ timeout: 10000 });
-    check('al elegirla, se guarda sola', true);
-
-    await page.locator('#hero-imageAlt-es').fill('');
-    await page.getByText(/Sin guardar: Describe la foto en Español/).first().waitFor({ timeout: 10000 });
-    let sp = (await api('GET', `/restaurants/pruebas/spaces/${SPACE}`)).body.space;
-    check('portada con foto sin descripción no se guarda (y lo dice arriba)', sp.hero.imageAlt?.es === 'Texto de prueba 3', JSON.stringify(sp.hero.imageAlt));
-    await page.locator('#hero-imageAlt-es').fill('Comedor con mesas preparadas');
-    for (let i = 0; i < 12; i++) {
-      await page.waitForTimeout(700);
-      sp = (await api('GET', `/restaurants/pruebas/spaces/${SPACE}`)).body.space;
-      if (sp.hero.imageAlt?.es === 'Comedor con mesas preparadas') break;
-    }
     const plato = (await mediaList()).find(m => m.name === 'plato.jpg');
-    check('guardado: foto y descripción en el borrador', sp.hero.imageAssetId === plato.id && sp.hero.imageAlt.es === 'Comedor con mesas preparadas' && sp.hero.title.es === 'Cocina de mercado,' && sp.state === 'draft', JSON.stringify(sp.hero));
+    let sp = (await api('GET', `/restaurants/pruebas/spaces/${SPACE}`)).body.space;
+    check('guardado: la foto en el borrador', sp.hero.imageAssetId === plato.id && sp.state === 'draft', JSON.stringify(sp.hero));
     await page.reload();
-    check('tras recargar sigue la foto', await page.getByRole('group', { name: 'Foto de portada' }).locator('img').getAttribute('src') === plato.publicUrl);
+    check('tras recargar sigue la foto', await page.getByRole('group', { name: 'Foto o vídeo de portada' }).locator('img').getAttribute('src') === plato.publicUrl);
 
     // Subir nueva desde dentro del selector
-    await page.getByRole('group', { name: 'Foto de portada' }).getByRole('button', { name: 'Cambiar foto' }).click();
+    await page.getByRole('group', { name: 'Foto o vídeo de portada' }).getByRole('button', { name: 'Cambiar foto' }).click();
     await picker.waitFor();
     check('marca la foto actual', (await picker.getByRole('button', { name: /\(la actual\)/ }).count()) === 1 && await picker.getByText('Actual', { exact: true }).isVisible());
     await picker.locator('input[type=file]').setInputFiles(IMG('pequena.jpg'));
@@ -206,9 +197,9 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
     await f.nth(0).fill('Sala nova'); await f.nth(1).fill('New room'); await f.nth(2).fill('Sala nueva');
     await describe.getByRole('button', { name: 'Guardar y usar esta foto' }).click();
     await describe.waitFor({ state: 'hidden' });
-    check('la nueva queda elegida con su descripción', await page.locator('#hero-imageAlt-es').inputValue() === 'Sala nueva' && await page.getByRole('group', { name: 'Foto de portada' }).locator('img').getAttribute('alt') === 'Sala nueva');
+    check('la nueva queda elegida con su descripción', await page.getByRole('group', { name: 'Foto o vídeo de portada' }).locator('img').getAttribute('alt') === 'Sala nueva');
     await page.getByRole('button', { name: 'Deshacer' }).click();
-    check('descartar vuelve a la foto guardada', await page.getByRole('group', { name: 'Foto de portada' }).locator('img').getAttribute('src') === plato.publicUrl && await page.locator('#hero-imageAlt-es').inputValue() === 'Comedor con mesas preparadas');
+    check('descartar vuelve a la foto guardada', await page.getByRole('group', { name: 'Foto o vídeo de portada' }).locator('img').getAttribute('src') === plato.publicUrl);
   });
 
   await new Promise(r => setTimeout(r, 62000)); // el api limita a 100 peticiones por minuto y usuario
@@ -220,7 +211,7 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
     const sheet = page.getByRole('dialog', { name: 'Editar plato' });
     const group = sheet.getByRole('group', { name: 'Foto del plato' });
     await group.getByRole('button', { name: 'Elegir foto' }).click();
-    const picker = page.getByRole('dialog', { name: 'Elegir foto' });
+    const picker = page.getByRole('dialog', { name: 'Elegir foto o vídeo' });
     await picker.getByRole('button', { name: 'Usar la foto: pesada.webp' }).click();
     const describe = page.getByRole('dialog', { name: 'Describe la foto' });
     const f = describe.getByRole('textbox');
@@ -280,7 +271,7 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
     const box = await p.getByRole('button', { name: 'Elegir fotos' }).boundingBox();
     check('botón de elegir con zona táctil de 44 px', box.height >= 44, String(box.height));
     await p.goto(`${BASE}/restaurants/pruebas?s=cover`);
-    await p.getByRole('group', { name: 'Foto de portada' }).getByRole('button', { name: 'Cambiar foto' }).click();
+    await p.getByRole('group', { name: 'Foto o vídeo de portada' }).getByRole('button', { name: 'Cambiar foto' }).click();
     const picker = p.getByRole('dialog', { name: 'Elegir foto' });
     await picker.waitFor();
     const pb = await picker.boundingBox();

@@ -48,11 +48,13 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
       await nav().getByRole('button', { name: /^Sobre nosotros/ }).click();
       const title = page.locator('#about-title-es');
       await title.waitFor();
-      await title.fill('Prueba de guardado automático');
+      // Un valor nuevo cada vez: escribir el que ya hay no cambia nada y no guarda.
+      const typed = `Prueba de guardado automático ${Date.now().toString(36)}`;
+      await title.fill(typed);
       check('no hay botón Guardar', (await page.getByRole('button', { name: 'Guardar', exact: true }).count()) === 0);
       await waitSaved();
       const r = (await api('GET', '/restaurants/pruebas')).body.restaurant;
-      check('se guarda solo, sin pulsar nada', r.about?.title?.es === 'Prueba de guardado automático', r.about?.title);
+      check('se guarda solo, sin pulsar nada', r.about?.title?.es === typed, r.about?.title);
       check('queda como cambio sin publicar', r.state === 'draft');
     });
 
@@ -98,7 +100,7 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
       const dialog = page.getByRole('dialog');
       await dialog.waitFor();
       const text = await dialog.innerText();
-      check('con traducciones a medias, no deja publicar y dice qué falta', /Aún no se puede publicar/.test(text) && /sin traducir en el espacio «Comedor principal»/.test(text), text);
+      check('con traducciones a medias, no deja publicar y dice qué falta', /Aún no se puede publicar/.test(text) && /sin traducir en el espacio «[^»]+»/.test(text), text);
       await dialog.getByRole('link', { name: /sin traducir en el espacio/ }).click();
       await page.waitForURL(/s=cover/);
       check('el aviso lleva a la portada', true);
@@ -108,9 +110,7 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
     await step('secciones', async () => {
       await nav().getByRole('button', { name: /^Carta/ }).click();
       await page.getByText('Tortilla trufada').waitFor({ timeout: 8000 });
-      check('la carta está en el editor, con sus títulos a la vista y encima', await page.getByText('Títulos de la carta en la web').isVisible());
-      await page.getByText('Títulos de la carta en la web').click();
-      check('los títulos de la carta se editan ahí', await page.locator('#uiTexts-sections-dishesTitle-es').isVisible());
+      check('la carta está en el editor, sin bloque de títulos', (await page.getByText('Títulos de la carta en la web').count()) === 0);
       check('ya no hay «Todas las fotos» en el menú', (await nav().getByRole('button', { name: /^(Todas las fotos|Fotos sin descripción)/ }).count()) === 0);
       check('ya no hay «Textos de la web» ni «Logo e iconos»', (await nav().getByRole('button', { name: /^(Textos de la web|Logo e iconos)/ }).count()) === 0);
       await nav().getByRole('button', { name: /^Google y buscadores/ }).click();
@@ -152,7 +152,7 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
       check('carta → sección Carta', await go('/dishes?r=pruebas&ver=sin-traducir', ['s=menu', 'ver=sin-traducir']), page.url());
       check('imágenes → fotos sin descripción (del aviso de tareas)', await go('/media?r=pruebas', ['s=media']), page.url());
       check('legales → sección Textos legales', await go('/restaurants/pruebas/legal/cookies', ['s=legal', 'p=cookies']), page.url());
-      check('textos de la web → Contacto, con el formulario de reserva', await go('/restaurants/pruebas?s=texts', ['s=texts']) && await page.getByRole('heading', { level: 2, name: 'Contacto y reservas' }).isVisible() && await page.getByText('Formulario de reserva', { exact: true }).first().isVisible());
+      check('textos de la web → Contacto, con el formulario de reserva', await go('/restaurants/pruebas?s=texts', ['s=texts']) && await page.getByRole('heading', { level: 2, name: 'Contacto y reservas' }).isVisible() && await page.getByRole('heading', { name: 'Reservas', exact: true }).isVisible() && await page.locator('#uiTexts-form-title-es').isVisible());
       check('logo e iconos → Google y buscadores', await go('/restaurants/pruebas?s=brand', ['s=brand']) && await page.getByRole('heading', { level: 2, name: 'Google y buscadores' }).isVisible());
       check('ficha antigua (?tab=data) → Contacto', await go('/restaurants/pruebas?tab=data', ['tab=data']) && await page.getByRole('heading', { level: 2, name: 'Contacto y reservas' }).isVisible());
     });

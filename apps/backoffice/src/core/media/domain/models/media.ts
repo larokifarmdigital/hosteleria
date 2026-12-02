@@ -116,3 +116,21 @@ export class VideoNotAllowedError extends DomainError {
     this.name = 'VideoNotAllowedError';
   }
 }
+
+export class AiNotConfiguredError extends DomainError {
+  readonly code = 'AI_NOT_CONFIGURED';
+  readonly status = 400;
+  constructor() {
+    super('La propuesta con IA no está configurada en este backoffice.');
+    this.name = 'AiNotConfiguredError';
+  }
+}
+
+export class AiFailedError extends DomainError {
+  readonly code = 'AI_FAILED';
+  readonly status = 400;
+  constructor() {
+    super('La IA no ha podido proponer una descripción. Vuelve a intentarlo o escríbela tú.');
+    this.name = 'AiFailedError';
+  }
+}

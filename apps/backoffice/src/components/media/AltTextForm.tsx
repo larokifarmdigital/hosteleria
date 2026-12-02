@@ -5,8 +5,12 @@ import type { MediaAsset } from '@hosteleria/api-client';
 import { Button } from '@/components/shared/Button';
 import { Field } from '@/components/ui/Field';
 import { TextInput } from '@/components/ui/inputs';
-import { usePatchMedia } from '@/lib/query/hooks';
-import type { MediaScope } from './types';
+import { SvgIcon } from '@/components/ui/SvgIcon';
+import { api } from '@/lib/api/browser';
+import { handleApiError } from '@/lib/api';
+import { useAiAvailable, usePatchMedia } from '@/lib/query/hooks';
+import sparkleIcon from '@/assets/icons/sparkle.svg';
+import { thumbnailUrl, type MediaScope } from './types';
 
 const RECOMMENDED_MAX = 140;
 
@@ -28,6 +32,25 @@ export function AltTextForm({ asset, scope, submitLabel, cancelLabel, onCancel, 
   const [submitted, setSubmitted] = useState(false);
   const inputs = useRef<Record<string, HTMLInputElement | null>>({});
   const patch = usePatchMedia(asset.id);
+  const aiAvailable = useAiAvailable();
+  const [suggesting, setSuggesting] = useState(false);
+  const [aiMessage, setAiMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Solo rellena los campos: quien describe la foto la revisa y la guarda.
+  const suggest = async () => {
+    setSuggesting(true);
+    setAiMessage(null);
+    try {
+      const proposal = await api.media.suggestAlt(asset.id, locales);
+      setValues(v => ({ ...v, ...Object.fromEntries(locales.filter(code => proposal[code]).map(code => [code, proposal[code]!])) }));
+      setAiMessage({ ok: true, text: 'Propuesta lista. Revísala antes de guardar.' });
+      inputs.current[locales[0]]?.focus();
+    } catch (err) {
+      setAiMessage({ ok: false, text: handleApiError(err) });
+    } finally {
+      setSuggesting(false);
+    }
+  };
 
   const nameOf = (code: string) => localeNames[code] ?? code.toUpperCase();
   const isEmpty = (code: string) => !values[code]?.trim();
@@ -57,7 +80,7 @@ export function AltTextForm({ asset, scope, submitLabel, cancelLabel, onCancel, 
         {/* Decorativa: los campos de al lado son justo su descripción. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={asset.publicUrl}
+          src={thumbnailUrl(asset)}
           alt=""
           className="h-40 w-full flex-shrink-0 rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] object-cover sm:h-36 sm:w-36"
         />
@@ -66,6 +89,20 @@ export function AltTextForm({ asset, scope, submitLabel, cancelLabel, onCancel, 
             Cuenta qué se ve, como se lo dirías a alguien por teléfono: «Terraza con mesas de madera al atardecer».
             La leen quienes no pueden ver la foto, y también Google.
           </p>
+          {aiAvailable && (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button size="sm" variant="secondary" disabled={suggesting || patch.isPending} onClick={() => void suggest()}>
+                <SvgIcon src={sparkleIcon} size={16} tint />
+                {suggesting ? 'Pensando…' : 'Proponer con IA'}
+              </Button>
+              <p
+                role="status"
+                className={aiMessage?.ok === false ? 'm-0 text-[13px] font-medium text-[color:var(--color-danger)]' : 'm-0 text-[13px] text-[color:var(--color-muted)]'}
+              >
+                {suggesting ? 'Mirando la foto…' : aiMessage?.text ?? ''}
+              </p>
+            </div>
+          )}
           {locales.map(code => (
             <Field
               key={code}

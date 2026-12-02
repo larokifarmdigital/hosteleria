@@ -10,6 +10,8 @@ const caller = (cookie) => async (method, path, body) => {
 };
 const api = caller(cookieOf('admin.json')), editor = caller(cookieOf('editor.json'));
 const state = require('./pruebas-state.cjs')(api);
+// Publicar pide la web completa: se completa «pruebas» y se deshace.
+const complete = require('./complete-pruebas.cjs')(state, api);
 const all = (t) => ({ es: t, ca: t + ' (ca)', en: t + ' (en)' });
 let pass = 0, fail = 0;
 const check = (name, ok, extra = '') => { ok ? pass++ : fail++; console.log(`${ok ? '  ok ' : 'FAIL '} ${name}${!ok && extra !== '' ? ' — ' + JSON.stringify(extra) : ''}`); };
@@ -35,6 +37,7 @@ const check = (name, ok, extra = '') => { ok ? pass++ : fail++; console.log(`${o
   };
 
   const before = await state.read();
+  const completed = await complete();
   const SP = `/restaurants/pruebas/spaces/${state.SPACE}`;
   let catId = null, wineCatId = null;
   try {
@@ -107,7 +110,8 @@ const check = (name, ok, extra = '') => { ok ? pass++ : fail++; console.log(`${o
     if (catId) await api('DELETE', `/dishes/categories/${catId}`);
     if (wineCatId) await api('DELETE', `/wines/categories/${wineCatId}`);
     const off = await api('PATCH', '/restaurants/pruebas', { rebuildHookUrl: null });
-    const diff = await state.restore(before);
+    await completed.undo();
+    const diff = await state.restore(before, completed.media);
     const after = (await api('GET', '/restaurants/pruebas')).body.restaurant;
     console.log('«pruebas» restaurado; diferencias:', JSON.stringify(diff), '· hook:', after.rebuildHookUrl, '· estado:', after.state);
     if (diff.length || off.status !== 200 || after.rebuildHookUrl !== null) fail++;

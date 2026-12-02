@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import type { ImagePurpose } from '@/lib/media/imageChecks';
 import { useMediaList } from '@/lib/query/hooks';
 import { MediaPicker } from './MediaPicker';
-import { isVideoAsset, mediaLabel, thumbnailUrl, type MediaScope } from './types';
+import { altFor, isVideoAsset, mediaLabel, thumbnailUrl, type MediaScope } from './types';
 import { VideoBadge } from './VideoBadge';
 
 interface Props {
@@ -36,7 +36,7 @@ export function ImageListField({ label, hint, scope, purpose, assetIds, onChange
 
   const nameOf = (assetId: string, index: number) => {
     const asset = media?.find(m => m.id === assetId);
-    return asset ? mediaLabel(asset, scope.defaultLocale) : `${one} ${index + 1}`;
+    return asset ? altFor(asset, scope).text || mediaLabel(asset, scope.defaultLocale) : `${one} ${index + 1}`;
   };
 
   const move = (from: number, to: number) => {
@@ -74,7 +74,7 @@ export function ImageListField({ label, hint, scope, purpose, assetIds, onChange
               key={assetId}
               id={assetId}
               asset={media?.find(m => m.id === assetId)}
-              alt={media?.find(m => m.id === assetId)?.altText?.[scope.defaultLocale] ?? ''}
+              alt={(() => { const a = media?.find(m => m.id === assetId); return a ? altFor(a, scope).text : ''; })()}
               name={nameOf(assetId, index)}
               position={index + 1}
               sortable={assetIds.length > 1}

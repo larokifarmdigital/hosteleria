@@ -14,6 +14,10 @@ export function useMediaList(filters?: ListFilters) {
   return useQuery({ queryKey: qk.media.list(filters), queryFn: () => api.media.list(filters) });
 }
 
+export function useAiAvailable() {
+  return useQuery({ queryKey: qk.media.ai(), queryFn: () => api.media.ai(), staleTime: Infinity }).data?.altText === true;
+}
+
 export function useStorageUsage(restaurantSlug: string) {
   return useQuery({ queryKey: qk.media.usage(restaurantSlug), queryFn: () => api.media.usage(restaurantSlug) });
 }

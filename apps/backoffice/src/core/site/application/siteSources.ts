@@ -26,11 +26,12 @@ export class SiteSourcesLoader {
       this.legalPages.listByRestaurantId(restaurant.id),
       this.languages.list()
     ]);
-    const [dishCategories, wineCategories] = await Promise.all([
+    const [dishCategories, wineCategories, menuParts] = await Promise.all([
       Promise.all(spaces.map(s => this.dishes.listCategories(s.id))).then(lists => lists.flat()),
-      Promise.all(spaces.map(s => this.wines.listCategories(s.id))).then(lists => lists.flat())
+      Promise.all(spaces.map(s => this.wines.listCategories(s.id))).then(lists => lists.flat()),
+      Promise.all(spaces.map(s => this.dishes.listParts(s.id))).then(lists => lists.flat())
     ]);
-    return { restaurant, spaces, dishCategories, dishes, wineCategories, wines, legalPages, languages };
+    return { restaurant, spaces, dishCategories, dishes, wineCategories, wines, menuParts, legalPages, languages };
   }
 
   /**
@@ -46,7 +47,8 @@ export class SiteSourcesLoader {
       dishCategories: src.dishCategories.filter(c => ids.has(c.spaceId)),
       dishes: src.dishes.filter(d => ids.has(d.spaceId)),
       wineCategories: src.wineCategories.filter(c => ids.has(c.spaceId)),
-      wines: src.wines.filter(w => ids.has(w.spaceId))
+      wines: src.wines.filter(w => ids.has(w.spaceId)),
+      menuParts: (src.menuParts ?? []).filter(p => ids.has(p.spaceId))
     };
     const media = await this.media.findByIds(publishedSiteMediaIds(sources));
     return { ...sources, media };

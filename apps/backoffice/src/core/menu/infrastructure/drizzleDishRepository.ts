@@ -1,10 +1,10 @@
 import { eq, and, asc, inArray, count } from 'drizzle-orm';
 import { getDb, type I18nValue, type Env } from '@/core/shared';
-import { dishes, dishCategories, spaces, restaurants } from '@/core/shared/infrastructure/drizzle/schema';
-import type { Dish, DishCategory, DishKind } from '../domain/models/dish';
+import { dishes, dishCategories, menuParts, spaces, restaurants } from '@/core/shared/infrastructure/drizzle/schema';
+import type { Dish, DishCategory, DishKind, MenuPart } from '../domain/models/dish';
 import { CategoryHasDishesError } from '../domain/models/dish';
 import type { DishRepository } from '../domain/repositories/dishRepository';
-import { rowToDish, rowToDishCategory } from './dishMapper';
+import { rowToDish, rowToDishCategory, rowToMenuPart } from './dishMapper';
 
 export class DrizzleDishRepository implements DishRepository {
   constructor(private env: Env) {}
@@ -113,19 +113,18 @@ export class DrizzleDishRepository implements DishRepository {
     const conds = [];
     if (spaceId) conds.push(eq(dishCategories.spaceId, spaceId));
     if (kind) conds.push(eq(dishCategories.kind, kind));
-    const rows = await this.db.query.dishCategories.findMany({
-      where: conds.length > 0 ? and(...conds) : undefined,
-      orderBy: [asc(dishCategories.order)]
-    });
+    const rows = await this.db.select().from(dishCategories)
+      .where(conds.length > 0 ? and(...conds) : undefined)
+      .orderBy(asc(dishCategories.order));
     return rows.map(rowToDishCategory);
   }
 
   async findCategoryById(id: string): Promise<DishCategory | null> {
-    const row = await this.db.query.dishCategories.findFirst({ where: eq(dishCategories.id, id) });
+    const [row] = await this.db.select().from(dishCategories).where(eq(dishCategories.id, id)).limit(1);
     return row ? rowToDishCategory(row) : null;
   }
 
-  async createCategory(input: { spaceId: string; name: I18nValue; order: number; kind?: DishKind }): Promise<DishCategory> {
+  async createCategory(input: { spaceId: string; name: I18nValue; order: number; kind?: DishKind; partId?: string | null }): Promise<DishCategory> {
     const [row] = await this.db.insert(dishCategories).values(input).returning();
     return rowToDishCategory(row);
   }
@@ -144,9 +143,64 @@ export class DrizzleDishRepository implements DishRepository {
     await this.db.delete(dishCategories).where(eq(dishCategories.id, id));
   }
 
-  async restore(categories: DishCategory[], items: Dish[]): Promise<void> {
+  async deleteCategoryWithItems(id: string): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.delete(dishes).where(eq(dishes.categoryId, id));
+      await tx.delete(dishCategories).where(eq(dishCategories.id, id));
+    });
+  }
+
+  async deleteKind(spaceId: string, kind: 'dish' | 'drink'): Promise<void> {
+    const where = and(eq(dishCategories.spaceId, spaceId), eq(dishCategories.kind, kind));
+    await this.db.transaction(async (tx) => {
+      await tx.delete(dishes).where(inArray(dishes.categoryId, tx.select({ id: dishCategories.id }).from(dishCategories).where(where)));
+      await tx.delete(dishCategories).where(where);
+    });
+  }
+
+  async listParts(spaceId?: string): Promise<MenuPart[]> {
+    const rows = await this.db.select().from(menuParts)
+      .where(spaceId ? eq(menuParts.spaceId, spaceId) : undefined)
+      .orderBy(asc(menuParts.order));
+    return rows.map(rowToMenuPart);
+  }
+
+  async findPartById(id: string): Promise<MenuPart | null> {
+    const [row] = await this.db.select().from(menuParts).where(eq(menuParts.id, id)).limit(1);
+    return row ? rowToMenuPart(row) : null;
+  }
+
+  async createPart(input: { spaceId: string; name: I18nValue; order: number }): Promise<MenuPart> {
+    const [row] = await this.db.insert(menuParts).values(input).returning();
+    return rowToMenuPart(row);
+  }
+
+  async updatePart(id: string, patch: { name?: I18nValue }): Promise<void> {
+    if (Object.keys(patch).length === 0) return;
+    await this.db.update(menuParts).set(patch).where(eq(menuParts.id, id));
+  }
+
+  async reorderParts(ids: string[]): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      for (const [order, id] of ids.entries()) await tx.update(menuParts).set({ order }).where(eq(menuParts.id, id));
+    });
+  }
+
+  async deletePart(id: string): Promise<void> {
+    // Los platos no caen en cascada (restrict hacia su categoría): primero ellos, luego la parte y sus categorías.
+    await this.db.transaction(async (tx) => {
+      await tx.delete(dishes).where(inArray(dishes.categoryId, tx.select({ id: dishCategories.id }).from(dishCategories).where(eq(dishCategories.partId, id))));
+      await tx.delete(menuParts).where(eq(menuParts.id, id));
+    });
+  }
+
+  async restore(categories: DishCategory[], items: Dish[], parts: MenuPart[] = []): Promise<void> {
+    for (const p of parts) {
+      const values = { spaceId: p.spaceId, name: p.name, order: p.order };
+      await this.db.insert(menuParts).values({ id: p.id, ...values }).onConflictDoUpdate({ target: menuParts.id, set: values });
+    }
     for (const c of categories) {
-      const values = { spaceId: c.spaceId, name: c.name, order: c.order, kind: c.kind };
+      const values = { spaceId: c.spaceId, name: c.name, order: c.order, kind: c.kind, partId: c.partId ?? null };
       await this.db.insert(dishCategories).values({ id: c.id, ...values }).onConflictDoUpdate({ target: dishCategories.id, set: values });
     }
     for (const d of items) {

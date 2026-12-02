@@ -1,6 +1,6 @@
-import type { Dish, DishCategory } from '../domain/models/dish';
+import type { Dish, DishCategory, MenuPart } from '../domain/models/dish';
 import type { I18nValue } from '@/core/shared';
-import type { dishes, dishCategories } from '@/core/shared/infrastructure/drizzle/schema';
+import type { dishes, dishCategories, menuParts } from '@/core/shared/infrastructure/drizzle/schema';
 
 export function rowToDish(row: typeof dishes.$inferSelect): Dish {
   return {
@@ -23,6 +23,11 @@ export function rowToDishCategory(row: typeof dishCategories.$inferSelect): Dish
     spaceId: row.spaceId,
     name: (row.name as I18nValue) ?? {},
     order: row.order,
-    kind: row.kind
+    kind: row.kind,
+    partId: row.partId ?? null
   };
+}
+
+export function rowToMenuPart(row: typeof menuParts.$inferSelect): MenuPart {
+  return { id: row.id, spaceId: row.spaceId, name: (row.name as I18nValue) ?? {}, order: row.order };
 }

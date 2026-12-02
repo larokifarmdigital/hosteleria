@@ -25,7 +25,6 @@ describe('textos traducibles del restaurante', () => {
       groups: { highlights: [{ id: 'h1', text: half }], features: [{ id: 'f1', icon: 'wine', label: full, text: half }] },
       homeBlocks: [{ id: 'b1', title: full, ctaText: half }],
       faq: { items: [{ id: 'q1', question: full, answer: full }, { id: 'q2', question: half }] },
-      // El menú es fijo (no cuenta); el título de la carta lo redacta el restaurante.
       uiTexts: { nav: { book: half }, sections: { dishesTitle: half }, form: { submit: full } },
       aiSummary: half
     });
@@ -35,14 +34,13 @@ describe('textos traducibles del restaurante', () => {
     } catch (e) {
       fields = (e as TranslationsIncompleteError).fields;
     }
+    // El resumen para IA y los títulos de la carta ya no se redactan: no cuentan.
     expect(fields).toEqual([
       'Sobre nosotros: título',
-      'Resumen para asistentes de IA',
       'Grupos: punto destacado 1',
       'Grupos: ventaja 1, texto',
       'Bloque destacado 1: texto del botón',
-      'Pregunta 2',
-      'Carta: título'
+      'Pregunta 2'
     ]);
   });
 
@@ -83,10 +81,8 @@ describe('espacio', () => {
     expect(spaceMediaIds({})).toEqual([]);
   });
 
-  it('la descripción de la foto solo cuenta si hay foto', () => {
-    expect(Object.keys(spaceTranslatableTexts({ hero: { imageAlt: half } }))).not.toContain('Descripción de la foto');
-    expect(() => assertTranslationsComplete(spaceTranslatableTexts({ hero: { imageAssetId: 'h', imageAlt: half } }), active))
-      .toThrow(TranslationsIncompleteError);
+  it('la descripción de la foto no cuenta: vive en la foto, no en el espacio', () => {
+    expect(() => assertTranslationsComplete(spaceTranslatableTexts({ hero: { imageAssetId: 'h', imageAlt: half } }), active)).not.toThrow();
   });
 
   it('los textos de horarios no cuentan: los pone cada web', () => {

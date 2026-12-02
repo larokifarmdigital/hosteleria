@@ -13,13 +13,14 @@ interface Props {
   size?: 'md' | 'lg';
   /** Pie fijo con las acciones, a la derecha. */
   footer?: React.ReactNode;
+  headerActions?: React.ReactNode;
   /** A dónde va el foco al cerrar si quien abrió el diálogo ya no existe. */
   returnFocusTo?: () => HTMLElement | null;
   children: React.ReactNode;
 }
 
 /** Diálogo con cabecera fija y cuerpo con scroll. En móvil ocupa casi toda la pantalla. */
-export function Modal({ open, onClose, title, description, size = 'md', footer, returnFocusTo, children }: Props) {
+export function Modal({ open, onClose, title, description, size = 'md', footer, headerActions, returnFocusTo, children }: Props) {
   const returnFocus = useReturnFocus(returnFocusTo);
 
   return (
@@ -42,15 +43,18 @@ export function Modal({ open, onClose, title, description, size = 'md', footer, 
                 <Dialog.Description className="sr-only">{title}</Dialog.Description>
               )}
             </div>
+            <div className="-mr-2 -mt-1.5 flex flex-shrink-0 items-center gap-1">
+            {headerActions}
             <Dialog.Close asChild>
               <button
                 type="button"
                 aria-label="Cerrar"
-                className="-mr-2 -mt-1.5 grid h-11 w-11 flex-shrink-0 cursor-pointer place-items-center rounded-[8px] border-0 bg-transparent text-[color:var(--color-muted)] transition-colors hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-ink)]"
+                className="grid h-11 w-11 flex-shrink-0 cursor-pointer place-items-center rounded-[8px] border-0 bg-transparent text-[color:var(--color-muted)] transition-colors hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-ink)]"
               >
                 <X aria-hidden className="h-4 w-4" />
               </button>
             </Dialog.Close>
+            </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{children}</div>
           {footer && (

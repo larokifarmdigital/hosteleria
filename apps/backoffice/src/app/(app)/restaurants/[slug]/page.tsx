@@ -4,7 +4,7 @@ import { ApiError } from '@hosteleria/api-client';
 import { getQueryClient } from '@/lib/query/server';
 import { getServerApi } from '@/lib/api/server';
 import { requireUser } from '@/lib/auth/guards';
-import { prefetchLanguages } from '@/lib/query/prefetch';
+import { prefetchLanguages, prefetchMedia } from '@/lib/query/prefetch';
 import { qk } from '@/lib/query/keys';
 import { RestaurantHubPageClient } from './RestaurantHubPageClient';
 
@@ -27,7 +27,10 @@ export default async function RestaurantHubPage({ params }: Props) {
       qc.fetchQuery({ queryKey: qk.restaurants.detail(slug), queryFn: () => api.restaurants.get(slug) }),
       qc.fetchQuery({ queryKey: qk.spaces.byRestaurant(slug), queryFn: () => api.spaces.list(slug) }),
       // El estado de la web («Publicar cambios» o «Ver mi web») se ve nada más entrar.
-      qc.prefetchQuery({ queryKey: qk.pendingTasks.byRestaurant(slug), queryFn: () => api.pendingTasks(slug) })
+      qc.prefetchQuery({ queryKey: qk.pendingTasks.byRestaurant(slug), queryFn: () => api.pendingTasks(slug) }),
+      // La carta (sección por defecto) y los campos de foto los usan nada más entrar.
+      prefetchMedia(qc, api, { restaurantSlug: slug }),
+      qc.prefetchQuery({ queryKey: qk.siteChanges.byRestaurant(slug), queryFn: () => api.restaurants.changes(slug) })
     ]);
   } catch (err) {
     if (err instanceof ApiError && (err.status === 404 || err.status === 403)) notFound();

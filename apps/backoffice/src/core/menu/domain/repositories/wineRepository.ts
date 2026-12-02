@@ -22,4 +22,6 @@ export interface WineRepository {
   /** Vuelve a crear (o deja como estaban) categorías y vinos con sus ids: recuperar lo publicado. */
   restore(categories: WineCategory[], wines: Wine[]): Promise<void>;
   deleteCategory(id: string): Promise<void>;
+  deleteCategoryWithItems(id: string): Promise<void>;
+  deleteAllInSpace(spaceId: string): Promise<void>;
 }

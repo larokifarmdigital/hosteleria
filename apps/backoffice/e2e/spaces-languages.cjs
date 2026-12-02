@@ -71,7 +71,7 @@ const cleanup = async (original) => {
     console.log('— Espacios');
     await p.goto(`${BASE}/restaurants/pruebas?s=spaces`);
     await spaces.getByRole('button', { name: 'Añadir espacio' }).waitFor();
-    check('con un solo espacio no se ofrece ordenar, hacer principal ni eliminar', (await spaces.getByRole('button', { name: /^Más acciones/ }).count()) === 0 && await row('Comedor principal').getByRole('link', { name: 'Editar Comedor principal' }).isVisible());
+    check('con un solo espacio no se ofrece ordenar, hacer principal ni eliminar', (await spaces.getByRole('button', { name: /^Más acciones/ }).count()) === 0 && await row('Principal').getByRole('link', { name: 'Editar Principal' }).isVisible());
     await audit(p, 'ficha con la lista de espacios');
 
     await spaces.getByRole('button', { name: 'Añadir espacio' }).click();
@@ -91,7 +91,7 @@ const cleanup = async (original) => {
     const menuNav = p.getByRole('navigation', { name: 'Secciones de la web' });
     await p.getByRole('heading', { level: 2, name: 'Terraza de prueba' }).waitFor();
     check('con varios espacios, el menú son las páginas de la web y el negocio', state.j(await menuNav.locator('[data-group]').allTextContents()) === state.j(['Páginas de la web', 'Datos del negocio'])
-      && state.j(await menuNav.locator('ul').first().getByRole('button').allInnerTexts()) === state.j(['Página de inicio', 'Comedor principal', 'Terraza de prueba']), await menuNav.innerText());
+      && state.j(await menuNav.locator('ul').first().getByRole('button').allInnerTexts()) === state.j(['Página de inicio', 'Principal', 'Terraza de prueba']), await menuNav.innerText());
     const parts = p.getByRole('navigation', { name: 'Partes de Terraza de prueba' });
     check('la página del espacio abre en Portada, con sus partes en pestañas', state.j(await parts.getByRole('button').allInnerTexts()) === state.j(['Carta', 'Horario', 'Portada', 'Galería'])
       && (await parts.getByRole('button', { name: 'Portada' }).getAttribute('aria-current')) === 'page'
@@ -104,14 +104,14 @@ const cleanup = async (original) => {
     await nameDialog.getByRole('button', { name: 'Hecho' }).click();
     await parts.getByRole('button', { name: 'Horario' }).click();
     await p.waitForURL(/s=hours/);
-    await menuNav.getByRole('button', { name: 'Comedor principal' }).click();
-    await p.getByRole('heading', { level: 2, name: 'Comedor principal' }).waitFor();
+    await menuNav.getByRole('button', { name: 'Principal' }).click();
+    await p.getByRole('heading', { level: 2, name: 'Principal' }).waitFor();
     check('pasar a otro espacio se queda en la misma parte', /s=hours/.test(p.url()) && !p.url().includes(created.id)
-      && (await p.getByRole('navigation', { name: 'Partes de Comedor principal' }).getByRole('button', { name: 'Horario' }).getAttribute('aria-current')) === 'page');
+      && (await p.getByRole('navigation', { name: 'Partes de Principal' }).getByRole('button', { name: 'Horario' }).getAttribute('aria-current')) === 'page');
     await menuNav.getByRole('button', { name: 'Página de inicio' }).click();
     const homeParts = p.getByRole('navigation', { name: 'Partes de Página de inicio' });
     await homeParts.waitFor();
-    check('la página de inicio lleva lo común en pestañas', state.j(await homeParts.getByRole('button').allInnerTexts()) === state.j(['Tarjetas de los espacios', 'Sobre nosotros', 'Grupos y celebraciones', 'Preguntas frecuentes']));
+    check('la página de inicio lleva lo común en pestañas', state.j(await homeParts.getByRole('button').allInnerTexts()) === state.j(['Bloques destacados', 'Sobre nosotros', 'Grupos y celebraciones', 'Preguntas frecuentes']));
     await menuNav.getByRole('button', { name: 'Contacto y reservas' }).click();
     await p.getByRole('heading', { level: 2, name: 'Contacto y reservas' }).waitFor();
     check('lo del negocio no lleva pestañas', (await p.getByRole('navigation', { name: /^Partes de/ }).count()) === 0);
@@ -120,8 +120,18 @@ const cleanup = async (original) => {
     await audit(p, 'portada de un segundo espacio');
     await menuNav.getByRole('button', { name: /^Espacios/ }).click();
     await row('Terraza de prueba').waitFor();
-    check('la lista enseña el tipo y cuál es el principal', /Terraza/.test(await row('Terraza de prueba').innerText()) && /Principal/.test(await row('Comedor principal').innerText()));
+    check('la lista enseña el tipo y cuál es el principal', /Terraza/.test(await row('Terraza de prueba').innerText()) && /Principal/.test(await row('Principal').innerText()));
     check('con varios espacios, Espacios solo tiene la lista', (await p.getByRole('heading', { name: /^Nombre de «/ }).count()) === 0);
+    // Ocultar: el principal no se puede; otro sí, sin borrar nada, y vuelve a verse.
+    check('el principal no se puede ocultar', await spaces.getByRole('switch', { name: 'En la web: Principal' }).isDisabled());
+    await spaces.getByRole('switch', { name: 'En la web: Terraza de prueba' }).click();
+    await p.getByText(/se ocultará de la web al publicar/).waitFor();
+    list = await spacesOf();
+    check('ocultar un espacio lo guarda y lo marca', list.find(s => s.id === created.id).visible === false && /Oculto/.test(await row('Terraza de prueba').innerText()));
+    await spaces.getByRole('switch', { name: 'En la web: Terraza de prueba' }).click();
+    await p.getByText(/se verá en la web al publicar/).waitFor();
+    list = await spacesOf();
+    check('mostrarlo otra vez', list.find(s => s.id === created.id).visible === true);
     await audit(p, 'ficha con dos espacios');
     // Ordenar, cambiar el principal y eliminar van en el menú «⋯» de cada fila.
     const rowAction = async (space, action) => {
@@ -137,7 +147,7 @@ const cleanup = async (original) => {
     await p.getByText('Espacio principal cambiado', { exact: true }).first().waitFor();
     list = await spacesOf();
     check('hacer principal lo cambia y solo queda uno', list.find(s => s.id === created.id).isDefault && list.filter(s => s.isDefault).length === 1, list.map(s => [s.name, s.isDefault]));
-    await rowAction('Comedor principal', 'Hacer principal');
+    await rowAction('Principal', 'Hacer principal');
     await p.waitForTimeout(1500);
     await rowAction('Terraza de prueba', 'Eliminar');
     await dialog.getByText(/toda su carta/).waitFor();

@@ -134,6 +134,16 @@ describe('del api a la forma que consume la landing', () => {
     expect(toRestaurantData(site({ branding: { logoAssetId: 'no-esta' } })).restaurant).not.toHaveProperty('logo');
   });
 
+  it('las partes propias llegan con sus categorías y elementos', () => {
+    const s = site();
+    s.spaces[0].menuParts = [{ id: 'p1', name: { es: 'Postres', en: 'Desserts' }, categories: [{ id: 'cp', name: { es: 'Caseros', en: 'Homemade' }, items: [{ id: 'f', name: { es: 'Flan', en: 'Flan' }, note: {}, price: 5, imageAssetId: null }] }] }];
+    const data = toRestaurantData(s) as any;
+    expect(data.cartaPartes).toHaveLength(1);
+    expect(data.cartaPartes[0]).toMatchObject({ _id: 'p1', orden: 10, nombre: [{ _key: 'es', value: 'Postres' }, { _key: 'en', value: 'Desserts' }] });
+    expect(data.cartaPartes[0].platos[0]).toMatchObject({ _id: 'f', precio: 5, categoria: { _id: 'cp' } });
+    expect(toRestaurantData(site()).cartaPartes).toEqual([]);
+  });
+
   it('un vídeo llega con su carátula como foto y el vídeo aparte', () => {
     const s = site();
     s.spaces[0].hero = { imageAssetId: 'v1' };
@@ -158,6 +168,19 @@ describe('grupos con varios espacios', () => {
     expect(data.dishes).toHaveLength(1);
     expect(data.drinks).toHaveLength(1);
     expect(toSpaceData(site(), 'no-existe')).toBeNull();
+  });
+
+  it('el espacio principal va primero aunque no sea el primero por orden', () => {
+    const s = site();
+    const sala = s.spaces[0];
+    s.spaces = [
+      { ...sala, id: 's0', slug: 'terraza', name: 'Terraza', isDefault: false, dishCategories: [], wineCategories: [], drinkCategories: [] },
+      { ...sala, isDefault: true }
+    ];
+    const data = toRestaurantData(s);
+    expect(data.restaurant.espacios!.map(e => e.slug?.current)).toEqual(['sala', 'terraza']);
+    expect(data.dishes).toHaveLength(1);
+    expect(toGroupData(s).espacios[0].slug?.current).toBe('sala');
   });
 });
 

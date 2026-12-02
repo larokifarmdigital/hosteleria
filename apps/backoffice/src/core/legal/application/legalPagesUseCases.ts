@@ -19,13 +19,19 @@ export class ListLegalPagesUseCase {
 export class SaveLegalPageUseCase {
   constructor(private readonly pages: LegalPageRepository, private readonly restaurants: RestaurantRepository) {}
 
+  /** La fecha de «última actualización» la pone el api: hoy, si el texto cambia. */
   async execute(
     slug: string,
     type: LegalPageType,
-    data: Pick<LegalPage, 'title' | 'content' | 'lastUpdated'>,
-    actorId: string
+    data: Pick<LegalPage, 'title' | 'content'>,
+    actorId: string,
+    today: string = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })
   ): Promise<LegalPage> {
-    return this.pages.upsert(await restaurantIdOf(this.restaurants, slug), type, data, actorId);
+    const restaurantId = await restaurantIdOf(this.restaurants, slug);
+    const current = (await this.pages.listByRestaurantId(restaurantId)).find(p => p.type === type);
+    const changed = !current || !sameI18n(current.title, data.title) || !sameI18n(current.content, data.content);
+    const lastUpdated = changed ? today : current.lastUpdated;
+    return this.pages.upsert(restaurantId, type, { ...data, lastUpdated }, actorId);
   }
 }
 
@@ -35,4 +41,10 @@ export class DeleteLegalPageUseCase {
   async execute(slug: string, type: LegalPageType): Promise<void> {
     await this.pages.delete(await restaurantIdOf(this.restaurants, slug), type);
   }
+}
+
+function sameI18n(a: Record<string, string | undefined> | undefined, b: Record<string, string | undefined> | undefined): boolean {
+  const norm = (v: Record<string, string | undefined> | undefined) =>
+    JSON.stringify(Object.entries(v ?? {}).filter(([, t]) => t?.trim()).sort(([x], [y]) => x.localeCompare(y)));
+  return norm(a) === norm(b);
 }

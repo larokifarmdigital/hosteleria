@@ -50,28 +50,31 @@ const cleanup = async () => {
       await cleanup();
       const ctx = await browser.newContext({ storageState: S + '/admin.json', viewport: vp, isMobile: vpName === 'móvil', hasTouch: vpName === 'móvil' });
       const p = await ctx.newPage();
-      const tabs = p.getByRole('navigation', { name: 'Partes de la carta' });
+      const tabs = p.getByRole('tablist', { name: 'Partes de la carta' });
       const drinksPart = p.locator('#carta-bebidas');
 
       await p.goto(`${BASE}/dishes?r=pruebas`);
       await tabs.waitFor();
-      check('sin bebidas, la parte «Bebidas» no sale y se ofrece añadirla', (await tabs.getByRole('link', { name: /^Bebidas/ }).count()) === 0 && await p.getByRole('button', { name: 'Añadir una carta de bebidas' }).isVisible());
+      await p.getByRole('button', { name: 'Añadir parte' }).click();
+      const offered = await p.getByRole('dialog').getByLabel('Bebidas').isVisible();
+      await p.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+      check('sin bebidas, la pestaña «Bebidas» no sale y se ofrece añadirla', (await tabs.getByRole('tab', { name: /^Bebidas/ }).count()) === 0 && offered);
 
       // Una categoría con una bebida, por el api: ya hay carta de bebidas.
       const cat = (await api('POST', '/dishes/categories', { spaceId: state.SPACE, name: all('Cafés'), order: 0, kind: 'drink' })).body.category;
       await api('POST', '/dishes', { spaceId: state.SPACE, categoryId: cat.id, name: all('Espresso'), price: 2.2 });
       await p.goto(`${BASE}/dishes?r=pruebas`);
-      await tabs.getByRole('link', { name: /^Bebidas/ }).waitFor();
-      await drinksPart.getByRole('heading', { name: /^Bebidas\s*·\s*1$/ }).waitFor({ timeout: 8000 }).catch(() => {});
-      check('con bebidas, sale su parte con su número', /Bebidas\s*·\s*1/.test(await drinksPart.getByRole('heading', { level: 3 }).first().innerText()), await drinksPart.innerText());
+      await tabs.getByRole('tab', { name: /^Bebidas/ }).waitFor();
+      await tabs.getByRole('tab', { name: /^Bebidas\s*1$/ }).waitFor({ timeout: 8000 }).catch(() => {});
+      check('con bebidas, sale su pestaña con su número', /Bebidas\s*1/.test(await tabs.getByRole('tab', { name: /^Bebidas/ }).innerText()), await tabs.getByRole('tab', { name: /^Bebidas/ }).innerText());
       check('la bebida no sale entre los platos', (await p.locator('#carta-platos').getByText('Espresso', { exact: true }).count()) === 0 && (await p.locator('#carta-platos').getByRole('heading', { name: /Cafés/ }).count()) === 0);
-      await tabs.getByRole('link', { name: /^Bebidas/ }).click();
+      await tabs.getByRole('tab', { name: /^Bebidas/ }).click();
       await drinksPart.getByText('Espresso', { exact: true }).waitFor();
-      check('en «Bebidas» sale la categoría con su bebida y su precio', p.url().includes('#carta-bebidas') && await drinksPart.getByText('2,20 €').first().isVisible());
-      check('platos, vinos y bebidas en una sola lista', await p.locator('#carta-platos').isVisible() && await p.locator('#carta-vinos').isVisible() && (await drinksPart.getByRole('button', { name: 'Añadir bebida', exact: true }).count()) === 1);
+      check('en «Bebidas» sale la categoría con su bebida y su precio', p.url().includes('tipo=bebidas') && await drinksPart.getByText('2,20 €').first().isVisible());
+      check('solo se monta la pestaña elegida', (await p.locator('#carta-platos').count()) === 0 && (await drinksPart.getByRole('button', { name: 'Añadir bebida a Cafés', exact: true }).count()) === 1);
       await audit(p, 'carta de bebidas');
 
-      await p.getByRole('button', { name: 'Añadir bebida', exact: true }).click();
+      await p.getByRole('button', { name: 'Añadir bebida a Cafés', exact: true }).click();
       const sheet = p.getByRole('dialog');
       await sheet.getByRole('heading', { name: 'Nueva bebida' }).waitFor();
       check('el formulario habla de bebidas y no pide foto', (await sheet.getByText('Nombre de la bebida').count()) > 0 && (await sheet.getByText('Foto del plato').count()) === 0);

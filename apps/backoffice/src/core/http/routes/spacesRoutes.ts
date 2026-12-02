@@ -114,6 +114,7 @@ const patchSchema = z.object({
   type: z.enum(['restaurant', 'cafe', 'coctel', 'club', 'terraza', 'live_music', 'otro']).optional(),
   descriptor: z.string().max(200).optional(),
   isDefault: z.boolean().optional(),
+  visible: z.boolean().optional(),
   order: z.number().int().min(0).optional(),
   coverGradient: z.string().optional(),
   state: z.enum(['published', 'draft', 'warnings', 'new']).optional(),

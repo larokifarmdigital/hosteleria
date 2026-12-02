@@ -17,6 +17,7 @@
     "db:inspect": "tsx scripts/db-inspect.ts",
     "preview:site": "tsx scripts/preview-site.ts",
     "media:optimize": "tsx scripts/optimize-media.ts",
+    "content:emphasis": "tsx scripts/convert-emphasis.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "node e2e/run.cjs",

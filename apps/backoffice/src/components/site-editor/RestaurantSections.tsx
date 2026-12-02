@@ -17,7 +17,7 @@ import { LocaleTabs } from '@/components/space/LocaleTabs';
 import { ContentTab } from '@/app/(app)/restaurants/[slug]/form/ContentTab';
 import { DataTab } from '@/app/(app)/restaurants/[slug]/form/DataTab';
 import { SearchTab } from '@/app/(app)/restaurants/[slug]/form/SearchTab';
-import { UI_TEXT_BLOCKS, visibleUiTextFields } from '@/app/(app)/restaurants/[slug]/form/model';
+import { UI_TEXT_BLOCKS } from '@/app/(app)/restaurants/[slug]/form/model';
 import type { TabProps } from '@/app/(app)/restaurants/[slug]/form/types';
 import { useEditor, useFlushAll, useRestaurantDraft } from './EditorContext';
 
@@ -31,14 +31,14 @@ export function RestaurantSection({ show }: { show: RestaurantSectionKey }) {
   const tabProps: TabProps = {
     restaurant,
     i18n: { locales, activeLocale: locale, localeNames, defaultLocale },
-    mediaScope: { restaurantSlug: restaurant.slug, locales, defaultLocale, localeNames },
+    mediaScope: { restaurantSlug: restaurant.slug, locales, defaultLocale, localeNames, activeLocale: locale },
     localeTabs: <LocaleTabs locales={locales} value={locale} onChange={setLocale} names={localeNames} missing={translations.byLocale} first={defaultLocale} />,
     pendingIn: translations.inSection
   };
 
   switch (show) {
-    case 'contact': return <DataTab show="data" mediaScope={tabProps.mediaScope} isAdmin={isAdmin} />;
-    case 'admin': return <DataTab show="admin" mediaScope={tabProps.mediaScope} isAdmin={isAdmin} />;
+    case 'contact': return <DataTab show="data" i18n={tabProps.i18n} localeTabs={tabProps.localeTabs} isAdmin={isAdmin} />;
+    case 'admin': return <DataTab show="admin" i18n={tabProps.i18n} localeTabs={tabProps.localeTabs} isAdmin={isAdmin} />;
     case 'languages': return <Languages />;
     case 'search': return <SearchTab {...tabProps} isAdmin={isAdmin} />;
     default: return <ContentTab show={show} {...tabProps} />;
@@ -54,14 +54,14 @@ export function UiTextsFold({ title, summary }: { title: string; summary: string
   const { translations } = useRestaurantDraft();
   const block = UI_TEXT_BLOCKS.find(b => b.title === title);
   if (!block) return null;
-  const fields = visibleUiTextFields(block.fields, restaurant);
+  const fields = block.fields;
   const i18n = { locales, activeLocale: locale, localeNames, defaultLocale };
   return (
     <Fold title={title} summary={summary} badge={<TranslationBadge count={translations.inSection(title)} />}>
       <LocaleTabs locales={locales} value={locale} onChange={setLocale} names={localeNames} missing={translations.byLocale} first={defaultLocale} />
       <div className="flex flex-col gap-5">
         {fields.map(f => (
-          <I18nField key={`${f.group}.${f.key}`} name={`uiTexts.${f.group}.${f.key}`} label={f.label} hint={f.hint} multiline={f.multiline} rows={2} {...i18n} />
+          <I18nField key={`${f.group}.${f.key}`} name={`uiTexts.${f.group}.${f.key}`} label={f.label} hint={f.hint} multiline={f.multiline} emphasis={f.emphasis} rows={2} {...i18n} />
         ))}
       </div>
     </Fold>

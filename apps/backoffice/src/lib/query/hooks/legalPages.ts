@@ -18,7 +18,7 @@ export function useSaveLegalPage(restaurantSlug: string, type: LegalPageType) {
   const qc = useQueryClient();
   const toastError = useErrorToast();
   return useMutation({
-    mutationFn: (body: Pick<LegalPage, 'title' | 'content' | 'lastUpdated'>) => api.legalPages.save(restaurantSlug, type, body),
+    mutationFn: (body: Pick<LegalPage, 'title' | 'content'>) => api.legalPages.save(restaurantSlug, type, body),
     onSuccess: saved => {
       qc.setQueryData<LegalPage[]>(qk.legalPages.byRestaurant(restaurantSlug), old => [...(old ?? []).filter(p => p.type !== type), saved]);
     },

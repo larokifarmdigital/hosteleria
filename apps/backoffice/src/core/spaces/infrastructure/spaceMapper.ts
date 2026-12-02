@@ -7,6 +7,7 @@ export interface SpaceRow {
   name: string;
   type: Space['type'];
   isDefault: boolean;
+  visible?: boolean;
   order: number;
   state: 'published' | 'draft' | 'warnings' | 'new';
   coverGradient: string;
@@ -30,6 +31,7 @@ export function rowToSpace(row: SpaceRow): Space {
     name: row.name,
     type: row.type,
     isDefault: row.isDefault,
+    visible: row.visible ?? true,
     order: row.order,
     state: row.state,
     coverGradient: row.coverGradient,

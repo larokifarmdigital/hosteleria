@@ -17,8 +17,11 @@ import { useEditor, useRestaurantDraft, useSpaceDraft } from './EditorContext';
 import { EditorMobileBar, EditorTopBar } from './EditorTopBar';
 import { LegalSection } from './LegalSection';
 import { RestaurantSection, UiTextsFold } from './RestaurantSections';
-import { BOOKING_TEXTS, FOOTER_TEXTS, GALLERY_TITLES, MENU_TITLES } from '@/app/(app)/restaurants/[slug]/form/model';
+import { GALLERY_TITLES } from '@/app/(app)/restaurants/[slug]/form/model';
+import { usePrefetchSpaceMenu } from '@/lib/query/hooks';
 import { SECTION_BY_KEY, editorNav, isEntryActive, localKindOf, sectionMeta, restaurantSectionOf, spaceSectionOf, type NavEntry, type SectionKey } from './sections';
+import { SvgIcon } from '@/components/ui/SvgIcon';
+import eyeOffIcon from '@/assets/icons/eye-off.svg';
 import { SpaceSection } from './SpaceSections';
 
 /** Editor de la web de un restaurante: un menú de secciones y la sección abierta. */
@@ -42,6 +45,11 @@ export function SiteEditor() {
               <h2 className="m-0 text-[26px] font-bold leading-[1.1] tracking-[-0.025em] sm:text-[28px]">{title}</h2>
               {page?.e && <RenameSpace name={page.label} />}
             </div>
+            {page?.hidden && (
+              <p role="note" className="m-0 mt-3 max-w-[70ch] rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] px-3.5 py-2.5 text-[14px] leading-[1.5] text-[color:var(--color-ink-soft)]">
+                <strong className="font-semibold text-[color:var(--color-ink)]">Este espacio está oculto:</strong> no sale en tu web. Se conserva todo; puedes volver a mostrarlo en «Espacios».
+              </p>
+            )}
             {page?.tabs && <PageTabs page={page} />}
             <p className={cn('m-0 max-w-[70ch] text-[14px] leading-[1.5] text-[color:var(--color-muted)]', page?.tabs ? 'mt-4' : 'mt-2')}>{meta.hint}</p>
           </header>
@@ -58,11 +66,9 @@ export function SiteEditor() {
   );
 }
 
-/** Los bloques destacados solo tienen sentido con varios espacios; si ya hay, se enseñan para poder editarlos. */
 function useNav() {
-  const { section, restaurant, spaces } = useEditor();
-  const visible = (key: SectionKey) => key !== 'home' || spaces.length > 1 || restaurant.homeBlocks.length > 0;
-  return editorNav(spaces, visible, section);
+  const { section, spaces } = useEditor();
+  return editorNav(spaces, () => true, section);
 }
 
 /** La entrada del menú que está abierta. */
@@ -111,6 +117,8 @@ function SectionNav() {
   };
   const entries = groups.flatMap(g => g.entries);
   const open = (entry: NavEntry) => goTo(entry.key, entry.e ? { e: entry.e } : {});
+  const prefetchMenu = usePrefetchSpaceMenu();
+  const warm = (entry: NavEntry) => { if (entry.e && entry.e !== space?.id) prefetchMenu(entry.e); };
 
   return (
     <div className="lg:sticky lg:top-[136px] lg:max-h-[calc(100dvh-152px)] lg:self-start lg:overflow-y-auto lg:pl-1.5">
@@ -125,7 +133,7 @@ function SectionNav() {
         >
           {groups.map(group => (
             <optgroup key={group.label} label={group.label}>
-              {group.entries.map(entry => <option key={entry.id} value={entry.id}>{entry.label}{note(entry)}</option>)}
+              {group.entries.map(entry => <option key={entry.id} value={entry.id}>{entry.label}{entry.hidden ? ' · oculto' : ''}{note(entry)}</option>)}
             </optgroup>
           ))}
         </Select>
@@ -146,6 +154,8 @@ function SectionNav() {
                       type="button"
                       aria-current={isActive ? 'page' : undefined}
                       onClick={() => { if (!isActive || !entry.tabs) open(entry); }}
+                      onMouseEnter={() => warm(entry)}
+                      onFocus={() => warm(entry)}
                       className={cn(
                         'relative flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-[8px] border-0 px-2.5 py-2 text-left text-[14px] transition-colors',
                         isActive
@@ -154,7 +164,13 @@ function SectionNav() {
                       )}
                     >
                       <EntryIcon entry={entry} active={isActive} />
-                      <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+                      <span className={cn('min-w-0 flex-1 truncate', entry.hidden && 'text-[color:var(--color-muted)] line-through decoration-[color:var(--color-border-strong)]')}>{entry.label}</span>
+                      {entry.hidden && (
+                        <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-[color:var(--color-surface-2)] px-2 py-0.5 text-[11.5px] font-semibold text-[color:var(--color-ink-soft)]">
+                          <SvgIcon src={eyeOffIcon} size={12} tint />
+                          Oculto
+                        </span>
+                      )}
                       <Mark errors={marks.errors} pending={marks.pending} />
                     </button>
                   </li>
@@ -286,17 +302,12 @@ function SectionContent({ section }: { section: SectionKey }) {
       return (
         <div className="flex flex-col gap-8">
           <RestaurantSection show="contact" />
-          <div className="flex flex-col gap-3">
-            <UiTextsFold title={BOOKING_TEXTS} summary="Opcional. El título y la frase que acompañan al formulario de reserva." />
-            <UiTextsFold title={FOOTER_TEXTS} summary="Opcional. La frase que va bajo el nombre, al final de la página." />
-          </div>
           <RestaurantSection show="admin" />
         </div>
       );
     case 'menu':
       return (
         <div className="flex flex-col gap-8">
-          <UiTextsFold title={MENU_TITLES} summary="Opcional. Lo que se lee encima de la carta, de los vinos y de las bebidas." />
           <DishesPageClient key={space!.id} slug={restaurant.slug} spaceId={space!.id} embedded />
         </div>
       );

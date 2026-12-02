@@ -1,7 +1,7 @@
 import type { DishCategory, WineCategory } from '@hosteleria/api-client';
 
-/** Las bebidas son platos de otra carta: mismas tablas y mismas rutas, con `kind: 'drink'`. */
-export type MenuKind = 'dishes' | 'wines' | 'drinks';
+/** Bebidas y partes propias reutilizan las tablas y rutas de platos con `kind`. */
+export type MenuKind = 'dishes' | 'wines' | 'drinks' | 'custom';
 export type MenuCategory = DishCategory | WineCategory;
 
 /** Lo que el formulario necesita saber del sitio donde se edita la carta. */

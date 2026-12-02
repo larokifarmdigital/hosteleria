@@ -8,7 +8,7 @@ import type { ImagePurpose } from '@/lib/media/imageChecks';
 import { useMediaList } from '@/lib/query/hooks';
 import { cn } from '@/lib/utils';
 import { MediaPicker } from './MediaPicker';
-import { isVideoAsset, thumbnailUrl, type MediaScope } from './types';
+import { altFor, isVideoAsset, thumbnailUrl, type MediaScope } from './types';
 import { VideoBadge } from './VideoBadge';
 
 interface Props {
@@ -31,6 +31,7 @@ export function ImageField({ label, hint, scope, purpose, assetId, onChange, sho
   const { data: media, isPending } = useMediaList({ restaurantSlug: scope.restaurantSlug });
   const asset = assetId ? media?.find(m => m.id === assetId) : undefined;
   const noun = asset && isVideoAsset(asset) ? 'vídeo' : 'foto';
+  const alt = asset ? altFor(asset, scope) : null;
   const frame = cn(
     'flex-shrink-0 overflow-hidden rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)]',
     purpose === 'hero' ? 'aspect-[16/9] w-full sm:w-[240px]' : 'h-[120px] w-[120px]'
@@ -44,7 +45,7 @@ export function ImageField({ label, hint, scope, purpose, assetId, onChange, sho
         {asset ? (
           <span className={cn(frame, 'relative')}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={thumbnailUrl(asset)} alt={asset.altText?.[scope.defaultLocale] ?? ''} className={cn('size-full', purpose === 'logo' ? 'object-contain p-2' : 'object-cover')} />
+            <img src={thumbnailUrl(asset)} alt={alt?.text ?? ''} className={cn('size-full', purpose === 'logo' ? 'object-contain p-2' : 'object-cover')} />
             {isVideoAsset(asset) && <VideoBadge />}
           </span>
         ) : (
@@ -72,7 +73,8 @@ export function ImageField({ label, hint, scope, purpose, assetId, onChange, sho
           )}
           {showDescription && asset && (
             <p className="m-0 mt-2.5 text-[13px] leading-[1.5] text-[color:var(--color-ink-soft)]">
-              <span className="font-semibold">Descripción:</span> {asset.altText?.[scope.defaultLocale]}
+              <span className="font-semibold">Descripción:</span> {alt?.text}
+              {alt?.missingIn && <span className="ml-1.5 text-[color:var(--color-warn-fg)]">(falta en {alt.missingIn})</span>}
             </p>
           )}
           {hint && <p id={`${id}-hint`} className="m-0 mt-2.5 max-w-[46ch] text-[12.5px] leading-[1.5] text-[color:var(--color-muted)]">{hint}</p>}

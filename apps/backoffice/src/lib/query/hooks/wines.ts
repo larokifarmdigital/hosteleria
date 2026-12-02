@@ -63,7 +63,7 @@ export function useDeleteWineCategory() {
   const qc = useQueryClient();
   const toastError = useErrorToast();
   return useMutation({
-    mutationFn: (id: string) => api.wines.categories.delete(id),
+    mutationFn: ({ id, withItems }: { id: string; withItems?: boolean }) => api.wines.categories.delete(id, { withItems }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.wines.all }),
     onError: toastError
   });

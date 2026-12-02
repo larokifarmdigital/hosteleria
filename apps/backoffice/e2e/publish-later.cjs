@@ -5,6 +5,8 @@ const { chromium } = require(process.env.PW);
 const S = process.env.S, BASE = process.env.BASE;
 const api = require('./api.cjs')(S + '/admin.json');
 const state = require('./pruebas-state.cjs')(api);
+// Publicar pide la web completa: se completa «pruebas» y se deshace.
+const complete = require('./complete-pruebas.cjs')(state, api);
 const SPACE = state.SPACE;
 const all = (t) => ({ es: t, ca: t + ' (ca)', en: t + ' (en)' });
 const pause = (ms) => new Promise(r => setTimeout(r, ms));
@@ -16,6 +18,7 @@ const publicDish = (site, id) => site.spaces?.flatMap(s => s.dishCategories.flat
 
 (async () => {
   const before = await state.read();
+  const completed = await complete();
   const dishesBefore = (await api('GET', '/dishes?restaurantSlug=pruebas')).body.dishes;
   const browser = await chromium.launch();
   const audit = async (p, name) => {
@@ -75,7 +78,7 @@ const publicDish = (site, id) => site.spaces?.flatMap(s => s.dishCategories.flat
     check('el diálogo dice qué sale: la carta y los legales', /La carta/.test(text) && /Los textos legales/.test(text), text);
     check('y ofrece descartar todo', await dialog.getByRole('button', { name: 'Descartar todos los cambios' }).isVisible());
     await audit(page, 'diálogo de publicar con carta y legales');
-    await dialog.getByRole('button', { name: /^Publicar( igualmente)?$/ }).click();
+    await dialog.getByRole('button', { name: 'Publicar', exact: true }).click();
     await dialog.waitFor({ state: 'detached', timeout: 15000 });
     site = await publicSite();
     check('al publicar, la web enseña el precio nuevo y el legal', publicDish(site, d1.id)?.price === d1.price + 3 && site.legalPages.some(p => p.type === 'privacy'));
@@ -113,7 +116,8 @@ const publicDish = (site, id) => site.spaces?.flatMap(s => s.dishCategories.flat
     const now = (await api('GET', '/dishes?restaurantSlug=pruebas')).body.dishes;
     if (!now.find(d => d.id === d2.id)) await api('POST', '/restaurants/pruebas/restore', { kind: 'dish', id: d2.id });
     for (const d of dishesBefore) await api('PATCH', `/dishes/${d.id}`, { price: d.price });
-    const diff = await state.restore(before);
+    await completed.undo();
+    const diff = await state.restore(before, completed.media);
     const dishesAfter = (await api('GET', '/dishes?restaurantSlug=pruebas')).body.dishes;
     const key = list => list.map(d => [d.id, d.price, d.name, d.active]).sort((a, b) => a[0].localeCompare(b[0]));
     const sameDishes = state.j(key(dishesBefore)) === state.j(key(dishesAfter));

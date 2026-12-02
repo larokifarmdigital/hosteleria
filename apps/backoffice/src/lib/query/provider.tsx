@@ -6,14 +6,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { ApiError } from '../api';
 import { qk } from './keys';
 
-/**
- * Defaults pensados para un CMS:
- *  - `staleTime: 30s`: evita refetches en navegación rápida entre tabs.
- *  - `refetchOnWindowFocus: false`: un refetch confunde al editor en medio
- *    de un form; los refetches van explícitos por mutation.
- *
- * El 401 → /login y el reporte de 5xx viven en `onError` de `lib/api/browser.ts`.
- */
+/** staleTime 60s y sin refetch al volver a la ventana: un refetch en medio de un formulario confunde al editor. El 401 → /login y el reporte de 5xx van en lib/api/browser.ts. */
 export function QueryProvider({ children }: { children: ReactNode }) {
   const [client] = useState(() => {
     // Cualquier cambio guardado (un plato, un texto legal, el orden de los espacios…) puede
@@ -22,6 +15,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
       // El guardado automático de la ficha y del espacio no toca carta, legales ni espacios: no cuenta
       // (`meta.keepsSiteChanges`), y así no se gasta una petición por cada guardado.
       onSuccess: (_data, _vars, _ctx, mutation) => {
+        void client.invalidateQueries({ queryKey: qk.pendingTasks.all });
         if (mutation.meta?.keepsSiteChanges) return;
         void client.invalidateQueries({ queryKey: qk.siteChanges.all });
       }
@@ -31,8 +25,8 @@ export function QueryProvider({ children }: { children: ReactNode }) {
         mutationCache,
         defaultOptions: {
           queries: {
-            staleTime: 30_000,
-            gcTime: 5 * 60_000,
+            staleTime: 60_000,
+            gcTime: 10 * 60_000,
             refetchOnWindowFocus: false,
             retry: (failureCount, error) => {
               // Un 4xx no cambia por reintentar.

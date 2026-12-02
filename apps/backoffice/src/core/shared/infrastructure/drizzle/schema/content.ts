@@ -121,6 +121,8 @@ export const spaces = pgTable(
     name: text('name').notNull(),
     type: spaceTypeEnum('type').notNull().default('restaurant'),
     isDefault: boolean('is_default').notNull().default(false),
+    // Oculto = no sale en la web (al publicar); su contenido se conserva.
+    visible: boolean('visible').notNull().default(true),
     order: integer('order').notNull().default(0),
     state: publishStateEnum('state').notNull().default('draft'),
     coverGradient: text('cover_gradient').notNull().default('var(--gradient-copper)'),
@@ -179,6 +181,15 @@ export const legalPages = pgTable(
   })
 );
 
+export const menuParts = pgTable('menu_parts', {
+  id: text('id').primaryKey().$defaultFn(() => createId()),
+  spaceId: text('space_id')
+    .notNull()
+    .references(() => spaces.id, { onDelete: 'cascade' }),
+  name: i18nString('name').notNull(),
+  order: integer('order').notNull().default(0)
+});
+
 export const dishCategories = pgTable('dish_categories', {
   id: text('id').primaryKey().$defaultFn(() => createId()),
   spaceId: text('space_id')
@@ -186,8 +197,8 @@ export const dishCategories = pgTable('dish_categories', {
     .references(() => spaces.id, { onDelete: 'cascade' }),
   name: i18nString('name').notNull(),
   order: integer('order').notNull().default(0),
-  // Platos y bebidas comparten tablas: la categoría dice de qué carta es.
-  kind: text('kind', { enum: ['dish', 'drink'] }).notNull().default('dish')
+  kind: text('kind', { enum: ['dish', 'drink', 'custom'] }).notNull().default('dish'),
+  partId: text('part_id').references(() => menuParts.id, { onDelete: 'cascade' })
 });
 
 export const dishes = pgTable('dishes', {

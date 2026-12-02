@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { Pill } from '@/components/shared/Pill';
 import { StatePill, spacePublication } from '@/components/shared/StatePill';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { SWITCH_INPUT } from '@/components/ui/inputs';
 import { showSuccessToast } from '@/lib/api';
 import { useDeleteSpace, useUpdateSpace } from '@/lib/query/hooks';
 import { spaceTypeLabel } from '@/lib/spaces';
@@ -23,7 +24,7 @@ interface Props {
 }
 
 /** Los espacios del restaurante: entrar a editarlos, añadir, ordenar, elegir el principal y eliminar. */
-const SPACE_COLUMNS = [{ label: 'Espacio' }, { label: 'Tipo' }, { label: 'Estado' }, { label: 'Acciones', hidden: true }];
+const SPACE_COLUMNS = [{ label: 'Espacio' }, { label: 'Tipo' }, { label: 'En la web' }, { label: 'Estado' }, { label: 'Acciones', hidden: true }];
 
 export function SpacesSection({ restaurant, spaces }: Props) {
   const CardHeading = useCardHeading();
@@ -52,6 +53,12 @@ export function SpacesSection({ restaurant, spaces }: Props) {
   const makeDefault = (space: Space) =>
     update.mutateAsync({ id: space.id, body: { isDefault: true } })
       .then(() => { showSuccessToast('Espacio principal cambiado', `Ahora es «${space.name}».`); setAnnouncement(`${space.name} es ahora el espacio principal.`); }, () => {});
+
+  const setVisible = (space: Space, visible: boolean) =>
+    update.mutateAsync({ id: space.id, body: { visible } })
+      .then(() => setAnnouncement(visible
+        ? `${space.name} se verá en la web al publicar.`
+        : `${space.name} se ocultará de la web al publicar. Su contenido se conserva.`), () => {});
 
   return (
     <section aria-labelledby="espacios-titulo">
@@ -87,9 +94,27 @@ export function SpacesSection({ restaurant, spaces }: Props) {
                   </Link>
                   {space.isDefault && ordered.length > 1 && <Pill variant="accent">Principal</Pill>}
                   {space.isDefault && ordered.length > 1 && <span className="sr-only">: es el que la web enseña primero</span>}
+                  {!space.visible && <Pill variant="plain">Oculto</Pill>}
                 </div>
               </Td>
               <Td className="text-[color:var(--color-muted)]">{spaceTypeLabel(space.type)}</Td>
+              <Td>
+                {/* El principal es la portada de la web: no se puede ocultar. */}
+                <label className="flex min-h-11 items-center gap-2 text-[13px] text-[color:var(--color-ink-soft)]" title={space.isDefault ? 'El espacio principal siempre se ve en la web' : undefined}>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    className={SWITCH_INPUT}
+                    checked={space.visible}
+                    disabled={busy || space.isDefault}
+                    aria-label={`En la web: ${space.name}`}
+                    aria-describedby={space.isDefault ? `espacio-principal-${space.id}` : undefined}
+                    onChange={e => void setVisible(space, e.target.checked)}
+                  />
+                  <span aria-hidden className="w-[52px]">{space.visible ? 'Visible' : 'Oculto'}</span>
+                </label>
+                {space.isDefault && <span id={`espacio-principal-${space.id}`} className="sr-only">El espacio principal no se puede ocultar.</span>}
+              </Td>
               <Td><StatePill publication={spacePublication(space)} /></Td>
               <Td className="w-[1%] whitespace-nowrap">
                 <div className="flex justify-end gap-1">
@@ -101,7 +126,7 @@ export function SpacesSection({ restaurant, spaces }: Props) {
                     <RowMenu
                       name={space.name}
                       actions={[
-                        ...(space.isDefault ? [] : [{ label: 'Hacer principal', disabled: busy, onSelect: () => void makeDefault(space) }]),
+                        ...(space.isDefault ? [] : [{ label: space.visible ? 'Hacer principal' : 'Hacer principal (muéstralo antes)', disabled: busy || !space.visible, onSelect: () => void makeDefault(space) }]),
                         { label: 'Subir', disabled: index === 0 || busy, onSelect: () => void move(index, index - 1) },
                         { label: 'Bajar', disabled: index === ordered.length - 1 || busy, onSelect: () => void move(index, index + 1) },
                         { label: 'Eliminar', danger: true, separated: true, disabled: busy, onSelect: () => setDeleting(space) }

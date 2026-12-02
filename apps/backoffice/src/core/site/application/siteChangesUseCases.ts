@@ -57,7 +57,10 @@ export class RestorePublishedRowUseCase {
     if (!dish || !(await this.spaces.findById(dish.spaceId))) throw new NotInPublishedSiteError();
     const category = (await this.dishes.listCategories(dish.spaceId)).some(c => c.id === dish.categoryId)
       ? [] : copy!.dishCategories.filter(c => c.id === dish.categoryId);
-    return this.dishes.restore(category, [dish]);
+    // Si su parte propia también se quitó, vuelve con ella.
+    const partId = category[0]?.partId;
+    const part = partId && !(await this.dishes.findPartById(partId)) ? (copy!.menuParts ?? []).filter(p => p.id === partId) : [];
+    return this.dishes.restore(category, [dish], part);
   }
 }
 
@@ -98,10 +101,18 @@ export class DiscardSiteChangesUseCase {
       for (const d of await this.dishes.list({ restaurantSlug: slug })) {
         if (d.spaceId === space.id && !keepDishes.has(d.id)) await this.dishes.deleteById(d.id);
       }
-      // Primero las categorías y platos publicados (un plato puede volver a una categoría que se borró).
-      await this.dishes.restore(inSpace(copy.dishCategories), inSpace(copy.dishes));
+      // Primero partes, categorías y platos publicados (un plato puede volver a una categoría que se borró).
+      const copyParts = inSpace(copy.menuParts ?? []);
+      await this.dishes.restore(inSpace(copy.dishCategories), inSpace(copy.dishes), copyParts);
       for (const c of await this.dishes.listCategories(space.id)) {
         if (!keepDishCategories.has(c.id)) await this.dishes.deleteCategory(c.id);
+      }
+      // Una copia anterior a las partes propias no las trae: entonces no se tocan.
+      if (copy.menuParts) {
+        const keepParts = new Set(copyParts.map(p => p.id));
+        for (const p of await this.dishes.listParts(space.id)) {
+          if (!keepParts.has(p.id)) await this.dishes.deletePart(p.id);
+        }
       }
 
       const keepWines = new Set(inSpace(copy.wines).map(w => w.id));
@@ -114,10 +125,11 @@ export class DiscardSiteChangesUseCase {
         if (!keepWineCategories.has(c.id)) await this.wines.deleteCategory(c.id);
       }
 
-      // Orden y principal, como en la web.
+      // Orden, principal y visible, como en la web.
       const now = spaces.find(s => s.id === space.id)!;
-      if (now.order !== space.order || now.isDefault !== space.isDefault) {
-        await this.spaces.update(space.id, { order: space.order, isDefault: space.isDefault }, actorId);
+      const visible = space.visible !== false;
+      if (now.order !== space.order || now.isDefault !== space.isDefault || now.visible !== visible) {
+        await this.spaces.update(space.id, { order: space.order, isDefault: space.isDefault, visible }, actorId);
       }
     }
 

@@ -17,11 +17,12 @@ interface Props {
   /** `null` = categoría nueva. */
   category: MenuCategory | null;
   nextOrder: number;
+  partId?: string;
   onClose: () => void;
 }
 
 /** Pocos campos y cortos: un input por idioma, todos a la vista, en vez de pestañas. */
-export function CategoryDialog({ kind, scope, category, nextOrder, onClose }: Props) {
+export function CategoryDialog({ kind, scope, category, nextOrder, partId, onClose }: Props) {
   const { register, handleSubmit, setError, watch, formState: { errors } } = useForm<Record<string, string>>({
     defaultValues: i18nToForm(category?.name, scope.locales)
   });
@@ -46,7 +47,7 @@ export function CategoryDialog({ kind, scope, category, nextOrder, onClose }: Pr
         showSuccessToast('Categoría guardada');
       } else {
         if (kind === 'wines') await createWine.mutateAsync({ spaceId: scope.spaceId, name, order: nextOrder });
-        else await createDish.mutateAsync({ spaceId: scope.spaceId, name, order: nextOrder, kind: kind === 'drinks' ? 'drink' : 'dish' });
+        else await createDish.mutateAsync({ spaceId: scope.spaceId, name, order: nextOrder, kind: kind === 'drinks' ? 'drink' : kind === 'custom' ? 'custom' : 'dish', ...(kind === 'custom' ? { partId } : {}) });
         showSuccessToast('Categoría añadida');
       }
       onClose();
@@ -64,7 +65,7 @@ export function CategoryDialog({ kind, scope, category, nextOrder, onClose }: Pr
             {category ? 'Cambiar nombre de la categoría' : 'Nueva categoría'}
           </Dialog.Title>
           <Dialog.Description className="m-0 mt-1.5 text-[13.5px] text-[color:var(--color-muted)]">
-            {kind === 'dishes' ? 'Por ejemplo: Entrantes, Arroces, Postres.' : kind === 'wines' ? 'Por ejemplo: Tintos, Blancos, Espumosos.' : 'Por ejemplo: Cafés, Cervezas, Refrescos.'}
+            {kind === 'dishes' ? 'Por ejemplo: Entrantes, Arroces, Postres.' : kind === 'wines' ? 'Por ejemplo: Tintos, Blancos, Espumosos.' : kind === 'drinks' ? 'Por ejemplo: Cafés, Cervezas, Refrescos.' : 'Un grupo dentro de esta parte de la carta.'}
           </Dialog.Description>
           <form onSubmit={onSubmit} noValidate className="mt-5 flex flex-col gap-4">
             {scope.locales.map(code => (

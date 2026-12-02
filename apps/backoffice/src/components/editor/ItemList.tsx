@@ -10,6 +10,8 @@ import { Modal } from '@/components/ui/Modal';
 import { DragHandle, ROW_ICON_BUTTON, RowMenu, SortableList, sortableRowClass, useSortableItem } from '@/components/ui/Sortable';
 import { FOCUS_FIELD_EVENT, useEditor } from '@/components/site-editor/EditorContext';
 import { cn } from '@/lib/utils';
+import { SvgIcon } from '@/components/ui/SvgIcon';
+import trashIcon from '@/assets/icons/trash-2.svg';
 
 interface Props {
   /** Ruta de la lista en el formulario, p. ej. `faq.items`. */
@@ -102,9 +104,12 @@ export function ItemList({ name, itemLabel, summary, noun, addLabel, emptyText, 
     return () => window.removeEventListener(FOCUS_FIELD_EVENT, onFocusField);
   }, [name, fields]);
 
+  // El `key` de useFieldArray es aleatorio y cambia entre servidor y navegador (error de hidratación): en el HTML va el id del elemento.
+  const domIdOf = (field?: { key: string }) => String((field as { id?: unknown } | undefined)?.id ?? field?.key ?? '');
+
   /** Al cerrar un diálogo, el foco vuelve a la fila del elemento o, si ya no existe, al botón de añadir. */
   const focusTarget = (key?: string) => () =>
-    (key ? document.querySelector<HTMLElement>(`[data-item-key="${domId}-${key}"]`) : null) ?? addRef.current;
+    (key ? document.querySelector<HTMLElement>(`[data-item-key="${domId}-${domIdOf(fields.find(f => f.key === key))}"]`) : null) ?? addRef.current;
 
   const closeEditor = () => {
     const index = editingIndex;
@@ -146,7 +151,7 @@ export function ItemList({ name, itemLabel, summary, noun, addLabel, emptyText, 
                   <Row
                     key={field.key}
                     id={field.key}
-                    domKey={`${domId}-${field.key}`}
+                    domKey={`${domId}-${domIdOf(field)}`}
                     sortable={fields.length > 1}
                     title={title?.trim()}
                     icon={icon}
@@ -183,14 +188,18 @@ export function ItemList({ name, itemLabel, summary, noun, addLabel, emptyText, 
           returnFocusTo={focusTarget(fields[editingIndex]?.key)}
           title={editing?.isNew ? `Nuev${noun.feminine ? 'a' : 'o'} ${noun.singular}` : `Editar ${noun.singular}`}
           description="Los cambios se guardan solos."
-          footer={
-            <>
-              <Button variant="ghost" className="mr-auto text-[color:var(--color-danger)] hover:bg-[color:var(--color-danger-soft)] hover:text-[color:var(--color-danger)]" onClick={() => (editing?.isNew ? onRemove(editingIndex) : setDeleting(fields[editingIndex].key))}>
-                {editing?.isNew ? 'Descartar' : 'Eliminar'}
-              </Button>
-              <Button variant="primary" onClick={closeEditor}>Hecho</Button>
-            </>
+          headerActions={
+            <button
+              type="button"
+              aria-label={`${editing?.isNew ? 'Descartar' : 'Eliminar'} ${titleOf(editingIndex)}`}
+              title={editing?.isNew ? 'Descartar' : 'Eliminar'}
+              onClick={() => (editing?.isNew ? onRemove(editingIndex) : setDeleting(fields[editingIndex].key))}
+              className="grid h-11 w-11 cursor-pointer place-items-center rounded-[8px] border-0 bg-transparent text-[color:var(--color-muted)] transition-colors hover:bg-[color:var(--color-danger-soft)] hover:text-[color:var(--color-danger)]"
+            >
+              <SvgIcon src={trashIcon} size={17} tint />
+            </button>
           }
+          footer={<Button variant="primary" onClick={closeEditor}>Hecho</Button>}
         >
           <LocaleTabs locales={locales} value={locale} onChange={setLocale} names={localeNames} first={defaultLocale} compact />
           {children(editingIndex)}

@@ -62,7 +62,7 @@ const SP = state.SPACE;
       const p = await ctx.newPage();
       const active = () => p.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '');
       const status = p.getByRole('main').getByRole('status').filter({ hasText: /posición/ });
-      await p.goto(`${BASE}/dishes?r=pruebas`);
+      await p.goto(`${BASE}/dishes?r=pruebas&cat=${cat.id}`);
       const mobile = vpName === 'móvil';
       // Escritorio: asa de arrastre, también con teclado (Espacio, flechas, Espacio).
       // Móvil: «Subir» y «Bajar» en el menú «⋯» de la fila; con el dedo no se arrastra.
@@ -103,12 +103,13 @@ const SP = state.SPACE;
       await p.waitForTimeout(1500);
       check('orden final guardado', state.j(await orderOf('dishes', cat.id)) === '["Dos","Tres","Uno"]', await orderOf('dishes', cat.id));
 
-      await categoryAction('Temporal', 'Subir categoría');
+      await categoryAction('Temporal', mobile ? 'Subir categoría' : 'Subir');
       await p.waitForTimeout(1500);
-      check('subir una categoría la pone primera y se guarda', (await catOrder('dishes'))[0] === 'Temporal' && (await p.locator('#carta-platos').getByRole('heading', { level: 4 }).first().innerText()).startsWith('Temporal'), await catOrder('dishes'));
+      const firstCategory = () => p.getByRole('navigation', { name: 'Categorías de platos' }).getByRole('listitem').first().innerText();
+      check('subir una categoría la pone primera y se guarda', (await catOrder('dishes'))[0] === 'Temporal', await catOrder('dishes'));
       await p.reload();
       await movers().first().waitFor();
-      check('tras recargar se mantiene', (await p.locator('#carta-platos').getByRole('heading', { level: 4 }).first().innerText()).startsWith('Temporal')
+      check('tras recargar se mantiene', (await catOrder('dishes'))[0] === 'Temporal' && (mobile || (await firstCategory()).startsWith('Temporal'))
         && state.j(await p.getByRole('button', { name: /^Editar (Uno|Dos|Tres)$/ }).evaluateAll(b => b.map(x => x.getAttribute('aria-label').replace('Editar ', '')))) === '["Dos","Tres","Uno"]');
 
       await p.locator('#carta-buscar').fill('Dos');
@@ -117,11 +118,11 @@ const SP = state.SPACE;
       await p.locator('#carta-buscar').fill('');
       await pause(4000);
 
-      await p.getByRole('navigation', { name: 'Partes de la carta' }).getByRole('link', { name: /^Vinos/ }).click();
+      await p.getByRole('tablist', { name: 'Partes de la carta' }).getByRole('tab', { name: /^Vinos/ }).click();
       await p.getByRole('button', { name: 'Editar Rioja', exact: true }).waitFor();
       await moveDown('Rioja');
       await p.waitForTimeout(800);
-      await categoryAction('Tintos', 'Bajar categoría');
+      await categoryAction('Tintos', mobile ? 'Bajar categoría' : 'Bajar');
       await p.waitForTimeout(1500);
       check('los vinos y sus categorías también se reordenan', state.j(await orderOf('wines', created.wineCats[0])) === '["Ribera","Rioja"]' && state.j(await catOrder('wines')) === '["Blancos","Tintos"]', [await orderOf('wines', created.wineCats[0]), await catOrder('wines')]);
       await api('POST', '/wines/reorder', { ids: created.wines });

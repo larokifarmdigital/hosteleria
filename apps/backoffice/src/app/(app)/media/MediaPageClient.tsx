@@ -101,7 +101,7 @@ export function MediaPageClient({ slug: fixedSlug, embedded = false }: { slug?: 
                 )}
               </div>
 
-              <QueryBoundary queries={[mediaQuery]}>
+              <QueryBoundary queries={[mediaQuery]} skeleton="grid">
                 {media.length === 0 ? (
                   <EmptyState title="Todavía no hay fotos">Sube la primera con el recuadro de arriba.</EmptyState>
                 ) : (

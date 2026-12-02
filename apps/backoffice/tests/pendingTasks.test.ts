@@ -12,7 +12,7 @@ function restaurant(over: Partial<Restaurant> = {}): Restaurant {
   return {
     id: 'r1', slug: 'prueba', name: 'Prueba', domain: 'p.cat', logoInitial: 'P', coverGradient: 'g', state: 'published',
     defaultLocaleCode: 'es', activeLocaleCodes: ['es', 'ca'], acceptsBookings: true, showSocials: false, timezone: 'Europe/Madrid',
-    rebuildHookUrl: null, address: {}, contact: {}, socials: {}, seo: {}, foundedYear: null, branding: {}, homeBlocks: [], about: {},
+    rebuildHookUrl: null, address: {}, contact: { phone: '930', email: 'a@b.test' }, socials: {}, seo: {}, foundedYear: null, branding: {}, homeBlocks: [], about: {},
     groups: {}, mapUrl: null, showReviews: false, uiTexts: {}, faq: {}, aiSummary: {}, analyticsToken: null, business: {},
     lastPublishedAt: new Date(), publishedSnapshot: { name: 'Prueba' }, spacesCount: 1, dishesCount: 0, winesCount: 0, ...over
   };
@@ -20,7 +20,7 @@ function restaurant(over: Partial<Restaurant> = {}): Restaurant {
 function space(over: Partial<Space> = {}): Space {
   return {
     id: 's1', restaurantId: 'r1', slug: 'sala', name: 'Sala', type: 'restaurant', isDefault: true, order: 0, state: 'published',
-    coverGradient: 'g', descriptor: '', hero: {}, manifesto: {}, gallery: [], scheduleTexts: {}, address: {}, mapUrl: null,
+    coverGradient: 'g', descriptor: '', hero: { title: full }, manifesto: {}, gallery: [], scheduleTexts: {}, address: {}, mapUrl: null,
     bookingContact: {}, schedule: week, publishedSnapshot: { name: 'Sala' }, ...over
   };
 }
@@ -32,13 +32,21 @@ const src = (over: Partial<PendingTaskSources> = {}): PendingTaskSources => ({
   restaurant: restaurant(), spaces: [space()], dishCategories: [], dishes: [], wineCategories: [], wines: [], legalPages: [], media: [], ...over
 });
 
+/** Las tareas sin la de «lo que falta para publicar»: esas fixtures no son una web completa. */
+const pending = (s: PendingTaskSources) => buildPendingTasks(s).filter(t => t.type !== 'required');
+
 describe('tareas pendientes', () => {
   it('con todo en orden no hay nada pendiente', () => {
-    expect(buildPendingTasks(src())).toEqual([]);
+    expect(pending(src())).toEqual([]);
+  });
+
+  it('lo que falta para publicar va en una sola tarea, con los textos legales que faltan', () => {
+    const required = buildPendingTasks(src()).find(t => t.type === 'required');
+    expect(required?.type === 'required' && required.items.map(i => i.field)).toEqual(expect.arrayContaining(['legal.privacy', 'about.title']));
   });
 
   it('avisa de lo que no está publicado y distingue lo que nunca se publicó', () => {
-    const tasks = buildPendingTasks(src({
+    const tasks = pending(src({
       restaurant: restaurant({ state: 'draft' }),
       spaces: [space({ state: 'draft', publishedSnapshot: null })]
     }));
@@ -49,12 +57,12 @@ describe('tareas pendientes', () => {
   });
 
   it('un espacio sin turnos está pendiente de horario', () => {
-    const tasks = buildPendingTasks(src({ spaces: [space({ schedule: [{ day: 'Mo', shifts: [] }] })] }));
+    const tasks = pending(src({ spaces: [space({ schedule: [{ day: 'Mo', shifts: [] }] })] }));
     expect(tasks).toEqual([{ type: 'no_schedule', target: { kind: 'space', spaceId: 's1', spaceName: 'Sala' } }]);
   });
 
   it('las traducciones de la ficha salen por zona, con los idiomas que faltan', () => {
-    const tasks = buildPendingTasks(src({
+    const tasks = pending(src({
       restaurant: restaurant({
         about: { title: half, body: full }, faq: { items: [{ id: 'q', question: half, answer: half }] },
         uiTexts: { nav: { book: half }, sections: { galleryTitle: half } }, seo: { title: half }, aiSummary: full
@@ -68,7 +76,7 @@ describe('tareas pendientes', () => {
   });
 
   it('espacio, carta, bebidas, vinos y páginas legales', () => {
-    const tasks = buildPendingTasks(src({
+    const tasks = pending(src({
       spaces: [space({ hero: { title: half } })],
       dishCategories: [
         { id: 'c1', spaceId: 's1', name: half, order: 0, kind: 'dish' },
@@ -95,11 +103,11 @@ describe('tareas pendientes', () => {
   });
 
   it('con un solo idioma no hay traducciones pendientes', () => {
-    expect(buildPendingTasks(src({ restaurant: restaurant({ activeLocaleCodes: ['es'], about: { title: half } }) }))).toEqual([]);
+    expect(pending(src({ restaurant: restaurant({ activeLocaleCodes: ['es'], about: { title: half } }) }))).toEqual([]);
   });
 
   it('fotos: solo cuentan las que están en uso y les falta descripción en un idioma activo', () => {
-    const tasks = buildPendingTasks(src({
+    const tasks = pending(src({
       restaurant: restaurant({ branding: { logoAssetId: 'logo' } }),
       spaces: [space({ gallery: ['g1', 'g2'] })],
       media: [media('logo', { es: 'Logo' }), media('g1', { es: 'a', ca: 'b' }), media('g2', {}), media('suelta', {})]

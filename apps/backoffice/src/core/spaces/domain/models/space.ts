@@ -64,6 +64,8 @@ export interface Space {
   name: string;
   type: SpaceType;
   isDefault: boolean;
+  /** Oculto en la web, sin borrar nada. Se aplica al publicar. */
+  visible: boolean;
   order: number;
   state: PublishState;
   coverGradient: string;
@@ -90,8 +92,7 @@ export function spaceTranslatableTexts(c: Partial<SpaceContent>): Record<string,
     'Dato a la izquierda': c.hero?.metaLeft,
     'Dato a la derecha': c.hero?.metaRight,
     'Texto del botón': c.hero?.cta,
-    // Sin foto, su descripción no se enseña.
-    ...(c.hero?.imageAssetId ? { 'Descripción de la foto': c.hero.imageAlt } : {}),
+    // La descripción de la foto vive en la propia foto (mediateca), no en el espacio.
     'Antetítulo de la presentación': c.manifesto?.eyebrow,
     // Los textos del horario los fija la web, no el backoffice.
     'Texto de presentación': c.manifesto?.text

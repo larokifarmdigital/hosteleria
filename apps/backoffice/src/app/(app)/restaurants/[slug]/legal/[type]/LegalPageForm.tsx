@@ -13,8 +13,6 @@ import { Callout } from '@/components/shared/Callout';
 import { Section } from '@/components/shared/Section';
 import { LocaleTabs } from '@/components/space/LocaleTabs';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { Field } from '@/components/ui/Field';
-import { TextInput } from '@/components/ui/inputs';
 import { showSuccessToast } from '@/lib/api';
 import { countErrors } from '@/lib/forms/errors';
 import { i18nFromForm, i18nToForm } from '@/lib/forms/i18n';
@@ -26,8 +24,7 @@ const MAX_CONTENT = 60_000;
 
 const schema = z.object({
   title: i18nValues,
-  content: z.record(z.string().max(MAX_CONTENT, 'El texto es demasiado largo. Recórtalo o repártelo en apartados más breves.')),
-  lastUpdated: z.string().refine(v => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Elige una fecha.')
+  content: z.record(z.string().max(MAX_CONTENT, 'El texto es demasiado largo. Recórtalo o repártelo en apartados más breves.'))
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -35,8 +32,7 @@ type FormValues = z.infer<typeof schema>;
 function toForm(page: LegalPage | null, locales: string[]): FormValues {
   return {
     title: i18nToForm(page?.title, locales),
-    content: i18nToForm(page?.content, locales),
-    lastUpdated: page?.lastUpdated ?? ''
+    content: i18nToForm(page?.content, locales)
   };
 }
 
@@ -56,7 +52,7 @@ export function LegalPageForm({ restaurant, type, title, page, localeNames }: Pr
   const [locale, setLocale] = useState(defaultLocale);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: toForm(page, locales) });
-  const { register, handleSubmit, reset, setError, setFocus, watch, formState: { errors, isDirty, isSubmitted } } = form;
+  const { handleSubmit, reset, setError, setFocus, watch, formState: { errors, isDirty, isSubmitted } } = form;
 
   const save = useSaveLegalPage(restaurant.slug, type);
   const remove = useDeleteLegalPage(restaurant.slug, type);
@@ -84,8 +80,7 @@ export function LegalPageForm({ restaurant, type, title, page, localeNames }: Pr
     try {
       const saved = await save.mutateAsync({
         title: i18nFromForm(page?.title, formValues.title),
-        content: i18nFromForm(page?.content, formValues.content),
-        lastUpdated: formValues.lastUpdated || null
+        content: i18nFromForm(page?.content, formValues.content)
       });
       reset(toForm(saved, locales));
       showSuccessToast('Página guardada');
@@ -126,9 +121,6 @@ export function LegalPageForm({ restaurant, type, title, page, localeNames }: Pr
               error={contentErrorLocale ? errors.content?.[contentErrorLocale]?.message : undefined}
               {...i18n}
             />
-            <Field id="legal-last-updated" className="md:max-w-[260px]" label="Fecha de la última revisión" error={errors.lastUpdated?.message} hint="Se enseña al final de la página.">
-              {control => <TextInput {...control} type="date" {...register('lastUpdated')} />}
-            </Field>
           </div>
         </Section>
 

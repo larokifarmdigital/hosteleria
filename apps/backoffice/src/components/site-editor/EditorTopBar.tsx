@@ -15,6 +15,7 @@ import { describeTask } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
 import { SectionHeadingLevel } from '@/components/shared/Section';
 import { useEditor, useFlushAll, useGoToField, useRestaurantDraft, useSpaceDraft } from './EditorContext';
+import { spaceSectionOf } from './sections';
 import { StatusContent } from './StatusContent';
 import type { SaveStatus } from './useAutosave';
 import { RestaurantAvatar } from '@/components/shared/RestaurantAvatar';
@@ -31,6 +32,9 @@ function otherChanges(changes: SiteChanges, spaceNames: Map<string, string>): { 
   if (changes.legal.length > 0) out.push({ key: 'legal', label: 'Los textos legales' });
   if (changes.spaces.order || changes.spaces.isDefault) out.push({ key: 'spaces', label: 'El orden de los espacios' });
   for (const s of changes.spaces.removed) out.push({ key: `removed:${s.id}`, label: `Quitar el espacio «${s.name}»` });
+  for (const s of changes.spaces.visibility ?? []) {
+    out.push({ key: `visible:${s.id}`, label: s.visible ? `Mostrar el espacio «${s.name}»` : `Ocultar el espacio «${s.name}»` });
+  }
   return out;
 }
 
@@ -236,14 +240,15 @@ function PublishDialog({ onClose }: { onClose: () => void }) {
   const { locales } = useEditor();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const firstTime = web === 'never';
-  // Lo que falta traducir. La primera vez frena (la web tiene que nacer completa);
-  // después solo avisa: en esos textos la web enseña el idioma principal.
-  const pendingKeys = new Set(unpublished.map(t => (t.target.kind === 'space' ? t.target.spaceId : 'ficha')));
+  // Publicar exige traducciones completas y fotos con descripción en todos los idiomas.
   const untranslated = tasks
-    .filter(t => t.type === 'translations')
-    .filter(t => !firstTime || ((t.target.kind === 'restaurant' || t.target.kind === 'space') && pendingKeys.has(t.target.kind === 'space' ? t.target.spaceId : 'ficha')))
+    .filter(t => t.type === 'translations' || t.type === 'image_descriptions')
     .map(t => describeTask(t, restaurant.slug, localeNames));
-  const blocked = firstTime && untranslated.length > 0;
+  const required = tasks.flatMap(t => (t.type === 'required' ? t.items : []));
+  const goToField = useGoToField();
+  const { defaultLocale, goTo } = useEditor();
+  const missingTranslations = untranslated.length > 0;
+  const blocked = required.length > 0 || missingTranslations;
   const notSaved = !!failed || !!invalid;
   const items = [
     ...unpublished.map(t => ({
@@ -294,8 +299,39 @@ function PublishDialog({ onClose }: { onClose: () => void }) {
         <p className="m-0 text-[14px] leading-[1.55]">Hay un cambio que no se ha podido guardar. Corrígelo arriba (en rojo) y vuelve a intentarlo.</p>
       ) : blocked ? (
         <>
-          <p className="m-0 text-[14px] leading-[1.55]">La primera vez, la web tiene que estar en todos sus idiomas. Falta traducir:</p>
-          {taskList(untranslated)}
+          {required.length > 0 && (
+            <>
+              <p className="m-0 text-[14px] leading-[1.55]">Sin estos datos la web saldría con huecos vacíos. Complétalos y vuelve a publicar:</p>
+              <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
+                {required.map(item => (
+                  <li key={`${item.space?.id ?? 'ficha'}:${item.field}`} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[color:var(--color-border)] px-3.5 py-2.5">
+                    <span className="text-[14px] font-semibold text-[color:var(--color-ink)]">{item.label}</span>
+                    <Button
+                      size="sm"
+                      aria-label={`Ir al campo: ${item.label}`}
+                      onClick={() => {
+                        onClose();
+                        const path = isTextField(item.field) ? `${item.field}.${defaultLocale}` : item.field;
+                        if (item.field === 'spaces') goTo('spaces');
+                        else if (item.field.startsWith('legal.')) goTo('legal', { p: item.field.slice('legal.'.length) });
+                        else if (!item.space) goToField('restaurant', path);
+                        else if (item.space.id === space?.id) goToField('space', path);
+                        else goTo(spaceSectionOf(item.field), { e: item.space.id });
+                      }}
+                    >
+                      Ir al campo
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {missingTranslations && (
+            <>
+              <p className={`m-0 text-[14px] leading-[1.55] ${required.length > 0 ? 'mt-4' : ''}`}>La web tiene que estar en todos sus idiomas. Falta traducir o describir:</p>
+              {taskList(untranslated)}
+            </>
+          )}
         </>
       ) : (
         <>
@@ -303,13 +339,6 @@ function PublishDialog({ onClose }: { onClose: () => void }) {
           <ul className="m-0 mt-2 list-disc pl-5 text-[14px] leading-[1.7]">
             {items.map(item => <li key={item.key}>{item.label}{item.never ? ' (primera vez)' : ''}</li>)}
           </ul>
-          {untranslated.length > 0 && (
-            <div className="mt-4 rounded-[10px] bg-[color:var(--color-warn-soft)] px-3.5 py-3">
-              <p className="m-0 text-[14px] font-semibold text-[color:var(--color-warn-fg)]">Falta traducir algunos textos</p>
-              <p className="m-0 mt-1 text-[13.5px] leading-[1.5] text-[color:var(--color-ink-soft)]">Puedes publicar igualmente: en esos idiomas, la web enseñará el texto en el idioma principal.</p>
-              {taskList(untranslated)}
-            </div>
-          )}
           <p className="m-0 mt-3 text-[13.5px] leading-[1.5] text-[color:var(--color-muted)]">La web tarda un par de minutos en actualizarse.</p>
         </>
       )}
@@ -327,10 +356,16 @@ function PublishDialog({ onClose }: { onClose: () => void }) {
               showSuccessToast('Publicado', 'La web se actualizará en un par de minutos.');
             }, () => {})}
           >
-            {publish.isPending ? 'Publicando…' : untranslated.length > 0 ? 'Publicar igualmente' : 'Publicar'}
+            {publish.isPending ? 'Publicando…' : 'Publicar'}
           </Button>
         )}
       </div>
     </Modal>
   );
+}
+
+const NOT_TEXT = /^(contact|address|mapUrl|business|branding|gallery|spaces|legal)\b|imageAssetIds?$|ctaHref$|^(homeBlocks|faq\.items|groups\.(features|highlights))$/;
+
+function isTextField(field: string): boolean {
+  return !NOT_TEXT.test(field);
 }

@@ -17,7 +17,7 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env.local'), quiet
 
 const WORK = path.join(__dirname, '.work');
 const TOOLS = ['login', 'fixtures', 'reset'];
-const HELPERS = ['api', 'pruebas-state', 'upload', 'run'];
+const HELPERS = ['api', 'pruebas-state', 'complete-pruebas', 'select', 'upload', 'run'];
 const tests = fs.readdirSync(__dirname)
   .filter(f => f.endsWith('.cjs'))
   .map(f => f.replace(/\.cjs$/, ''))

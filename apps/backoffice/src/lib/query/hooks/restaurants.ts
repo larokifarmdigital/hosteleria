@@ -107,8 +107,7 @@ export function useDiscardRestaurant(slug: string) {
 export function useSiteChanges(slug: string) {
   return useQuery<SiteChanges>({
     queryKey: qk.siteChanges.byRestaurant(slug),
-    queryFn: () => api.restaurants.changes(slug),
-    staleTime: 0
+    queryFn: () => api.restaurants.changes(slug)
   });
 }
 

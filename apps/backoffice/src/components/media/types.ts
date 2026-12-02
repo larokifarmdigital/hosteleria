@@ -6,6 +6,7 @@ export interface MediaScope {
   locales: string[];
   defaultLocale: string;
   localeNames: Record<string, string>;
+  activeLocale?: string;
 }
 
 /** Idiomas en los que la foto aún no tiene descripción. */
@@ -22,4 +23,12 @@ export const isVideoAsset = (asset: Pick<MediaAsset, 'mimeType'>) => asset.mimeT
 
 export function thumbnailUrl(asset: Pick<MediaAsset, 'mimeType' | 'publicUrl' | 'posterUrl'>): string {
   return isVideoAsset(asset) ? asset.posterUrl ?? asset.publicUrl : asset.publicUrl;
+}
+
+export function altFor(asset: Pick<MediaAsset, 'altText'>, scope: MediaScope): { text: string; missingIn?: string } {
+  const locale = scope.activeLocale ?? scope.defaultLocale;
+  const own = asset.altText?.[locale]?.trim();
+  if (own) return { text: own };
+  const fallback = asset.altText?.[scope.defaultLocale]?.trim() ?? '';
+  return { text: fallback, missingIn: locale === scope.defaultLocale ? undefined : scope.localeNames[locale] ?? locale.toUpperCase() };
 }

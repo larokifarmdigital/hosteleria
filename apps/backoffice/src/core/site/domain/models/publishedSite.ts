@@ -1,5 +1,5 @@
 import type { I18nValue } from '@/core/shared/domain';
-import type { Dish, DishCategory, DishKind, Wine, WineCategory } from '@/core/menu/domain';
+import type { Dish, DishCategory, DishKind, MenuPart, Wine, WineCategory } from '@/core/menu/domain';
 import type { LegalPage, LegalPageType } from '@/core/legal/domain';
 import { posterKeyOf, type MediaAsset } from '@/core/media/domain';
 import {
@@ -61,6 +61,7 @@ export interface PublishedSpace extends SpaceContent {
   /** Carta de bebidas: misma forma que la de platos. */
   drinkCategories: { id: string; name: I18nValue; drinks: PublishedDish[] }[];
   wineCategories: { id: string; name: I18nValue; wines: PublishedWine[] }[];
+  menuParts: { id: string; name: I18nValue; categories: { id: string; name: I18nValue; items: PublishedDish[] }[] }[];
 }
 
 export interface PublishedSite {
@@ -126,10 +127,15 @@ export interface PublishedSiteSources {
   dishes: Dish[];
   wineCategories: WineCategory[];
   wines: Wine[];
+  /** Las copias guardadas antes de que existieran no lo traen. */
+  menuParts?: MenuPart[];
   legalPages: LegalPage[];
   /** Idiomas dados de alta, para dar nombre a los del restaurante. */
   languages?: { code: string; name: string }[];
 }
+
+/** Un espacio oculto no sale en la web; las copias anteriores al campo no lo traen. */
+export const isOnWeb = (s: Pick<Space, 'visible'>) => s.visible !== false;
 
 /** Ids de las imágenes que salen en la web publicada. */
 export function publishedSiteMediaIds(src: Pick<PublishedSiteSources, 'restaurant' | 'spaces' | 'dishes'>): string[] {
@@ -137,7 +143,7 @@ export function publishedSiteMediaIds(src: Pick<PublishedSiteSources, 'restauran
   for (const use of restaurantMediaUses(publishedRestaurantContent(src.restaurant))) ids.add(use.assetId);
   const publishedSpaceIds = new Set<string>();
   for (const s of src.spaces) {
-    const content = publishedSpaceContent(s);
+    const content = isOnWeb(s) ? publishedSpaceContent(s) : null;
     if (!content) continue;
     publishedSpaceIds.add(s.id);
     for (const id of spaceMediaIds(content)) ids.add(id);
@@ -163,12 +169,12 @@ export function buildPublishedSite(
 
   const spaces: PublishedSpace[] = [];
   for (const s of [...src.spaces].sort(byOrder)) {
-    const spaceContent = publishedSpaceContent(s);
+    const spaceContent = isOnWeb(s) ? publishedSpaceContent(s) : null;
     if (!spaceContent) continue;
     const schedule = s.publishedSnapshot?.schedule ?? s.schedule;
 
-    const menu = (kind: DishKind) => src.dishCategories
-      .filter(c => c.spaceId === s.id && c.kind === kind)
+    const menu = (kind: DishKind, partId?: string) => src.dishCategories
+      .filter(c => c.spaceId === s.id && c.kind === kind && (!partId || c.partId === partId))
       .sort(byOrder)
       .map(c => ({
         id: c.id,
@@ -181,6 +187,11 @@ export function buildPublishedSite(
       .filter(c => c.items.length > 0);
     const dishCategories = menu('dish').map(({ items, ...c }) => ({ ...c, dishes: items }));
     const drinkCategories = menu('drink').map(({ items, ...c }) => ({ ...c, drinks: items }));
+    const menuParts = (src.menuParts ?? [])
+      .filter(p => p.spaceId === s.id)
+      .sort(byOrder)
+      .map(p => ({ id: p.id, name: p.name ?? {}, categories: menu('custom', p.id) }))
+      .filter(p => p.categories.length > 0);
 
     const wineCategories = src.wineCategories
       .filter(c => c.spaceId === s.id)
@@ -207,7 +218,8 @@ export function buildPublishedSite(
       schedule: WEEK.map(day => ({ day, shifts: schedule.find(d => d.day === day)?.shifts ?? [] })),
       dishCategories,
       drinkCategories,
-      wineCategories
+      wineCategories,
+      menuParts
     });
   }
 

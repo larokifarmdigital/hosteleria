@@ -95,7 +95,7 @@ export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeI
 
           <section aria-labelledby="picker-library">
             <h3 id="picker-library" className="m-0 mb-2.5 text-[14px] font-bold">{allowVideo ? 'Tus fotos y vídeos' : 'Tus fotos'}</h3>
-            <QueryBoundary queries={[mediaQuery]}>
+            <QueryBoundary queries={[mediaQuery]} skeleton="grid">
               {media.length === 0 ? (
                 <p className="m-0 text-[13.5px] text-[color:var(--color-muted)]">
                   {mediaQuery.data?.length ? 'Ya has añadido todas tus fotos. Sube una nueva si necesitas más.' : 'Todavía no has subido ninguna foto.'}
@@ -106,7 +106,7 @@ export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeI
                     const isCurrent = asset.id === currentId;
                     const needsAlt = missingAltLocales(asset, scope.locales).length > 0;
                     const isPicked = picked.includes(asset.id);
-                    const label = mediaLabel(asset, scope.defaultLocale);
+                    const label = mediaLabel(asset, scope.activeLocale ?? scope.defaultLocale);
                     const kind = isVideoAsset(asset) ? 'el vídeo' : 'la foto';
                     return (
                       <li key={asset.id} className="relative">

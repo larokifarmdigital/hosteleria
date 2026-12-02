@@ -7,3 +7,4 @@ export * from './models/siteStatus';
 export * from './repositories/publishedSiteRepository';
 export * from './services/rebuildHookCaller';
 export * from './services/siteProbe';
+export * from './models/publishRequirements';

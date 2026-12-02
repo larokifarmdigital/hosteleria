@@ -1,9 +1,10 @@
 import { i18nMissingLocales, type I18nValue } from '@/core/shared/domain';
-import type { Dish, DishCategory, Wine, WineCategory } from '@/core/menu/domain';
+import type { Dish, DishCategory, MenuPart, Wine, WineCategory } from '@/core/menu/domain';
 import type { LegalPage, LegalPageType } from '@/core/legal/domain';
 import type { MediaAsset } from '@/core/media/domain';
 import { EDITABLE_UI_TEXT_LABELS, restaurantMediaUses, restaurantTranslatableTexts, type Restaurant } from '@/core/restaurants/domain';
 import { spaceMediaIds, spaceTranslatableTexts, type Space } from '@/core/spaces/domain';
+import { publishRequirements, type PublishRequirement } from './publishRequirements';
 
 /**
  * Lo que le falta al contenido de un restaurante para estar completo, calculado
@@ -27,6 +28,7 @@ export type PendingTask =
   | { type: 'image_descriptions'; target: { kind: 'media' }; count: number; locales: string[] }
   /** Espacio sin ningún turno: la web lo enseña como cerrado toda la semana. */
   | { type: 'no_schedule'; target: { kind: 'space'; spaceId: string; spaceName: string } }
+  | { type: 'required'; target: { kind: 'restaurant' }; items: PublishRequirement[] }
   /** Nunca publicado, o con cambios guardados que la web aún no enseña. */
   | { type: 'unpublished'; target: { kind: 'restaurant' } | { kind: 'space'; spaceId: string; spaceName: string }; neverPublished: boolean };
 
@@ -35,6 +37,7 @@ export interface PendingTaskSources {
   spaces: Space[];
   dishCategories: DishCategory[];
   dishes: Dish[];
+  menuParts?: MenuPart[];
   wineCategories: WineCategory[];
   wines: Wine[];
   legalPages: LegalPage[];
@@ -46,7 +49,7 @@ const UI_TEXT_LABELS = new Set(Object.values(EDITABLE_UI_TEXT_LABELS));
 
 function areaOf(label: string): RestaurantArea {
   if (UI_TEXT_LABELS.has(label)) return 'uiTexts';
-  if (label.endsWith('en Google') || label.startsWith('Resumen para asistentes')) return 'search';
+  if (label.endsWith('en Google')) return 'search';
   return 'content';
 }
 
@@ -74,7 +77,8 @@ export function buildPendingTasks(src: PendingTaskSources): PendingTask[] {
   const r = src.restaurant;
   const locales = r.activeLocaleCodes;
   const tasks: PendingTask[] = [];
-  const spaces = [...src.spaces].sort((a, b) => a.order - b.order);
+  // Un espacio oculto no sale en la web: no pide nada para publicar.
+  const spaces = src.spaces.filter(s => s.visible !== false).sort((a, b) => a.order - b.order);
 
   // 1. Publicación: lo primero, porque decide si la web enseña algo.
   const neverPublished = !r.publishedSnapshot;
@@ -84,6 +88,9 @@ export function buildPendingTasks(src: PendingTaskSources): PendingTask[] {
       tasks.push({ type: 'unpublished', target: { kind: 'space', spaceId: s.id, spaceName: s.name }, neverPublished: !s.publishedSnapshot });
     }
   }
+
+  const required = publishRequirements(r, spaces, src.legalPages);
+  if (required.length > 0) tasks.push({ type: 'required', target: { kind: 'restaurant' }, items: required });
 
   // 2. Horarios.
   for (const s of spaces) {
@@ -104,9 +111,15 @@ export function buildPendingTasks(src: PendingTaskSources): PendingTask[] {
       tasks.push(...translationTask({ kind: 'space', ...at }, gapsOf(spaceTranslatableTexts(s), locales), locales));
 
       for (const menu of ['dishes', 'drinks'] as const) {
-        const categories = src.dishCategories.filter(c => c.spaceId === s.id && c.kind === (menu === 'drinks' ? 'drink' : 'dish'));
+        const categories = src.dishCategories.filter(c => c.spaceId === s.id && (menu === 'drinks' ? c.kind === 'drink' : c.kind !== 'drink'));
         const ids = new Set(categories.map(c => c.id));
         const gaps: Gap[] = [];
+        if (menu === 'dishes') {
+          for (const p of (src.menuParts ?? []).filter(p => p.spaceId === s.id)) {
+            const missing = i18nMissingLocales(p.name, locales);
+            if (missing.length > 0) gaps.push({ label: `Parte «${nameOf(p.name, r.defaultLocaleCode)}»`, locales: missing });
+          }
+        }
         for (const c of categories) {
           const missing = i18nMissingLocales(c.name, locales);
           if (missing.length > 0) gaps.push({ label: `Categoría «${nameOf(c.name, r.defaultLocaleCode)}»`, locales: missing });

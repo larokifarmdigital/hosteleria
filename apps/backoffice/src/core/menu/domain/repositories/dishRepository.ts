@@ -1,4 +1,4 @@
-import type { Dish, DishCategory, DishKind } from '../models/dish';
+import type { Dish, DishCategory, DishKind, MenuPart } from '../models/dish';
 import type { I18nValue } from '@/core/shared/domain';
 
 export interface DishRepository {
@@ -22,12 +22,21 @@ export interface DishRepository {
   listCategories(spaceId?: string, kind?: DishKind): Promise<DishCategory[]>;
   findCategoryById(id: string): Promise<DishCategory | null>;
 
-  createCategory(input: { spaceId: string; name: I18nValue; order: number; kind?: DishKind }): Promise<DishCategory>;
+  createCategory(input: { spaceId: string; name: I18nValue; order: number; kind?: DishKind; partId?: string | null }): Promise<DishCategory>;
   updateCategory(id: string, patch: { name?: I18nValue; order?: number }): Promise<void>;
 
-  /** Vuelve a crear (o deja como estaban) categorías y platos con sus ids: recuperar lo publicado. */
-  restore(categories: DishCategory[], dishes: Dish[]): Promise<void>;
+  /** Recrea partes, categorías y platos con sus ids (recuperar lo publicado). */
+  restore(categories: DishCategory[], dishes: Dish[], parts?: MenuPart[]): Promise<void>;
 
   /** Restrict: lanza `CategoryHasDishesError` si la categoría tiene platos. */
   deleteCategory(id: string): Promise<void>;
+  deleteCategoryWithItems(id: string): Promise<void>;
+  deleteKind(spaceId: string, kind: 'dish' | 'drink'): Promise<void>;
+
+  listParts(spaceId?: string): Promise<MenuPart[]>;
+  findPartById(id: string): Promise<MenuPart | null>;
+  createPart(input: { spaceId: string; name: I18nValue; order: number }): Promise<MenuPart>;
+  updatePart(id: string, patch: { name?: I18nValue }): Promise<void>;
+  reorderParts(ids: string[]): Promise<void>;
+  deletePart(id: string): Promise<void>;
 }

@@ -110,15 +110,27 @@ export interface RowAction {
 }
 
 /** Menú «⋯» de una fila: lo que no merece un botón propio. */
-export function RowMenu({ name, actions, className }: { name: string; actions: RowAction[]; className?: string }) {
+/** Con `triggerLabel`, el botón enseña ese texto además del icono «⋯». */
+export function RowMenu({ name, actions, className, triggerLabel }: { name: string; actions: RowAction[]; className?: string; triggerLabel?: string }) {
   const visible = actions.filter(Boolean);
   if (visible.length === 0) return null;
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button type="button" aria-label={`Más acciones: ${name}`} className={cn(ROW_ICON_BUTTON, className)}>
-          <MoreHorizontal aria-hidden className="h-[18px] w-[18px]" />
-        </button>
+        {triggerLabel ? (
+          <button
+            type="button"
+            aria-label={`${triggerLabel}: ${name}`}
+            className={cn('inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[8px] border border-[color:var(--color-control)] bg-white px-3 text-[13.5px] font-medium text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]', className)}
+          >
+            <MoreHorizontal aria-hidden className="h-4 w-4" />
+            {triggerLabel}
+          </button>
+        ) : (
+          <button type="button" aria-label={`Más acciones: ${name}`} className={cn(ROW_ICON_BUTTON, className)}>
+            <MoreHorizontal aria-hidden className="h-[18px] w-[18px]" />
+          </button>
+        )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={4} className="z-[60] min-w-[190px] rounded-[10px] border border-[color:var(--color-border)] bg-white p-1 shadow-[var(--shadow-md)]">

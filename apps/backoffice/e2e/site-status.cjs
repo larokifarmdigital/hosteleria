@@ -122,7 +122,7 @@ const SP = `/restaurants/pruebas/spaces/${state.SPACE}`;
       // Carta: ya no lleva aviso del estado de la web; sus cambios salen al publicar.
       mock = site({ state: 'updating' });
       await p.goto(`${BASE}/dishes?r=pruebas`);
-      await p.getByRole('navigation', { name: 'Partes de la carta' }).waitFor();
+      await p.getByRole('tablist', { name: 'Partes de la carta' }).waitFor();
       await p.waitForTimeout(1500);
       check('la carta no enseña el estado de la web', (await p.getByRole('main').getByRole('status').filter({ hasText: /La web se está/ }).count()) === 0);
       await ctx.close();

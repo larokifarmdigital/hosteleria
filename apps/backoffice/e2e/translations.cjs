@@ -173,7 +173,13 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fail++; conso
     await page.waitForTimeout(400);
     await dlg.getByRole('button', { name: 'Cancelar' }).click();
 
-    await page.getByRole('navigation', { name: 'Partes de la carta' }).getByRole('link', { name: /Vinos/ }).click();
+    const winesTab = page.getByRole('tablist', { name: 'Partes de la carta' }).getByRole('tab', { name: /^Vinos/ });
+    if (await winesTab.count()) await winesTab.click();
+    else {
+      await page.getByRole('button', { name: 'Añadir parte' }).click();
+      await page.getByRole('dialog').getByLabel('Vinos').check();
+      await page.getByRole('dialog').getByRole('button', { name: 'Añadir' }).click();
+    }
     await page.waitForTimeout(800);
     const has = await page.getByLabel('Mostrar').count() ? await page.getByLabel('Mostrar').locator('option').allInnerTexts() : ['(sin categorías de vino)'];
     console.log('   filtro en vinos:', JSON.stringify(has));

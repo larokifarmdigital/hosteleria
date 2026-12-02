@@ -179,23 +179,15 @@ function SpaceDraftHost({ space, children }: { space: Space; children: React.Rea
 
   const autosave = useAutosave({
     form,
-    // Una portada con foto no se guarda sin su descripción en todos los idiomas.
-    check: values => {
-      if (!values.hero.imageAssetId) return null;
-      const missing = locales.find(code => !values.hero.imageAlt[code]?.trim());
-      return missing ? { path: `hero.imageAlt.${missing}`, message: `Describe la foto en ${localeNames[missing] ?? missing.toUpperCase()}.` } : null;
-    },
     save: async values => {
       await patch.mutateAsync(spaceForm.toPatch(values, current.current));
       void qc.invalidateQueries({ queryKey: qk.pendingTasks.all });
     }
   });
 
-  const heroImageId = useWatch({ control: form.control, name: 'hero.imageAssetId' });
   const translations = useTranslationStatus({
     control: form.control,
-    // La descripción de la foto solo cuenta si hay foto.
-    fields: heroImageId ? [...spaceForm.TRANSLATABLE, spaceForm.IMAGE_ALT] : spaceForm.TRANSLATABLE,
+    fields: spaceForm.TRANSLATABLE,
     locales,
     localeNames,
     onGo: (name, code) => {

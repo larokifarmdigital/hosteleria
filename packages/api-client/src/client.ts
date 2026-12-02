@@ -7,6 +7,7 @@ import type {
   Restaurant,
   Space,
   DishCategory,
+  MenuPart,
   Dish,
   DishKind,
   WineCategory,
@@ -201,7 +202,7 @@ export function createApiClient(opts: ApiClientOpts) {
         slug: string; name: string; type?: Space['type']; descriptor?: string; isDefault?: boolean;
       }) =>
         req<{ space: Space }>(`/restaurants/${restaurantSlug}/spaces`, { method: 'POST', body: JSON.stringify(body) }).then(r => r.space),
-      patch: (restaurantSlug: string, spaceId: string, body: Partial<Pick<Space, 'name' | 'type' | 'descriptor' | 'isDefault' | 'order' | 'coverGradient' | 'state' | 'hero' | 'manifesto' | 'schedule' | 'gallery' | 'scheduleTexts' | 'address' | 'mapUrl' | 'bookingContact'>>) =>
+      patch: (restaurantSlug: string, spaceId: string, body: Partial<Pick<Space, 'name' | 'type' | 'descriptor' | 'isDefault' | 'visible' | 'order' | 'coverGradient' | 'state' | 'hero' | 'manifesto' | 'schedule' | 'gallery' | 'scheduleTexts' | 'address' | 'mapUrl' | 'bookingContact'>>) =>
         req<{ space: Space }>(`/restaurants/${restaurantSlug}/spaces/${spaceId}`, { method: 'PATCH', body: JSON.stringify(body) }).then(r => r.space),
       delete: (restaurantSlug: string, spaceId: string) =>
         req<{ ok: true }>(`/restaurants/${restaurantSlug}/spaces/${spaceId}`, { method: 'DELETE' }),
@@ -233,7 +234,7 @@ export function createApiClient(opts: ApiClientOpts) {
       list: (restaurantSlug: string) =>
         req<{ legalPages: LegalPage[] }>(`/restaurants/${restaurantSlug}/legal-pages`).then(r => r.legalPages),
       /** Crea la página o sustituye la que hubiera de ese tipo. */
-      save: (restaurantSlug: string, type: LegalPageType, body: Pick<LegalPage, 'title' | 'content' | 'lastUpdated'>) =>
+      save: (restaurantSlug: string, type: LegalPageType, body: Pick<LegalPage, 'title' | 'content'>) =>
         req<{ legalPage: LegalPage }>(`/restaurants/${restaurantSlug}/legal-pages/${type}`, { method: 'PUT', body: JSON.stringify(body) }).then(r => r.legalPage),
       delete: (restaurantSlug: string, type: LegalPageType) =>
         req<{ ok: true }>(`/restaurants/${restaurantSlug}/legal-pages/${type}`, { method: 'DELETE' })
@@ -241,7 +242,7 @@ export function createApiClient(opts: ApiClientOpts) {
 
     // ─── Dishes ─────────────────────────────────────────────────
     dishes: {
-      /** Sin `kind` devuelve platos; con `kind: 'drink'`, bebidas. */
+      /** `kind`: omitido = platos, `drink` = bebidas, `custom` = partes propias. */
       list: (filters?: { restaurantSlug?: string; categoryId?: string; missingLocale?: string; kind?: DishKind }) =>
         req<{ dishes: Dish[] }>(`/dishes${buildQuery(filters)}`).then(r => r.dishes),
       get: (id: string) => req<{ dish: Dish }>(`/dishes/${id}`).then(r => r.dish),
@@ -257,14 +258,26 @@ export function createApiClient(opts: ApiClientOpts) {
       categories: {
         list: (spaceId?: string, kind?: DishKind) =>
           req<{ categories: DishCategory[] }>(`/dishes/categories${buildQuery({ spaceId, kind })}`).then(r => r.categories),
-        create: (body: { spaceId: string; name: I18nString; order?: number; kind?: DishKind }) =>
+        create: (body: { spaceId: string; name: I18nString; order?: number; kind?: DishKind; partId?: string }) =>
           req<{ category: DishCategory }>('/dishes/categories', { method: 'POST', body: JSON.stringify(body) }).then(r => r.category),
         patch: (id: string, body: { name?: I18nString; order?: number }) =>
           req<{ category: DishCategory }>(`/dishes/categories/${id}`, { method: 'PATCH', body: JSON.stringify(body) }).then(r => r.category),
-        delete: (id: string) => req<{ ok: true }>(`/dishes/categories/${id}`, { method: 'DELETE' }),
+        delete: (id: string, opts?: { withItems?: boolean }) =>
+          req<{ ok: true }>(`/dishes/categories/${id}${opts?.withItems ? '?withItems=true' : ''}`, { method: 'DELETE' }),
         /** Las categorías de una carta de un espacio, en su orden nuevo. */
         reorder: (ids: string[]) => req<{ ok: true }>('/dishes/categories/reorder', { method: 'POST', body: JSON.stringify({ ids }) })
-      }
+      },
+      parts: {
+        list: (spaceId: string) => req<{ parts: MenuPart[] }>(`/dishes/parts${buildQuery({ spaceId })}`).then(r => r.parts),
+        create: (body: { spaceId: string; name: I18nString }) =>
+          req<{ part: MenuPart }>('/dishes/parts', { method: 'POST', body: JSON.stringify(body) }).then(r => r.part),
+        patch: (id: string, body: { name?: I18nString }) =>
+          req<{ part: MenuPart }>(`/dishes/parts/${id}`, { method: 'PATCH', body: JSON.stringify(body) }).then(r => r.part),
+        delete: (id: string) => req<{ ok: true }>(`/dishes/parts/${id}`, { method: 'DELETE' }),
+        reorder: (ids: string[]) => req<{ ok: true }>('/dishes/parts/reorder', { method: 'POST', body: JSON.stringify({ ids }) })
+      },
+      deleteMenu: (spaceId: string, kind: 'dish' | 'drink' | 'wine') =>
+        req<{ ok: true }>(`/dishes/menus/${kind}${buildQuery({ spaceId })}`, { method: 'DELETE' })
     },
 
     // ─── Wines ──────────────────────────────────────────────────
@@ -286,7 +299,8 @@ export function createApiClient(opts: ApiClientOpts) {
           req<{ category: WineCategory }>('/wines/categories', { method: 'POST', body: JSON.stringify(body) }).then(r => r.category),
         patch: (id: string, body: { name?: I18nString; order?: number }) =>
           req<{ category: WineCategory }>(`/wines/categories/${id}`, { method: 'PATCH', body: JSON.stringify(body) }).then(r => r.category),
-        delete: (id: string) => req<{ ok: true }>(`/wines/categories/${id}`, { method: 'DELETE' }),
+        delete: (id: string, opts?: { withItems?: boolean }) =>
+          req<{ ok: true }>(`/wines/categories/${id}${opts?.withItems ? '?withItems=true' : ''}`, { method: 'DELETE' }),
         reorder: (ids: string[]) => req<{ ok: true }>('/wines/categories/reorder', { method: 'POST', body: JSON.stringify({ ids }) })
       }
     },
@@ -325,6 +339,9 @@ export function createApiClient(opts: ApiClientOpts) {
         req<{ media: MediaAsset[] }>(`/media${buildQuery(filters)}`).then(r => r.media),
       uploadUrl: (body: { restaurantSlug: string; filename: string; mimeType: string; sizeBytes: number; posterSizeBytes?: number }) =>
         req<UploadUrlResponse>('/media/upload-url', { method: 'POST', body: JSON.stringify(body) }),
+      ai: () => req<{ altText: boolean }>('/media/ai'),
+      suggestAlt: (mediaId: string, locales: string[]) =>
+        req<{ altText: I18nString }>(`/media/${mediaId}/suggest-alt`, { method: 'POST', body: JSON.stringify({ locales }) }).then(r => r.altText),
       usage: (restaurantSlug: string) =>
         req<StorageUsage>(`/media/usage?restaurantSlug=${encodeURIComponent(restaurantSlug)}`),
       confirm: (mediaId: string, body: { width?: number; height?: number; altText?: I18nString }) =>

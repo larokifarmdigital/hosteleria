@@ -15,7 +15,7 @@ export function useSiteStatus(restaurantSlug: string) {
     queryKey: qk.siteStatus.byRestaurant(restaurantSlug),
     queryFn: () => api.siteStatus(restaurantSlug),
     enabled: Boolean(restaurantSlug),
-    staleTime: 0,
+    staleTime: 30_000,
     refetchInterval: q => (q.state.data?.state === 'updating' ? 15_000 : false)
   });
   const { refetch } = query;

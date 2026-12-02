@@ -5,6 +5,7 @@ import { compact, i18nFromForm, i18nToForm, sameContent, type I18nValues } from 
 import { priceFromForm, priceText, priceToForm } from '@/lib/forms/price';
 import { i18nValues, optionalEmail, optionalMap, optionalText, optionalUrl, requiredText } from '@/lib/forms/rules';
 import type { TranslatableField } from '@/lib/forms/translations';
+import { groupsEnabled } from '@/core/restaurants/domain';
 
 // ─── Opciones cerradas ───────────────────────────────────────────
 
@@ -92,31 +93,18 @@ export interface UiTextField {
   label: string;
   hint?: string;
   multiline?: boolean;
+  emphasis?: 'inline' | 'rich';
 }
 
-export const MENU_TITLES = 'Títulos de la carta en la web';
 export const GALLERY_TITLES = 'Título de la galería en la web';
 export const BOOKING_TEXTS = 'Formulario de reserva';
-export const FOOTER_TEXTS = 'Pie de la web';
 
 export const UI_TEXT_BLOCKS: { title: string; fields: UiTextField[] }[] = [
-  {
-    title: MENU_TITLES,
-    fields: [
-      { group: 'sections', key: 'dishesEyebrow', label: 'Carta: antetítulo', hint: 'La frase corta sobre el título, por ejemplo «Nuestra cocina».' },
-      { group: 'sections', key: 'dishesTitle', label: 'Carta: título', hint: 'Por ejemplo, «Carta de temporada».' },
-      { group: 'sections', key: 'winesEyebrow', label: 'Vinos: antetítulo', hint: 'Por ejemplo, «Esta noche, por copa».' },
-      { group: 'sections', key: 'winesTitle', label: 'Vinos: título', hint: 'Por ejemplo, «La carta breve».' },
-      { group: 'sections', key: 'winesFootnote', label: 'Vinos: nota al final de la lista', hint: 'Por ejemplo, «Referencias por botella a consultar».', multiline: true },
-      { group: 'sections', key: 'drinksEyebrow', label: 'Bebidas: antetítulo', hint: 'Por ejemplo, «Tras la barra».' },
-      { group: 'sections', key: 'drinksTitle', label: 'Bebidas: título', hint: 'Por ejemplo, «Para beber».' }
-    ]
-  },
   {
     title: GALLERY_TITLES,
     fields: [
       { group: 'sections', key: 'galleryEyebrow', label: 'Antetítulo', hint: 'Por ejemplo, «El local».' },
-      { group: 'sections', key: 'galleryTitle', label: 'Título', hint: 'Por ejemplo, «Nuestro espacio».' }
+      { group: 'sections', key: 'galleryTitle', label: 'Título', hint: 'Por ejemplo, «Nuestro espacio».', emphasis: 'inline' }
     ]
   },
   {
@@ -125,22 +113,11 @@ export const UI_TEXT_BLOCKS: { title: string; fields: UiTextField[] }[] = [
       { group: 'form', key: 'title', label: 'Título', hint: 'Por ejemplo, «Reserva tu mesa».' },
       { group: 'form', key: 'intro', label: 'Texto de entrada', hint: 'Una frase que invite a reservar.', multiline: true }
     ]
-  },
-  {
-    title: FOOTER_TEXTS,
-    fields: [{ group: 'footer', key: 'byline', label: 'Frase del pie', hint: 'Por ejemplo, «Cocina de mercado en Barcelona».' }]
   }
 ];
 
 const UI_TEXT_FIELDS = UI_TEXT_BLOCKS.flatMap(b => b.fields);
 
-/** Las bebidas solo tienen títulos si el restaurante ya los usa (Ocaña). */
-const DRINKS_KEYS = ['drinksEyebrow', 'drinksTitle'];
-
-export function visibleUiTextFields(fields: UiTextField[], restaurant: Restaurant): UiTextField[] {
-  const sections = (restaurant.uiTexts.sections ?? {}) as Record<string, Record<string, string> | undefined>;
-  return fields.filter(f => !DRINKS_KEYS.includes(f.key) || Object.values(sections[f.key] ?? {}).some(Boolean));
-}
 
 // ─── Esquema ─────────────────────────────────────────────────────
 
@@ -181,6 +158,7 @@ export const schema = z.object({
   acceptsBookings: z.boolean(),
   about: z.object({ eyebrow: i18nValues, title: i18nValues, body: i18nValues, imageAssetIds: z.array(assetId) }),
   groups: z.object({
+    enabled: z.boolean(),
     eyebrow: i18nValues,
     title: i18nValues,
     cta: i18nValues,
@@ -271,6 +249,7 @@ export function toForm(r: Restaurant): FormValues {
       imageAssetIds: r.about.imageAssetIds ?? []
     },
     groups: {
+      enabled: groupsEnabled(r.groups),
       eyebrow: tx(r.groups.eyebrow),
       title: tx(r.groups.title),
       cta: tx(r.groups.cta),
@@ -347,6 +326,7 @@ export function toPatch(values: FormValues, r: Restaurant): PatchInput {
       imageAssetIds: values.about.imageAssetIds
     },
     groups: {
+      enabled: values.groups.enabled,
       eyebrow: tx(r.groups.eyebrow, values.groups.eyebrow),
       title: tx(r.groups.title, values.groups.title),
       cta: tx(r.groups.cta, values.groups.cta),
@@ -441,7 +421,6 @@ export const ABOUT = 'Sobre nosotros';
 export const GROUPS = 'Grupos y eventos';
 export const FAQ = 'Preguntas frecuentes';
 export const HOME_BLOCKS = 'Bloques destacados';
-export const AI = 'Resumen para asistentes de IA';
 export const BRAND_ICON = 'Icono de la web';
 
 /** Textos traducibles del formulario tal como está ahora: las listas cambian de tamaño. */
@@ -449,20 +428,23 @@ export function translatableFields(values: Partial<FormValues>, restaurant: Rest
   const fields: TranslatableField[] = [
     { name: 'about.eyebrow', label: 'Antetítulo', section: ABOUT },
     { name: 'about.title', label: 'Título', section: ABOUT },
-    { name: 'about.body', label: 'Texto', section: ABOUT },
-    { name: 'groups.eyebrow', label: 'Antetítulo', section: GROUPS },
-    { name: 'groups.title', label: 'Título', section: GROUPS },
-    { name: 'groups.cta', label: 'Texto del botón', section: GROUPS }
+    { name: 'about.body', label: 'Texto', section: ABOUT }
   ];
-  values.groups?.highlights?.forEach((_, i) => fields.push({ name: `groups.highlights.${i}.text`, label: `Punto destacado ${i + 1}`, section: GROUPS }));
-  values.groups?.features?.forEach((_, i) => {
-    fields.push({ name: `groups.features.${i}.label`, label: `Ventaja ${i + 1}, título`, section: GROUPS });
-    fields.push({ name: `groups.features.${i}.text`, label: `Ventaja ${i + 1}, texto`, section: GROUPS });
-  });
+  if (values.groups?.enabled !== false) {
+    fields.push(
+      { name: 'groups.eyebrow', label: 'Antetítulo', section: GROUPS },
+      { name: 'groups.title', label: 'Título', section: GROUPS },
+      { name: 'groups.cta', label: 'Texto del botón', section: GROUPS }
+    );
+    values.groups?.highlights?.forEach((_, i) => fields.push({ name: `groups.highlights.${i}.text`, label: `Punto destacado ${i + 1}`, section: GROUPS }));
+    values.groups?.features?.forEach((_, i) => {
+      fields.push({ name: `groups.features.${i}.label`, label: `Ventaja ${i + 1}, título`, section: GROUPS });
+      fields.push({ name: `groups.features.${i}.text`, label: `Ventaja ${i + 1}, texto`, section: GROUPS });
+    });
+  }
   fields.push(
     { name: 'faq.eyebrow', label: 'Antetítulo', section: FAQ },
-    { name: 'faq.title', label: 'Título', section: FAQ },
-    { name: 'faq.titleAccent', label: 'Parte destacada del título', section: FAQ }
+    { name: 'faq.title', label: 'Título', section: FAQ }
   );
   values.faq?.items?.forEach((_, i) => {
     fields.push({ name: `faq.items.${i}.question`, label: `Pregunta ${i + 1}`, section: FAQ });
@@ -474,14 +456,13 @@ export function translatableFields(values: Partial<FormValues>, restaurant: Rest
     fields.push({ name: `homeBlocks.${i}.ctaText`, label: `Bloque ${i + 1}, texto del botón`, section: HOME_BLOCKS });
   });
   for (const { title, fields: blockFields } of UI_TEXT_BLOCKS) {
-    for (const f of visibleUiTextFields(blockFields, restaurant)) {
+    for (const f of blockFields) {
       fields.push({ name: `uiTexts.${f.group}.${f.key}`, label: f.label, section: title });
     }
   }
   fields.push(
     { name: 'seo.title', label: 'Título', section: GOOGLE },
-    { name: 'seo.description', label: 'Descripción', section: GOOGLE },
-    { name: 'aiSummary', label: 'Resumen', section: AI }
+    { name: 'seo.description', label: 'Descripción', section: GOOGLE }
   );
   return fields;
 }

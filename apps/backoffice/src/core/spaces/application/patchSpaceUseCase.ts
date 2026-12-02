@@ -21,9 +21,19 @@ export class MustHaveDefaultSpaceError extends DomainError {
   }
 }
 
+export class DefaultSpaceHiddenError extends DomainError {
+  readonly code = 'DEFAULT_SPACE_HIDDEN';
+  readonly status = 409;
+  constructor() {
+    super('El espacio principal no se puede ocultar. Elige antes otro espacio como principal.');
+    this.name = 'DefaultSpaceHiddenError';
+  }
+}
+
 export interface PatchSpaceInput extends Partial<SpaceContent> {
   type?: SpaceType;
   isDefault?: boolean;
+  visible?: boolean;
   order?: number;
   state?: PublishState;
   schedule?: ScheduleDay[];
@@ -35,8 +45,7 @@ export class PatchSpaceUseCase {
     private readonly restaurants: RestaurantRepository
   ) {}
 
-  /** `allowIncompleteTranslations`: publicar aunque falte traducir algo (solo «Publicar», y no la primera vez). */
-  async execute(restaurantId: string, spaceId: string, input: PatchSpaceInput, actorId: string, opts: { allowIncompleteTranslations?: boolean } = {}): Promise<Space> {
+  async execute(restaurantId: string, spaceId: string, input: PatchSpaceInput, actorId: string): Promise<Space> {
     const s = await this.spaces.findById(spaceId);
     if (!s || s.restaurantId !== restaurantId) throw new SpaceNotFoundError(spaceId);
 
@@ -47,6 +56,11 @@ export class PatchSpaceUseCase {
       if (!otherDefault) throw new MustHaveDefaultSpaceError();
     }
 
+    // El principal es la portada de la web: tiene que verse.
+    const willBeDefault = input.isDefault ?? s.isDefault;
+    const willBeVisible = input.visible ?? s.visible;
+    if (willBeDefault && !willBeVisible) throw new DefaultSpaceHiddenError();
+
     // El contenido tal como queda tras este PATCH: lo guardado más lo que llega.
     const content = {} as Record<string, unknown>;
     const patch: Partial<Space> = {};
@@ -55,7 +69,7 @@ export class PatchSpaceUseCase {
       if (input[key] !== undefined) (patch as Record<string, unknown>)[key] = input[key];
     }
 
-    if (input.state === 'published' && !opts.allowIncompleteTranslations) {
+    if (input.state === 'published') {
       const restaurant = await this.restaurants.findById(restaurantId);
       assertTranslationsComplete(spaceTranslatableTexts(content as SpaceContent), restaurant?.activeLocaleCodes ?? []);
     }
@@ -64,6 +78,7 @@ export class PatchSpaceUseCase {
     if (input.order !== undefined) patch.order = input.order;
     if (input.state !== undefined) patch.state = input.state;
     if (input.isDefault !== undefined) patch.isDefault = input.isDefault;
+    if (input.visible !== undefined) patch.visible = input.visible;
 
     await this.spaces.update(spaceId, patch, actorId);
 

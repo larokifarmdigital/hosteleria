@@ -9,7 +9,8 @@ const options = (restaurantSlug: string, stamp = 0) => ({
   queryKey: qk.pendingTasks.byRestaurant(restaurantSlug, stamp),
   queryFn: () => api.pendingTasks(restaurantSlug),
   enabled: Boolean(restaurantSlug),
-  staleTime: 0,
+  // Cualquier guardado la invalida (MutationCache): al cambiar de sección no hace falta repetirla.
+  staleTime: 30_000,
   placeholderData: keepPreviousData
 });
 

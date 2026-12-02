@@ -22,8 +22,7 @@ const typeParamSchema = z.object({ type: z.enum(LEGAL_PAGE_TYPES) });
 const saveSchema = z.object({
   title: i18nSchema,
   // Markdown. 60 000 caracteres por idioma cubren de sobra una política de privacidad.
-  content: z.record(z.string().max(60_000)),
-  lastUpdated: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'formato AAAA-MM-DD').nullable().default(null)
+  content: z.record(z.string().max(60_000))
 });
 
 /** Montadas en `/restaurants/:slug/legal-pages`. */

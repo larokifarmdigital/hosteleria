@@ -1,0 +1,1 @@
+ALTER TABLE "spaces" ADD COLUMN "visible" boolean DEFAULT true NOT NULL;

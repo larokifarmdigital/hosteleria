@@ -10,12 +10,15 @@ const call = async (method, path, body, headers = {}) => {
 const api = (method, path, body) => call(method, path, body, { cookie });
 const pub = (path, headers) => call('GET', '/public' + path, undefined, headers);
 const state = require('./pruebas-state.cjs')(api);
+// Publicar pide la web completa: se completa «pruebas» y se deshace.
+const complete = require('./complete-pruebas.cjs')(state, api);
 const all = (t) => ({ es: t, ca: t + ' (ca)', en: t + ' (en)' });
 let pass = 0, fail = 0;
 const check = (name, ok, extra = '') => { ok ? pass++ : fail++; console.log(`${ok ? '  ok ' : 'FAIL '} ${name}${!ok && extra !== '' ? ' — ' + (typeof extra === 'string' ? extra : JSON.stringify(extra)) : ''}`); };
 
 (async () => {
   const before = await state.read();
+  const completed = await complete();
   let dishToRestore = null;
   try {
     const me = await api('GET', '/restaurants/pruebas');
@@ -112,7 +115,8 @@ const check = (name, ok, extra = '') => { ok ? pass++ : fail++; console.log(`${o
   } catch (e) { fail++; console.log('EXCEPCIÓN', e.message); }
   finally {
     if (dishToRestore) await api('PATCH', `/dishes/${dishToRestore.id}`, { active: true });
-    const diff = await state.restore(before);
+    await completed.undo();
+    const diff = await state.restore(before, completed.media);
     console.log('«pruebas» restaurado; diferencias:', JSON.stringify(diff));
     if (diff.length) fail++;
     const z = await pub('/restaurants/pruebas');

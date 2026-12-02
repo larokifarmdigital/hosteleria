@@ -24,8 +24,8 @@ export const SECTIONS: SectionMeta[] = [
   { key: 'contact', label: 'Contacto y reservas', hint: 'Nombre, dirección, teléfono, redes y cómo se reserva.' },
   { key: 'languages', label: 'Idiomas', hint: 'En qué idiomas se puede leer la web.' },
   { key: 'cover', label: 'Portada', hint: 'Lo primero que se ve al entrar en la web: título, foto, botón y el texto de presentación.', perSpace: true },
-  { key: 'home', label: 'Tarjetas de los espacios', hint: 'Las tarjetas de la página de inicio que llevan a cada espacio.' },
-  { key: 'menu', label: 'Carta', hint: 'Platos, vinos y bebidas. Los cambios se guardan solos y salen en tu web al pulsar «Publicar cambios».', perSpace: true },
+  { key: 'home', label: 'Bloques destacados', hint: 'Tarjetas con foto, texto y botón que llevan a una parte de tu web.' },
+  { key: 'menu', label: 'Carta', hint: 'Platos, vinos, bebidas y las partes que quieras crear («Postres», «Cafés»…). Los cambios se guardan solos y salen en tu web al pulsar «Publicar cambios».', perSpace: true },
   { key: 'photos', label: 'Galería', hint: 'Las fotos de la galería, en el orden en que se ven.', perSpace: true },
   { key: 'about', label: 'Sobre nosotros', hint: 'La historia del restaurante, con sus fotos.' },
   { key: 'groups', label: 'Grupos y celebraciones', hint: 'Comidas de grupo, celebraciones y empresas. En la página de inicio va hacia el final, justo antes de las preguntas frecuentes.' },
@@ -40,7 +40,7 @@ export const SECTIONS: SectionMeta[] = [
 /** Con un solo espacio: lo de cada semana, la web de arriba abajo y la información del local. */
 export const SECTION_GROUPS: { label: string; keys: SectionKey[] }[] = [
   { label: 'Día a día', keys: ['menu', 'hours'] },
-  { label: 'Páginas de la web', keys: ['cover', 'home', 'photos', 'about', 'groups', 'faq'] },
+  { label: 'Páginas de la web', keys: ['cover', 'photos', 'home', 'about', 'groups', 'faq'] },
   { label: 'Datos del negocio', keys: ['contact', 'languages', 'search', 'legal', 'spaces'] }
 ];
 
@@ -53,6 +53,7 @@ export interface NavEntry {
   key: SectionKey;
   /** Espacio que abre, en la página de un espacio. */
   e?: string;
+  hidden?: boolean;
   /** Partes de la página, en pestañas. */
   tabs?: SectionKey[];
 }
@@ -69,9 +70,10 @@ const BUSINESS_KEYS: SectionKey[] = ['contact', 'languages', 'search', 'legal', 
  * y una página por espacio (cada una con sus partes en pestañas, siempre las
  * mismas), y aparte lo del negocio, que vale para toda la web y no lleva pestañas.
  */
-export function editorNav(spaces: { id: string; name: string; type: string; isDefault: boolean }[], visible: (key: SectionKey) => boolean, current: SectionKey): NavGroup[] {
+export function editorNav(spaces: { id: string; name: string; type: string; isDefault: boolean; visible?: boolean }[], visible: (key: SectionKey) => boolean, current: SectionKey): NavGroup[] {
   const kind = localKindOf(spaces);
   const plain = (key: SectionKey): NavEntry => ({ id: key, label: sectionMeta(key, kind).label, key });
+  // Un espacio oculto sigue en el menú (marcado) para poder editarlo.
   if (spaces.length < 2) return SECTION_GROUPS.map(g => ({ label: g.label, entries: g.keys.filter(visible).map(plain) }));
   const homeTabs = HOME_TABS.filter(visible);
   // Al pasar de un espacio a otro se queda en la misma parte: de la carta de uno a la del otro.
@@ -81,7 +83,7 @@ export function editorNav(spaces: { id: string; name: string; type: string; isDe
       label: 'Páginas de la web',
       entries: [
         { id: 'home', label: 'Página de inicio', key: homeTabs.includes(current) ? current : homeTabs[0], tabs: homeTabs },
-        ...spaces.map(s => ({ id: `space-${s.id}`, label: s.name, key: spaceKey, e: s.id, tabs: SPACE_TABS }))
+        ...spaces.map(s => ({ id: `space-${s.id}`, label: s.name, key: spaceKey, e: s.id, tabs: SPACE_TABS, hidden: s.visible === false }))
       ]
     },
     { label: 'Datos del negocio', entries: BUSINESS_KEYS.map(plain) }
@@ -163,7 +165,8 @@ function uiTextSectionOf(path: string): SectionKey {
 
 export const restaurantSectionOf = (path: string): SectionKey =>
   path.startsWith('uiTexts.') ? uiTextSectionOf(path) : RESTAURANT_SECTION_OF[path.split('.')[0]] ?? 'contact';
-export const spaceSectionOf = (path: string): SectionKey => SPACE_SECTION_OF[path.split('.')[0]] ?? 'cover';
+export const spaceSectionOf = (path: string): SectionKey =>
+  /^hero\.meta(Left|Right)/.test(path) ? 'hours' : SPACE_SECTION_OF[path.split('.')[0]] ?? 'cover';
 
 /** Dirección de una sección del editor. */
 export function sectionHref(slug: string, section: SectionKey, extra: Record<string, string | undefined> = {}): string {

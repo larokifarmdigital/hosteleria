@@ -93,6 +93,7 @@ export class DrizzleSpaceRepository implements SpaceRepository {
     if (patch.type !== undefined) updates.type = patch.type;
     if (patch.isDefault !== undefined) updates.isDefault = patch.isDefault;
     if (patch.order !== undefined) updates.order = patch.order;
+    if (patch.visible !== undefined) updates.visible = patch.visible;
     if (patch.state !== undefined) updates.state = patch.state;
 
     await this.db.update(spaces).set(updates).where(eq(spaces.id, id));

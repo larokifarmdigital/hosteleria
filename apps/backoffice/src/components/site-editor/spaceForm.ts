@@ -7,22 +7,23 @@ import type { TranslatableField } from '@/lib/forms/translations';
 
 // Formulario de un espacio: lo que se valida, cómo se pasa del api al formulario y vuelta.
 
-const HERO_FIELDS = ['title', 'subtitle', 'note', 'metaLeft', 'metaRight', 'cta', 'imageAlt'] as const;
+// `imageAlt` no se edita aquí: la descripción vive en la foto. `toPatch` conserva la que hubiera.
+const HERO_FIELDS = ['title', 'subtitle', 'note', 'metaLeft', 'metaRight', 'cta'] as const;
 const MANIFESTO_FIELDS = ['eyebrow', 'text'] as const;
 
 export const COVER = 'Portada';
 export const INTRO = 'Texto de presentación';
+export const HOURS_DATA = 'Datos junto al horario';
 export const TRANSLATABLE: TranslatableField[] = [
   { name: 'hero.title', label: 'Título', section: COVER },
   { name: 'hero.subtitle', label: 'Subtítulo', section: COVER },
-  { name: 'hero.note', label: 'Texto breve', section: COVER },
-  { name: 'hero.metaLeft', label: 'Dato a la izquierda', section: COVER },
-  { name: 'hero.metaRight', label: 'Dato a la derecha', section: COVER },
+  { name: 'hero.note', label: 'Texto breve', section: INTRO },
+  { name: 'hero.metaLeft', label: 'Primer dato', section: HOURS_DATA },
+  { name: 'hero.metaRight', label: 'Segundo dato', section: HOURS_DATA },
   { name: 'hero.cta', label: 'Texto del botón', section: COVER },
   { name: 'manifesto.eyebrow', label: 'Antetítulo', section: INTRO },
   { name: 'manifesto.text', label: 'Texto', section: INTRO }
 ];
-export const IMAGE_ALT: TranslatableField = { name: 'hero.imageAlt', label: 'Descripción de la foto', section: COVER };
 
 export const schema = z.object({
   name: requiredText(120),
@@ -34,7 +35,6 @@ export const schema = z.object({
     metaLeft: i18nValues,
     metaRight: i18nValues,
     cta: i18nValues,
-    imageAlt: i18nValues,
     /** Vacío = sin foto. */
     imageAssetId: z.string()
   }),

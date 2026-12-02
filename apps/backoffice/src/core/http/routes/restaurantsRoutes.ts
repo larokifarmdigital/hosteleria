@@ -218,6 +218,7 @@ const patchSchema = z.object({
     imageAssetIds: z.array(assetIdSchema).max(CONTENT_LIMITS.aboutPhotos).optional()
   }).optional(),
   groups: z.object({
+    enabled: z.boolean().optional(),
     eyebrow: i18nSchema.optional(),
     title: i18nSchema.optional(),
     cta: i18nSchema.optional(),

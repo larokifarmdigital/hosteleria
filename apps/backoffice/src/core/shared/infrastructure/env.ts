@@ -18,6 +18,7 @@ const EnvSchema = z.object({
   /** Sin él, las rutas `/api/cron/*` rechazan todas las llamadas. */
   CRON_SECRET: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
+  GEMINI_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default('Hosteleria Studio <no-reply@hosteleria.cat>'),
   /** Origen del backoffice: con él se montan los enlaces de invitación y de cambio de contraseña. */
   APP_URL: z.string().url().default('http://localhost:4400'),

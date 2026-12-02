@@ -10,8 +10,10 @@ import { LocaleTabs } from '@/components/space/LocaleTabs';
 import { Field } from '@/components/ui/Field';
 import { TextInput } from '@/components/ui/inputs';
 import { useEditor, useSpaceDraft } from './EditorContext';
-import { COVER, INTRO } from './spaceForm';
+import { COVER, HOURS_DATA, INTRO } from './spaceForm';
 import { CONTENT_LIMITS } from '@/core/shared/domain';
+import { MissingNote } from '@/components/editor/MissingNote';
+import { MIN_GALLERY_ITEMS } from '@/core/site/domain/models/publishRequirements';
 
 export type SpaceSectionKey = 'cover' | 'photos' | 'hours' | 'details' | 'name';
 
@@ -24,7 +26,7 @@ export function SpaceSection({ show }: { show: SpaceSectionKey }) {
   const { register, formState: { errors } } = form;
 
   const i18n = { locales, activeLocale: locale, localeNames, defaultLocale };
-  const mediaScope = { restaurantSlug: restaurant.slug, locales, defaultLocale, localeNames };
+  const mediaScope = { restaurantSlug: restaurant.slug, locales, defaultLocale, localeNames, activeLocale: locale };
   const localeTabs = <LocaleTabs locales={locales} value={locale} onChange={setLocale} names={localeNames} missing={translations.byLocale} first={defaultLocale} />;
 
   return (
@@ -34,10 +36,11 @@ export function SpaceSection({ show }: { show: SpaceSectionKey }) {
           {localeTabs}
           <div className="flex flex-col gap-8">
             <CoverFields i18n={i18n} mediaScope={mediaScope} />
-            <Section title={INTRO} description="Un párrafo que presenta el sitio, justo después de la portada.">
+            <Section title={INTRO} description="Lo que se lee justo después de la portada.">
               <div className="flex flex-col gap-5">
                 <I18nField name="manifesto.eyebrow" label="Texto pequeño sobre el título" hint="Una o dos palabras, por ejemplo «Nuestra casa»." {...i18n} />
-                <I18nField name="manifesto.text" label="Texto" multiline {...i18n} />
+                <I18nField name="manifesto.text" label="Texto" required emphasis="rich" {...i18n} />
+                <I18nField name="hero.note" label="Texto breve" required emphasis="rich" rows={3} recommendedMax={240} hint="Una o dos frases que acompañan a la presentación." {...i18n} />
               </div>
             </Section>
           </div>
@@ -49,7 +52,18 @@ export function SpaceSection({ show }: { show: SpaceSectionKey }) {
       )}
 
       {show === 'hours' && (
-        <ScheduleEditor />
+        <div className="flex flex-col gap-8">
+          <ScheduleEditor />
+          <div>
+            {localeTabs}
+            <Section title={HOURS_DATA} description="Dos datos cortos que acompañan al horario en la web. Opcionales.">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <I18nField name="hero.metaLeft" label="Primer dato" hint="Por ejemplo, «365 días»." {...i18n} />
+                <I18nField name="hero.metaRight" label="Segundo dato" hint="Por ejemplo, «Hasta las 3:00»." {...i18n} />
+              </div>
+            </Section>
+          </div>
+        </div>
       )}
 
       {show === 'name' && (
@@ -70,19 +84,16 @@ export function SpaceSection({ show }: { show: SpaceSectionKey }) {
 }
 
 type I18nProps = { locales: string[]; activeLocale: string; localeNames: Record<string, string>; defaultLocale: string };
-type MediaScope = { restaurantSlug: string; locales: string[]; defaultLocale: string; localeNames: Record<string, string> };
+type MediaScope = { restaurantSlug: string; locales: string[]; defaultLocale: string; localeNames: Record<string, string>; activeLocale?: string };
 
 function CoverFields({ i18n, mediaScope }: { i18n: I18nProps; mediaScope: MediaScope }) {
   const draft = useSpaceDraft()!;
-  const { setValue, control, formState: { errors } } = draft.form;
+  const { setValue, control } = draft.form;
   const heroImageId = useWatch({ control, name: 'hero.imageAssetId' });
-  const altErrorLocale = i18n.locales.find(code => errors.hero?.imageAlt?.[code]);
 
   return (
       <Section title={COVER}>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <I18nField className="md:col-span-2" name="hero.title" label="Título" recommendedMax={42} {...i18n} />
-          <I18nField className="md:col-span-2" name="hero.subtitle" label="Subtítulo" {...i18n} />
           <div className="md:col-span-2">
             <ImageField
               label="Foto o vídeo de portada"
@@ -91,30 +102,14 @@ function CoverFields({ i18n, mediaScope }: { i18n: I18nProps; mediaScope: MediaS
               purpose="hero"
               allowVideo
               assetId={heroImageId || null}
-              onChange={asset => {
-                setValue('hero.imageAssetId', asset?.id ?? '', { shouldDirty: true });
-                // La descripción va con la foto: al cambiarla, entra la de la nueva.
-                if (asset) i18n.locales.forEach(code => setValue(`hero.imageAlt.${code}`, asset.altText?.[code] ?? '', { shouldDirty: true, shouldValidate: true }));
-              }}
+              showDescription
+              onChange={asset => setValue('hero.imageAssetId', asset?.id ?? '', { shouldDirty: true })}
             />
+            {!heroImageId && <MissingNote>Pon una foto o un vídeo: hace falta para poder publicar.</MissingNote>}
           </div>
-          {heroImageId && (
-            <I18nField
-              className="md:col-span-2"
-             
-              name="hero.imageAlt"
-              label="Descripción de la foto"
-              hint="Qué se ve en la foto, para quien no puede verla."
-              errorFor={altErrorLocale}
-              error={altErrorLocale ? errors.hero?.imageAlt?.[altErrorLocale]?.message : undefined}
-              {...i18n}
-            />
-          )}
-          <I18nField name="hero.cta" label="Texto del botón" hint="Por ejemplo, «Reservar mesa»." {...i18n} />
-          <div className="hidden md:block" />
-          <I18nField className="md:col-span-2" name="hero.note" label="Texto breve" multiline recommendedMax={240} {...i18n} />
-          <I18nField name="hero.metaLeft" label="Dato a la izquierda" hint="Por ejemplo, el barrio." {...i18n} />
-          <I18nField name="hero.metaRight" label="Dato a la derecha" hint="Por ejemplo, el tipo de cocina." {...i18n} />
+          <I18nField className="md:col-span-2" name="hero.title" label="Título" emphasis="inline" recommendedMax={42} required {...i18n} />
+          <I18nField className="md:col-span-2" name="hero.subtitle" label="Subtítulo" required {...i18n} />
+          <I18nField name="hero.cta" label="Texto del botón" required hint="Por ejemplo, «Llamar» o «Reservar mesa»." {...i18n} />
         </div>
       </Section>
   );
@@ -125,9 +120,10 @@ function GalleryField({ mediaScope }: { mediaScope: MediaScope }) {
   const { setValue, control } = draft.form;
   const gallery = useWatch({ control, name: 'gallery' });
   return (
+    <div>
     <ImageListField
       label="Fotos y vídeos de la galería"
-      hint="Fotos horizontales o verticales, de al menos 800 px de ancho, y vídeos cortos."
+      hint={`Al menos ${MIN_GALLERY_ITEMS}. Fotos horizontales o verticales, de al menos 800 px de ancho, y vídeos cortos.`}
       scope={mediaScope}
       purpose="dish"
       allowVideo
@@ -135,5 +131,7 @@ function GalleryField({ mediaScope }: { mediaScope: MediaScope }) {
       assetIds={gallery}
       onChange={ids => setValue('gallery', ids, { shouldDirty: true })}
     />
+    {(gallery?.length ?? 0) < MIN_GALLERY_ITEMS && <MissingNote>Pon al menos {MIN_GALLERY_ITEMS} fotos o vídeos: hace falta para poder publicar.</MissingNote>}
+    </div>
   );
 }

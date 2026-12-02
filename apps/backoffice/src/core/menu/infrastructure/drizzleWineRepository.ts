@@ -122,6 +122,20 @@ export class DrizzleWineRepository implements WineRepository {
     await this.db.delete(wineCategories).where(eq(wineCategories.id, id));
   }
 
+  async deleteCategoryWithItems(id: string): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.delete(wines).where(eq(wines.categoryId, id));
+      await tx.delete(wineCategories).where(eq(wineCategories.id, id));
+    });
+  }
+
+  async deleteAllInSpace(spaceId: string): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.delete(wines).where(eq(wines.spaceId, spaceId));
+      await tx.delete(wineCategories).where(eq(wineCategories.spaceId, spaceId));
+    });
+  }
+
   async restore(categories: WineCategory[], items: Wine[]): Promise<void> {
     for (const c of categories) {
       const values = { spaceId: c.spaceId, name: c.name, order: c.order };
