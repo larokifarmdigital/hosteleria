@@ -45,7 +45,8 @@ const SERVICE: Record<string, Record<Lang, string>> = {
   familiar: { es: 'ambiente familiar', ca: 'ambient familiar', en: 'family friendly' },
   pet_friendly: { es: 'se admiten mascotas', ca: 's’admeten mascotes', en: 'pet friendly' },
   accesible: { es: 'accesible en silla de ruedas', ca: 'accessible en cadira de rodes', en: 'wheelchair accessible' },
-  aparcamiento: { es: 'aparcamiento cerca', ca: 'aparcament a prop', en: 'parking nearby' }
+  aparcamiento: { es: 'aparcamiento cerca', ca: 'aparcament a prop', en: 'parking nearby' },
+  a_domicilio: { es: 'comida a domicilio', ca: 'menjar a domicili', en: 'food delivery' }
 };
 
 export function buildAiSummary(restaurant: Restaurant, locale: string, defaultLocale: string): string {

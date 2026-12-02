@@ -124,11 +124,11 @@ export interface Faq {
   items?: { id: string; question?: I18nValue; answer?: I18nValue }[];
 }
 
-export const PAYMENT_METHODS = ['cash', 'credit_card', 'debit_card', 'contactless', 'apple_pay', 'google_pay', 'bizum'] as const;
+export const PAYMENT_METHODS = ['cash', 'credit_card', 'debit_card', 'contactless', 'apple_pay', 'google_pay', 'bizum', 'amex'] as const;
 export const EXTRA_SERVICES = [
   'terraza', 'grupos', 'sala_privada', 'vegetariano', 'vegano', 'sin_gluten', 'menu_dia',
   'menu_degustacion', 'carta_vinos', 'bar', 'familiar', 'pet_friendly', 'accesible', 'aparcamiento',
-  'coctel', 'live_music'
+  'coctel', 'live_music', 'a_domicilio'
 ] as const;
 
 /** Datos del negocio para buscadores (JSON-LD). */

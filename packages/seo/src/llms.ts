@@ -27,7 +27,8 @@ const SERVICIO_LABELS: Record<string, string> = {
   familiar: 'Familiar / niños',
   pet_friendly: 'Pet friendly',
   accesible: 'Accesible en silla de ruedas',
-  aparcamiento: 'Aparcamiento cercano'
+  aparcamiento: 'Aparcamiento cercano',
+  a_domicilio: 'Comida a domicilio'
 };
 
 const PAGO_LABELS: Record<string, string> = {
@@ -37,7 +38,8 @@ const PAGO_LABELS: Record<string, string> = {
   contactless: 'Contactless',
   apple_pay: 'Apple Pay',
   google_pay: 'Google Pay',
-  bizum: 'Bizum'
+  bizum: 'Bizum',
+  amex: 'American Express'
 };
 
 export type CreateLlmsOpts = {

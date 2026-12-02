@@ -56,7 +56,8 @@ export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'contactless', label: 'Pago sin contacto' },
   { value: 'apple_pay', label: 'Apple Pay' },
   { value: 'google_pay', label: 'Google Pay' },
-  { value: 'bizum', label: 'Bizum' }
+  { value: 'bizum', label: 'Bizum' },
+  { value: 'amex', label: 'American Express' }
 ];
 
 /** Agrupados como se piensan: lo que se come, cómo es el local y para quién es cómodo. */
@@ -67,6 +68,7 @@ export const EXTRA_SERVICES: { value: ExtraService; label: string; group: string
   { value: 'menu_dia', label: 'Menú del día', group: 'Comida' },
   { value: 'menu_degustacion', label: 'Menú degustación', group: 'Comida' },
   { value: 'carta_vinos', label: 'Carta de vinos amplia', group: 'Comida' },
+  { value: 'a_domicilio', label: 'Comida a domicilio', group: 'Comida' },
   { value: 'terraza', label: 'Terraza', group: 'El local' },
   { value: 'sala_privada', label: 'Sala privada o reservado', group: 'El local' },
   { value: 'grupos', label: 'Grupos y eventos', group: 'El local' },

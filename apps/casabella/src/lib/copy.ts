@@ -249,7 +249,8 @@ const PAYMENT: Record<string, Record<Lang, string>> = {
   contactless: { es: 'Pago sin contacto', ca: 'Pagament sense contacte', en: 'Contactless' },
   apple_pay: { es: 'Apple Pay', ca: 'Apple Pay', en: 'Apple Pay' },
   google_pay: { es: 'Google Pay', ca: 'Google Pay', en: 'Google Pay' },
-  bizum: { es: 'Bizum', ca: 'Bizum', en: 'Bizum' }
+  bizum: { es: 'Bizum', ca: 'Bizum', en: 'Bizum' },
+  amex: { es: 'American Express', ca: 'American Express', en: 'American Express' }
 };
 
 const SERVICE: Record<string, Record<Lang, string>> = {
@@ -268,7 +269,8 @@ const SERVICE: Record<string, Record<Lang, string>> = {
   accesible: { es: 'Accesible en silla de ruedas', ca: 'Accessible amb cadira de rodes', en: 'Wheelchair accessible' },
   aparcamiento: { es: 'Aparcamiento', ca: 'Aparcament', en: 'Parking' },
   coctel: { es: 'Cócteles', ca: 'Còctels', en: 'Cocktails' },
-  live_music: { es: 'Música en directo', ca: 'Música en directe', en: 'Live music' }
+  live_music: { es: 'Música en directo', ca: 'Música en directe', en: 'Live music' },
+  a_domicilio: { es: 'Comida a domicilio', ca: 'Menjar a domicili', en: 'Food delivery' }
 };
 
 const SPACE_TYPE: Record<string, Record<Lang, string>> = {

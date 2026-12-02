@@ -38,7 +38,8 @@ const PAGO_SCHEMA: Record<string, string> = {
   contactless: 'Contactless',
   apple_pay: 'Apple Pay',
   google_pay: 'Google Pay',
-  bizum: 'Bizum'
+  bizum: 'Bizum',
+  amex: 'American Express'
 };
 
 export type BuildRestaurantJsonLdOpts = {

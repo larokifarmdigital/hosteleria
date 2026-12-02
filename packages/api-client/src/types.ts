@@ -131,11 +131,11 @@ export interface Faq {
   titleAccent?: I18nString;
   items?: Array<{ id: string; question?: I18nString; answer?: I18nText }>;
 }
-export type PaymentMethod = 'cash' | 'credit_card' | 'debit_card' | 'contactless' | 'apple_pay' | 'google_pay' | 'bizum';
+export type PaymentMethod = 'cash' | 'credit_card' | 'debit_card' | 'contactless' | 'apple_pay' | 'google_pay' | 'bizum' | 'amex';
 export type ExtraService =
   | 'terraza' | 'grupos' | 'sala_privada' | 'vegetariano' | 'vegano' | 'sin_gluten' | 'menu_dia'
   | 'menu_degustacion' | 'carta_vinos' | 'bar' | 'familiar' | 'pet_friendly' | 'accesible' | 'aparcamiento'
-  | 'coctel' | 'live_music';
+  | 'coctel' | 'live_music' | 'a_domicilio';
 /** Datos del negocio para buscadores (JSON-LD). */
 export interface Business {
   averagePrice?: number;
