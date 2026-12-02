@@ -2,11 +2,14 @@
 import type { Espacio, Restaurant } from '../lib/queries';
 import { copyFor, fill } from '../lib/copy';
 import { buildHoursUi } from '../lib/hours';
-import { getLocation, telHref } from '../lib/location';
+import { getLocation, telHref, waHref } from '../lib/location';
+import { formatAvgPrice, paymentLabels, serviceLabels } from '../lib/business';
+import { t } from '@hosteleria/i18n-utils';
 import Icon from '../components/Icon.astro';
 import envelopeIcon from '../assets/icons/envelope.svg?raw';
 import mapPinIcon from '../assets/icons/map-pin.svg?raw';
 import phoneIcon from '../assets/icons/phone.svg?raw';
+import whatsappIcon from '../assets/icons/whatsapp.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -15,7 +18,7 @@ interface Props {
   defaultLocale: string;
 }
 
-const { restaurant, espacios, locale } = Astro.props;
+const { restaurant, espacios, locale, defaultLocale } = Astro.props;
 const c = copyFor(locale);
 const { dir, mapSrc, mapsUrl } = getLocation(restaurant, locale);
 const contacto = restaurant.contacto ?? {};
@@ -25,24 +28,37 @@ const schedules = espacios.map(e => {
   return {
     key: e.slug?.current ?? e._id,
     name: e.nombre,
-    ui
+    ui,
+    facts: [t(e.heroMetaIzq, locale, defaultLocale), t(e.heroMetaDer, locale, defaultLocale)].filter(Boolean)
   };
 });
+const payments = paymentLabels(restaurant.formasPago, locale);
+const avgPrice = formatAvgPrice(restaurant.precioMedio, locale, c.avgPrice);
+const services = serviceLabels(restaurant.serviciosExtras, locale);
+const tags = [...(avgPrice ? [avgPrice] : []), ...services];
 ---
 
 <section id='visitanos' aria-labelledby='visit-title' class='light relative isolate'>
   {
     mapSrc && (
       <!-- Fuera del recorrido con Tab: el mapa incrustado no deja marcar el foco y «Cómo llegar» ya lleva a Google Maps. -->
-      <div class='map-wrap h-[340px] md:absolute md:inset-0 md:h-auto' data-map>
-        <iframe
-          src={mapSrc}
-          title={fill(c.mapTitle, { name: restaurant.nombre })}
-          loading='lazy'
-          tabindex='-1'
-          referrerpolicy='no-referrer-when-downgrade'
-          class='map size-full border-0'
-        />
+      <!-- El mapa de Google pesa ~450 KB: se carga solo al pedirlo. -->
+      <div class='map-wrap relative h-[340px] md:absolute md:inset-0 md:h-auto' data-map>
+        <template data-map-frame>
+          <iframe
+            src={mapSrc}
+            title={fill(c.mapTitle, { name: restaurant.nombre })}
+            tabindex='-1'
+            referrerpolicy='no-referrer-when-downgrade'
+            class='map size-full border-0'
+          />
+        </template>
+        <div class='map-placeholder absolute inset-0 grid place-items-center md:pl-[45%]' data-map-placeholder>
+          <button type='button' class='btn btn-light pointer-events-auto' data-map-load>
+            <Icon svg={mapPinIcon} size={18} />
+            {c.showMap}
+          </button>
+        </div>
       </div>
     )
   }
@@ -77,6 +93,11 @@ const schedules = espacios.map(e => {
                 ) : (
                   <p class='mt-1 text-[15px] leading-snug text-ink-soft'>{c.hoursOnRequest}</p>
                 )}
+                {s.facts.length > 0 && (
+                  <ul class='mt-3 flex flex-wrap gap-2'>
+                    {s.facts.map(f => <li class='badge badge-soft text-[13px] font-medium'>{f}</li>)}
+                  </ul>
+                )}
               </div>
             ))}
           </div>
@@ -86,7 +107,7 @@ const schedules = espacios.map(e => {
       <div class='mt-8 flex flex-wrap gap-3'>
         {
           mapsUrl && (
-            <a href={mapsUrl} target='_blank' rel='noopener' class='btn btn-primary'>
+            <a href={mapsUrl} target='_blank' rel='noopener' class='btn btn-primary' data-directions>
               <Icon svg={mapPinIcon} size={18} />
               {c.getDirections}
               <span class='sr-only'>{c.newTab}</span>
@@ -101,6 +122,15 @@ const schedules = espacios.map(e => {
             </a>
           )
         }
+        {
+          contacto.whatsapp && (
+            <a href={waHref(contacto.whatsapp)} target='_blank' rel='noopener' class='btn btn-ghost'>
+              <Icon svg={whatsappIcon} size={18} />
+              {c.whatsapp}
+              <span class='sr-only'>{c.newTab}</span>
+            </a>
+          )
+        }
       </div>
       {
         contacto.email && (
@@ -112,11 +142,47 @@ const schedules = espacios.map(e => {
           </p>
         )
       }
+      {
+        (payments.length > 0 || tags.length > 0) && (
+          <div class='mt-8 border-t border-line pt-6'>
+            <p class='label'>{c.goodToKnow}</p>
+            {tags.length > 0 && (
+              <ul class='mt-4 flex flex-wrap gap-2'>
+                {tags.map(tag => <li class='badge badge-soft text-[13px] font-medium'>{tag}</li>)}
+              </ul>
+            )}
+            {payments.length > 0 && (
+              <p class='mt-4 text-[15px] leading-snug text-ink-soft'><span class='font-semibold text-ink'>{c.payment}:</span> {payments.join(', ')}</p>
+            )}
+          </div>
+        )
+      }
     </div>
   </div>
 </section>
 
+<script>
+  document.querySelectorAll<HTMLElement>('[data-map]').forEach(wrap => {
+    const button = wrap.querySelector<HTMLButtonElement>('[data-map-load]');
+    const frame = wrap.querySelector<HTMLTemplateElement>('[data-map-frame]');
+    button?.addEventListener('click', () => {
+      if (!frame) return;
+      wrap.querySelector('[data-map-placeholder]')?.remove();
+      wrap.prepend(frame.content.cloneNode(true));
+      // El botón desaparece: el foco va a «Cómo llegar», que sigue llevando a Google Maps.
+      document.querySelector<HTMLElement>('#visitanos [data-directions]')?.focus();
+    }, { once: true });
+  });
+</script>
+
 <style>
+  .map-placeholder {
+    background:
+      radial-gradient(circle at 70% 45%, rgb(143 45 60 / 0.10), transparent 40%),
+      repeating-linear-gradient(0deg, rgb(42 20 24 / 0.05) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(90deg, rgb(42 20 24 / 0.05) 0 1px, transparent 1px 44px),
+      var(--color-bg-2);
+  }
   .hours-row[data-today] { color: var(--color-ink); font-weight: 600; }
   .map { filter: grayscale(0.35) sepia(0.12); }
   .visit-card { box-shadow: 0 30px 70px -30px rgb(42 20 24 / 0.45); }

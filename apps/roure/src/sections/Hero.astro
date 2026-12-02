@@ -1,5 +1,6 @@
 ---
-import { t } from '@hosteleria/i18n-utils';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { t, stripEmphasis } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant, Espacio } from '../lib/queries';
 import CtaButton from '../components/CtaButton.astro';
@@ -15,6 +16,9 @@ interface Props {
 const { restaurant, espacio, locale, defaultLocale } = Astro.props;
 const heroImgUrl = img.url(espacio.heroImagen) ?? '/img/hero.jpg';
 const bookingAction = resolveBookingAction(restaurant, locale);
+const ctaLabel = bookingAction?.label ?? (t(espacio.heroCta, locale, defaultLocale) || t(restaurant.textosNav?.linkReservar, locale, defaultLocale) || (locale === 'en' ? 'Book' : 'Reservar'));
+const subtitulo = t(espacio.heroSubtitulo, locale, defaultLocale);
+const nota = t(espacio.heroNota, locale, defaultLocale);
 ---
 
 <section
@@ -30,7 +34,7 @@ const bookingAction = resolveBookingAction(restaurant, locale);
   >
     <img
       src={heroImgUrl}
-      alt={t(espacio.heroTitulo, locale, defaultLocale)}
+      alt={stripEmphasis(t(espacio.heroTitulo, locale, defaultLocale))}
       class='w-full h-full object-cover'
     />
   </div>
@@ -38,21 +42,14 @@ const bookingAction = resolveBookingAction(restaurant, locale);
   <div
     class='flex flex-col justify-center gap-8 py-[6vh] px-(--gap) max-[960px]:pt-24 max-[960px]:pb-12 max-[960px]:gap-6 max-[960px]:order-1'
   >
-    <div class='flex items-center gap-3.5 text-[11px] tracking-[0.28em] uppercase text-muted'>
-      <span>{t(espacio.heroMetaIzq, locale, defaultLocale)}</span>
-      <span class='w-[3px] h-[3px] rounded-full bg-accent'></span>
-      <span>{t(espacio.heroMetaDer, locale, defaultLocale)}</span>
-    </div>
     <h1 class='font-serif font-light leading-none tracking-[-0.02em] text-[clamp(48px,6.5vw,96px)]'>
-      {t(espacio.heroTitulo, locale, defaultLocale)}<br />
-      <em class='text-accent italic font-light'>
-        {t(espacio.heroSubtitulo, locale, defaultLocale)}
-      </em>
+      <Rich text={t(espacio.heroTitulo, locale, defaultLocale)} em='text-accent italic font-light' />
+      {subtitulo && <br />}
+      {subtitulo && <em class='text-accent italic font-light'><Rich text={subtitulo} em='not-italic' /></em>}
     </h1>
-    <p
-      class='text-ink-soft text-[17px] leading-[1.7] max-w-[42ch]'
-      set:html={t(espacio.heroNota, locale, defaultLocale).replace(/\n/g, '<br />')}
-    />
+    {nota && (
+      <p class='text-ink-soft text-[17px] leading-[1.7] max-w-[42ch] whitespace-pre-line'><Rich text={nota} strong='font-semibold' /></p>
+    )}
     {bookingAction && (
       <CtaButton
         href={bookingAction.href}
@@ -60,7 +57,7 @@ const bookingAction = resolveBookingAction(restaurant, locale);
         rel={bookingAction.external ? 'noopener' : undefined}
         class='w-fit'
       >
-        {t(espacio.heroCta, locale, defaultLocale)}
+        {ctaLabel}
       </CtaButton>
     )}
   </div>

@@ -1,4 +1,5 @@
 ---
+import { brandIcons } from '../../lib/brand';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import LegalPage from '../../components/LegalPage.astro';
 import type { RestaurantData, LegalPageDoc } from '../../lib/queries';
@@ -49,8 +50,7 @@ const contentBlocks = (page.contenido ?? []).find((x) => x?._key === locale)?.va
   ?? [];
 const contentHtml = Array.isArray(contentBlocks) ? toHTML(contentBlocks as never) : '';
 
-const faviconUrl = img.url(restaurant.favicon);
-const appleTouchIconUrl = img.pngSquare(restaurant.iconoApp, 180);
+const { favicon: faviconUrl, appleTouch: appleTouchIconUrl } = brandIcons(restaurant);
 
 const seoTitle = `${title} — ${restaurant.nombre}`;
 const seoDescription = t(restaurant.seoDescripcion, locale, defaultLocale) || '';

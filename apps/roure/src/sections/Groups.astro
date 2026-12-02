@@ -1,10 +1,12 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant } from '../lib/queries';
 import Eyebrow from '@hosteleria/ui/components/Eyebrow.astro';
 import CtaButton from '../components/CtaButton.astro';
 import { resolveBookingAction } from '@hosteleria/utils';
+import GroupFeatures from '@hosteleria/ui/components/GroupFeatures.astro';
 
 interface Props {
   restaurant: Restaurant;
@@ -13,8 +15,12 @@ interface Props {
 }
 
 const { restaurant, locale, defaultLocale } = Astro.props;
+if (restaurant.gruposActivo === false) return null;
 const gruposImgUrl = img.url(restaurant.gruposImagen) ?? '/img/hire.jpg';
 const bookingAction = resolveBookingAction(restaurant, locale);
+const eyebrow = t(restaurant.gruposEyebrow, locale, defaultLocale);
+const destacados = (restaurant.gruposDestacados ?? []).map(p => t(p.texto, locale, defaultLocale)).filter(Boolean);
+const ctaLabel = bookingAction?.label ?? (t(restaurant.gruposCta, locale, defaultLocale) || t(restaurant.textosNav?.linkReservar, locale, defaultLocale) || (locale === 'en' ? 'Book' : 'Reservar'));
 ---
 
 <section id="groups" class="relative overflow-hidden flex items-center justify-center min-h-[70vh] max-[960px]:min-h-[60vh]">
@@ -27,17 +33,25 @@ const bookingAction = resolveBookingAction(restaurant, locale);
     <img src={gruposImgUrl} alt="" class="w-full h-full object-cover opacity-35" />
   </div>
   <div class="reveal relative z-[1] flex flex-col items-center text-center gap-[26px] px-(--gap) max-w-[700px]">
-    <Eyebrow class="block">{t(restaurant.gruposEyebrow, locale, defaultLocale)}</Eyebrow>
+    {eyebrow && <Eyebrow class="block">{eyebrow}</Eyebrow>}
     <h2 class="font-serif font-light leading-[1.05] tracking-[-0.01em] text-[clamp(40px,5.5vw,80px)]">
-      {t(restaurant.gruposTitulo, locale, defaultLocale)}
+      <Rich text={t(restaurant.gruposTitulo, locale, defaultLocale)} em='text-accent italic font-light' />
     </h2>
+    {destacados.length > 0 && (
+      <ul class="flex flex-wrap justify-center gap-x-6 gap-y-2 text-ink-soft text-[15px]">
+        {destacados.map(punto => (
+          <li class="flex items-baseline gap-2"><span aria-hidden="true" class="text-accent">·</span>{punto}</li>
+        ))}
+      </ul>
+    )}
+    <GroupFeatures features={restaurant.gruposFeatures} locale={locale} defaultLocale={defaultLocale} align="center" />
     {bookingAction && (
       <CtaButton
         href={bookingAction.href}
         target={bookingAction.external ? '_blank' : undefined}
         rel={bookingAction.external ? 'noopener' : undefined}
       >
-        {t(restaurant.gruposCta, locale, defaultLocale)}
+        {ctaLabel}
       </CtaButton>
     )}
   </div>

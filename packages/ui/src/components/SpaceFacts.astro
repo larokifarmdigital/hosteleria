@@ -1,0 +1,23 @@
+---
+import { t, stripEmphasis } from '@hosteleria/i18n-utils';
+import type { Espacio } from '@hosteleria/content-client';
+
+interface Props {
+  espacio?: Espacio;
+  locale: string;
+  defaultLocale: string;
+  class?: string;
+  itemClass?: string;
+}
+
+const { espacio, locale, defaultLocale, class: className, itemClass } = Astro.props;
+const facts = [t(espacio?.heroMetaIzq, locale, defaultLocale), t(espacio?.heroMetaDer, locale, defaultLocale)]
+  .map(stripEmphasis)
+  .filter(Boolean);
+---
+
+{facts.length > 0 && (
+  <ul class:list={['flex flex-wrap list-none gap-2', className]}>
+    {facts.map(f => <li class={itemClass}>{f}</li>)}
+  </ul>
+)}

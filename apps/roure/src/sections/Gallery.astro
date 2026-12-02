@@ -1,4 +1,5 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant, Espacio } from '../lib/queries';
@@ -29,7 +30,7 @@ const galeriaImgs = espacio.galeria?.length
   <div class="reveal text-center mb-[60px]">
     <Eyebrow class="block mb-4">{t(sec.galeriaEyebrow, locale, defaultLocale)}</Eyebrow>
     <h2 class="font-serif font-light text-[clamp(32px,4vw,56px)]">
-      {t(sec.galeriaTitulo, locale, defaultLocale) || 'Nuestro espacio'}
+      <Rich text={t(sec.galeriaTitulo, locale, defaultLocale) || 'Nuestro espacio'} em='text-accent italic font-light' />
     </h2>
   </div>
   <div class="grid grid-cols-3 gap-3 auto-rows-[240px] max-[960px]:grid-cols-2 max-[960px]:gap-2.5 max-[960px]:auto-rows-[180px] max-[600px]:grid-cols-1 max-[600px]:auto-rows-[260px]">

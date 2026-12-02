@@ -5,6 +5,7 @@ import type { ContentImage } from '../../lib/queries';
 import type { CampoI18n } from '@hosteleria/i18n-utils';
 import { copyFor, fill } from '../../lib/copy';
 import { img } from '../../lib/content';
+import { responsiveImage } from '../../lib/responsiveImage';
 import { videoOf } from '../../lib/media';
 import Photo from '../../components/Photo.astro';
 import Icon from '../../components/Icon.astro';
@@ -18,20 +19,28 @@ import SplitText from '../../components/SplitText.astro';
 
 interface Props {
   images: ContentImage[];
+  sections?: { galeriaEyebrow?: CampoI18n; galeriaTitulo?: CampoI18n };
   locale: string;
   defaultLocale: string;
 }
 
-const { images, locale, defaultLocale } = Astro.props;
+const { images, sections = {}, locale, defaultLocale } = Astro.props;
 const c = copyFor(locale);
-const photos = images
-  .map(image => ({
-    image,
-    src: img.url(image),
-    alt: t((image as { alt?: CampoI18n }).alt, locale, defaultLocale),
-    video: videoOf(image)
-  }))
-  .filter(p => p.src);
+const galleryEyebrow = t(sections.galeriaEyebrow, locale, defaultLocale);
+const galleryTitle = t(sections.galeriaTitulo, locale, defaultLocale) || c.gallery;
+// El visor carga cada foto a su tamaño grande, ya optimizada (no el original de R2).
+const photos = (await Promise.all(
+  images.map(async image => {
+    const original = img.url(image);
+    const meta = image as { width?: number; height?: number };
+    return {
+      image,
+      src: original ? (await responsiveImage(original, { width: meta.width, height: meta.height, maxWidth: 2000 })).src : undefined,
+      alt: t((image as { alt?: CampoI18n }).alt, locale, defaultLocale),
+      video: videoOf(image)
+    };
+  })
+)).filter(p => p.src);
 const total = photos.length;
 const shown = photos.slice(0, 5);
 const n = shown.length;
@@ -50,10 +59,13 @@ const openLabel = (p: (typeof photos)[number], i: number) =>
 
 {
   total > 0 && (
-    <section aria-labelledby='gallery-title' class='py-24 md:py-32'>
+    <section id='galeria' aria-labelledby='gallery-title' class='py-24 md:py-32'>
       <div class='wrap'>
         <div class='flex flex-wrap items-end justify-between gap-6'>
-          <h2 id='gallery-title' class='split display text-[clamp(44px,5vw,68px)]'><SplitText text={c.gallery} /></h2>
+          <div>
+            {galleryEyebrow && <p class='mb-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-accent'>{galleryEyebrow}</p>}
+            <h2 id='gallery-title' class='split display text-[clamp(44px,5vw,68px)]'><SplitText text={galleryTitle} /></h2>
+          </div>
           {more > 0 && (
             <button type='button' class='btn btn-ghost' data-gallery-open='0' aria-haspopup='dialog'>
               <Icon svg={squaresFourIcon} size={18} />
@@ -71,7 +83,7 @@ const openLabel = (p: (typeof photos)[number], i: number) =>
                 aria-label={i === n - 1 && more > 0 ? fill(c.seeAllPhotos, { total }) : openLabel(p, i)}
                 aria-haspopup='dialog'
               >
-                <Photo image={p.image} locale={locale} defaultLocale={defaultLocale} decorative class='size-full object-cover' sizes={i === 0 ? '(min-width: 768px) 50vw, 100vw' : '(min-width: 768px) 25vw, 50vw'} />
+                <Photo image={p.image} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={i === 0 ? 1280 : 800} class='size-full object-cover' sizes={i === 0 ? '(min-width: 768px) 50vw, 100vw' : '(min-width: 768px) 25vw, 50vw'} />
                 {i === n - 1 && more > 0 ? (
                   <span class='absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[rgb(20_11_15/0.6)] text-ink transition-colors duration-300 group-hover:bg-[rgb(20_11_15/0.45)]' aria-hidden='true'>
                     <span class='display text-[clamp(48px,5vw,72px)] italic leading-none'>+{more}</span>
@@ -116,7 +128,7 @@ const openLabel = (p: (typeof photos)[number], i: number) =>
             {photos.map((p, i) => (
               <li>
                 <button type='button' class='thumb relative' data-gallery-thumb={i} aria-label={openLabel(p, i)}>
-                  <Photo image={p.image} locale={locale} defaultLocale={defaultLocale} decorative class='size-full object-cover' sizes='96px' />
+                  <Photo image={p.image} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={200} class='size-full object-cover' sizes='96px' />
                   {p.video && <span class='thumb-play' aria-hidden='true'><Icon svg={playIcon} size={16} /></span>}
                 </button>
               </li>

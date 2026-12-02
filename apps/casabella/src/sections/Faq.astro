@@ -26,19 +26,20 @@ const titleText = t(restaurant.faqTitulo, locale, defaultLocale) || (
   locale === 'ca' ? 'Abans de venir' :
                     'Antes de venir');
 
-const [first, ...rest] = titleText.split(' ');
 const phone = restaurant.contacto?.telefono ?? '';
 const moreText =
   locale === 'en' ? 'Something else you want to ask? Call us on' :
   locale === 'ca' ? 'Tens un altre dubte? Truca’ns al' :
                     '¿Tienes otra duda? Llámanos al';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { accentTitle } from '../lib/title';
 ---
 
 <section id='faq' class='section-y px-(--gap) bg-surface'>
   <div class='mx-auto max-w-[840px]'>
     <header class='reveal text-center mb-12 max-[960px]:mb-9'>
       <p class='eyebrow mb-4'>{eyebrowText}</p>
-      <h2 class='h-section'><em>{first}</em>{rest.length > 0 && ` ${rest.join(' ')}`}</h2>
+      <h2 class='h-section'><Rich text={accentTitle(titleText, t(restaurant.faqTituloAcento, locale, defaultLocale))} /></h2>
     </header>
 
     <div class='stagger border-t border-line-strong'>
@@ -65,7 +66,7 @@ const moreText =
                    group-open:opacity-100 group-open:h-auto motion-reduce:transition-none'
           >
             <p class='text-muted text-[16px] leading-[1.7] max-w-[62ch] pr-14 pb-6 max-[700px]:pr-2'>
-              {t(item.respuesta, locale, defaultLocale)}
+              <Rich text={t(item.respuesta, locale, defaultLocale)} strong='font-semibold text-ink' />
             </p>
           </div>
         </details>

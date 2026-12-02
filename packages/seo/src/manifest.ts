@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import type { ImageBuilder, RestaurantData } from '@hosteleria/content-client';
+import { t } from '@hosteleria/i18n-utils';
 
 export type CreateManifestOpts = {
   fetchRestaurantData: () => Promise<RestaurantData>;
@@ -28,6 +29,7 @@ export function createManifestGET({
     const iconoApp = restaurant.iconoApp;
     const theme = themeColor ?? '#d2622a';
     const shortName = restaurant.nombre.split(' ').pop() ?? restaurant.nombre;
+    const lang = restaurant.idiomaPorDefecto?.codigo ?? 'es';
 
     const icons = iconoApp && generatedIcons
       ? [
@@ -65,12 +67,12 @@ export function createManifestGET({
     const manifest = {
       name: restaurant.nombre,
       short_name: shortName,
-      description: restaurant.nombre,
+      description: t(restaurant.seoDescripcion, lang, lang) || restaurant.nombre,
       start_url: '/',
       scope: '/',
       display: 'standalone',
       orientation: 'portrait',
-      lang: restaurant.idiomaPorDefecto?.codigo ?? 'es',
+      lang,
       background_color: backgroundColor,
       theme_color: theme,
       icons

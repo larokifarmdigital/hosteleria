@@ -8,8 +8,11 @@ import { copyFor } from '../lib/copy';
 import { resolveBooking } from '../lib/booking';
 import { localizedPath } from '@hosteleria/i18n-utils';
 import { brandIcons } from '../lib/brand';
+import { isSingleSpace } from '../lib/spaceSeo';
 
-const { restaurant, espacios } = await fetchGrupoData();
+const { restaurant, espacios: allSpaces } = await fetchGrupoData();
+const single = isSingleSpace(allSpaces);
+const espacios = single ? [] : allSpaces;
 const legalPages = await fetchLegalPages(restaurant._id);
 
 const defaultLocale = restaurant.idiomaPorDefecto?.codigo ?? 'ca';
@@ -19,8 +22,8 @@ const activeLocales = restaurant.idiomasActivos?.length
 const locale = defaultLocale;
 const c = copyFor(locale);
 const siteUrl = restaurant.dominio ?? '';
-const mainSpace = espacios[0];
-const booking = resolveBooking(restaurant, mainSpace ? `/${mainSpace.slug?.current}#book` : '/');
+const mainSpace = allSpaces[0];
+const booking = resolveBooking(restaurant, mainSpace ? `${single ? '/' : `/${mainSpace.slug?.current}`}#book` : '/', locale);
 
 // Una sola 404 para todos los idiomas: el navegador cambia los textos según la ruta de origen.
 const texts = Object.fromEntries(

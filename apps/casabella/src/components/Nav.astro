@@ -1,4 +1,6 @@
 ---
+import { brandIcons } from '../lib/brand';
+import { responsive, fixedWidth } from '../lib/images';
 import { localizedPath } from '@hosteleria/i18n-utils';
 import type { LocaleRef, Restaurant } from '../lib/queries';
 import { copyFor } from '../lib/copy';
@@ -7,6 +9,9 @@ import Icon from './Icon.astro';
 import listIcon from '../assets/icons/list.svg?raw';
 import caretDownIcon from '../assets/icons/caret-down.svg?raw';
 import phoneIcon from '../assets/icons/phone.svg?raw';
+import calendarCheckIcon from '../assets/icons/calendar-check.svg?raw';
+import { img } from '../lib/content';
+import { bookingOf } from '../lib/booking';
 
 interface Props {
   restaurant: Restaurant;
@@ -16,6 +21,9 @@ interface Props {
   hrefPrefix?: string;
   langSwitcherPath?: string;
   forceScrolled?: boolean;
+  mode?: 'single' | 'home' | 'space';
+  spaces?: { href: string; label: string; current?: boolean }[];
+  homeHref?: string;
 }
 
 const {
@@ -25,11 +33,16 @@ const {
   activeLocales,
   hrefPrefix = '',
   langSwitcherPath = '/',
-  forceScrolled = false
+  forceScrolled = false,
+  mode = 'single',
+  spaces = [],
+  homeHref
 } = Astro.props;
 
 const c = copyFor(locale);
 const phone = restaurant.contacto?.telefono ?? '';
+const booking = bookingOf(restaurant, locale, hrefPrefix);
+const logoUrl = brandIcons(restaurant).logo ?? await fixedWidth(img.url(restaurant.logo), 72);
 
 const localesUi = activeLocales.length
   ? activeLocales
@@ -41,13 +54,27 @@ const brandRest = partes?.[2] ?? restaurant.nombre;
 
 const scrolledAttr = forceScrolled ? 'true' : 'false';
 
-const links = [
-  { href: `${hrefPrefix}#today`, label: c.navToday },
-  { href: `${hrefPrefix}#about`, label: c.navPlace },
-  { href: `${hrefPrefix}#gallery`, label: c.navGallery },
-  { href: `${hrefPrefix}#groups`, label: c.navGroups },
-  { href: `${hrefPrefix}#visit`, label: c.navVisit }
-];
+const groupsOn = restaurant.gruposActivo !== false && Boolean(restaurant.gruposTitulo?.length);
+const links = mode === 'home'
+  ? [
+      { href: `${hrefPrefix}#about`, label: c.navPlace },
+      ...(groupsOn ? [{ href: `${hrefPrefix}#groups`, label: c.navGroups }] : []),
+      { href: `${hrefPrefix}#visit`, label: c.navVisit }
+    ]
+  : mode === 'space'
+    ? [
+        { href: `${hrefPrefix}#today`, label: c.navToday },
+        { href: `${hrefPrefix}#gallery`, label: c.navGallery },
+        { href: `${hrefPrefix}#visit`, label: c.navVisit }
+      ]
+    : [
+        { href: `${hrefPrefix}#today`, label: c.navToday },
+        { href: `${hrefPrefix}#about`, label: c.navPlace },
+        { href: `${hrefPrefix}#gallery`, label: c.navGallery },
+        ...(groupsOn ? [{ href: `${hrefPrefix}#groups`, label: c.navGroups }] : []),
+        { href: `${hrefPrefix}#visit`, label: c.navVisit }
+      ];
+const brandHref = mode === 'space' && homeHref ? homeHref : hrefPrefix || '#top';
 ---
 
 <!-- Transparente sobre la foto del hero; crema opaco en cuanto se hace scroll. -->
@@ -64,12 +91,14 @@ const links = [
 >
   <div class='mx-auto max-w-[var(--max)] h-full flex items-center justify-between gap-6'>
     <a
-      href={hrefPrefix || '#top'}
+      href={brandHref}
       aria-label={restaurant.nombre}
-      class="font-serif font-normal leading-none tracking-[-0.01em] shrink-0 text-[28px] py-2 transition-colors duration-300
+      class="inline-flex items-center gap-3 font-serif font-normal leading-none tracking-[-0.01em] shrink-0 text-[28px] py-2 transition-colors duration-300
              text-white group-data-[scrolled='true']/nav:text-ink"
     >
-      {
+      <!-- El nombre de la marca ya nombra el enlace: el logo es decorativo aquí. -->
+      {logoUrl && <img src={logoUrl} alt='' width='36' height='36' class='size-9 rounded-[8px] object-cover' />}
+      <span>{
         brandStart ? (
           <>
             {brandStart}<em class="italic transition-colors duration-300 text-warm-soft group-data-[scrolled='true']/nav:text-warm">{brandRest}</em>
@@ -77,12 +106,39 @@ const links = [
         ) : (
           restaurant.nombre
         )
-      }
+      }</span>
     </a>
 
     <div class='hidden items-center gap-[clamp(16px,2vw,28px)] min-[1061px]:flex'>
       <nav aria-label={c.sections}>
         <ul class='flex list-none gap-1 font-sans font-semibold text-[14.5px]'>
+          {spaces.length > 1 && (
+            <li>
+              <details class='spaces-dropdown group/spaces relative'>
+                <summary
+                  class="list-none [&::-webkit-details-marker]:hidden cursor-pointer inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-full whitespace-nowrap transition-colors duration-200
+                         text-white/90 hover:text-white hover:bg-white/12
+                         group-data-[scrolled='true']/nav:text-ink-soft group-data-[scrolled='true']/nav:hover:text-ink group-data-[scrolled='true']/nav:hover:bg-surface-2"
+                >
+                  {c.navSpaces}
+                  <Icon svg={caretDownIcon} size={13} class='transition-transform duration-200 group-open/spaces:rotate-180' />
+                </summary>
+                <ul class='absolute left-0 top-[calc(100%+6px)] min-w-[220px] list-none bg-surface border border-line rounded-[10px] overflow-hidden shadow-[var(--shadow-card-lift)] p-1'>
+                  {spaces.map((sp) => (
+                    <li>
+                      <a
+                        href={sp.href}
+                        aria-current={sp.current ? 'page' : undefined}
+                        class='flex items-center min-h-[40px] px-3 rounded-md font-sans font-medium text-[14.5px] text-ink-soft cursor-pointer transition-colors duration-200 hover:text-ink hover:bg-surface-2 aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:bg-surface-2'
+                      >
+                        {sp.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+          )}
           {links.map((link) => (
             <li>
               <a
@@ -137,7 +193,22 @@ const links = [
         </details>
       )}
 
-      {phone && (
+      {booking && (
+        <a
+          href={booking.href}
+          target={booking.external ? '_blank' : undefined}
+          rel={booking.external ? 'noopener' : undefined}
+          class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full font-sans font-semibold text-[14.5px] whitespace-nowrap cursor-pointer
+                 transition-[background-color,color,transform] duration-200 active:scale-[0.97]
+                 bg-white text-accent hover:bg-warm-soft
+                 group-data-[scrolled='true']/nav:bg-accent group-data-[scrolled='true']/nav:text-white group-data-[scrolled='true']/nav:hover:bg-accent-hover"
+        >
+          <Icon svg={calendarCheckIcon} size={17} />
+          {c.book}
+          {booking.external && <span class='sr-only'> {c.newTab}</span>}
+        </a>
+      )}
+      {phone && !booking && (
         <a
           href={telHref(phone)}
           class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full font-sans font-semibold text-[14.5px] whitespace-nowrap cursor-pointer

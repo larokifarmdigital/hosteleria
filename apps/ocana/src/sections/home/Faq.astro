@@ -1,7 +1,8 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 // La lista reserva el alto de «cerradas + la respuesta más larga» para que la
 // sección no salte al abrir o cerrar. Sin JS, todas abiertas.
-import { t } from '@hosteleria/i18n-utils';
+import { t, withLegacyAccent, stripEmphasis } from '@hosteleria/i18n-utils';
 import type { Restaurant } from '../../lib/queries';
 import { copyFor } from '../../lib/copy';
 import Icon from '../../components/Icon.astro';
@@ -20,6 +21,7 @@ const c = copyFor(locale);
 const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
 const title = tt(restaurant.faqTitulo);
 const accent = tt(restaurant.faqTituloAcento);
+const eyebrow = tt(restaurant.faqEyebrow);
 const email = restaurant.contacto?.email;
 const items = (restaurant.faq ?? [])
   .map(f => ({ q: tt(f.pregunta), a: tt(f.respuesta) }))
@@ -28,12 +30,15 @@ const items = (restaurant.faq ?? [])
 
 {
   items.length > 0 && (
-    <section aria-labelledby='faq-title' class='light py-24 md:py-32'>
+    <section id='faq' aria-labelledby='faq-title' class='light py-24 md:py-32'>
       <div class='wrap'>
         <div class='flex flex-wrap items-end justify-between gap-x-12 gap-y-6 border-b border-line-strong pb-10'>
-          <h2 id='faq-title' class='split display max-w-[16ch] text-[clamp(40px,4.6vw,64px)] leading-[1.1] pb-1'>
-            <SplitText text={title || c.faq} />{accent && <Fragment>{' '}<em><SplitText text={accent} /></em></Fragment>}
-          </h2>
+          <div>
+            {eyebrow && <p class='mb-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-accent'>{eyebrow}</p>}
+            <h2 id='faq-title' class='split display max-w-[16ch] text-[clamp(40px,4.6vw,64px)] leading-[1.1] pb-1'>
+              <SplitText text={withLegacyAccent(title || c.faq, accent)} />
+            </h2>
+          </div>
           {email && (
             <div class='reveal max-w-[34ch]'>
               <p class='font-semibold'>{c.faqMore}</p>
@@ -58,13 +63,13 @@ const items = (restaurant.faq ?? [])
                   class='faq-q grid w-full grid-cols-[auto_1fr_auto] items-center gap-5 py-6 text-left text-lg font-semibold md:gap-8 md:py-7'
                 >
                   <span class='faq-n display text-[clamp(20px,1.8vw,26px)] font-normal italic text-accent' aria-hidden='true'>{String(i + 1).padStart(2, '0')}</span>
-                  <span>{f.q}</span>
+                  <span>{stripEmphasis(f.q)}</span>
                   <span class='faq-icon' aria-hidden='true'><Icon svg={plusIcon} size={18} /></span>
                 </button>
               </h3>
               <div id={`faq-a-${i}`} role='region' aria-labelledby={`faq-q-${i}`} class='faq-a'>
                 <div class='faq-a-inner'>
-                  <p class='faq-text max-w-[68ch] pb-8 pr-12 text-[17px] leading-relaxed text-ink-soft'>{f.a}</p>
+                  <p class='faq-text max-w-[68ch] pb-8 pr-12 text-[17px] leading-relaxed text-ink-soft'><Rich text={f.a} strong='font-semibold text-ink' /></p>
                 </div>
               </div>
             </div>

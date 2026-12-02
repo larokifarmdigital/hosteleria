@@ -3,10 +3,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SpacePage from '../components/SpacePage.astro';
 import { fetchGrupoData, fetchEspacioBySlug, fetchLegalPages } from '../lib/queries';
 import type { EspacioData, Espacio } from '../lib/queries';
-import { img } from '../lib/content';
-import { t, resolveActiveLocales, localizedPath } from '@hosteleria/i18n-utils';
-import { buildFaqJsonLd } from '@hosteleria/seo';
+import { resolveActiveLocales, localizedPath } from '@hosteleria/i18n-utils';
 import { brandIcons } from '../lib/brand';
+import { isSingleSpace, spacePageSeo } from '../lib/spaceSeo';
 
 interface RouteProps {
   data: EspacioData;
@@ -16,6 +15,8 @@ interface RouteProps {
 
 export async function getStaticPaths() {
   const grupo = await fetchGrupoData();
+  // Con un solo espacio todo está en la portada: no hay página por espacio.
+  if (isSingleSpace(grupo.espacios)) return [];
   const defaultLocale = grupo.restaurant.idiomaPorDefecto?.codigo ?? 'ca';
 
   const routes = await Promise.all(
@@ -44,8 +45,7 @@ const activeLocales = restaurant.idiomasActivos?.length
 
 const slug = espacio.slug!.current;
 const siteUrl = restaurant.dominio ?? 'https://ocana.vercel.app';
-const canonical = `${siteUrl}${localizedPath(`/${slug}`, locale, defaultLocale)}`;
-
+const seo = spacePageSeo(data, { siteUrl, path: `/${slug}`, locale, defaultLocale, single: false });
 const hreflangs = resolveActiveLocales(
   defaultLocale,
   activeLocales.map((l) => l.codigo),
@@ -53,102 +53,18 @@ const hreflangs = resolveActiveLocales(
   locale: l,
   url: `${siteUrl}${localizedPath(`/${slug}`, l, defaultLocale)}`,
 }));
-
-const nombreEspacio = espacio.nombre;
-const dir = restaurant.direccion ?? {};
-const ciudad = dir.ciudad ?? '';
-const seoTitle = `${nombreEspacio} · ${restaurant.nombre}${ciudad ? ` — ${ciudad}` : ''}`;
-const seoDescription =
-  t(espacio.manifiestoTexto, locale, defaultLocale) ||
-  t(espacio.heroNota, locale, defaultLocale) ||
-  t(restaurant.seoDescripcion, locale, defaultLocale) ||
-  '';
-const ogImage = img.url(espacio.heroImagen) ?? img.url(restaurant.seoImagen);
 const faviconUrl = brandIcons(restaurant).favicon;
 const appleTouchIconUrl = brandIcons(restaurant).appleTouch;
-
-// JSON-LD tipado por `espacio.tipo` (Restaurant / BarOrPub / NightClub) —
-// mejora la señal para Google Maps y para las tarjetas ricas.
-const DIA_SCHEMA: Record<string, string> = {
-  Su: 'Sunday', Mo: 'Monday', Tu: 'Tuesday', We: 'Wednesday',
-  Th: 'Thursday', Fr: 'Friday', Sa: 'Saturday'
-};
-const openingHours = (espacio.horariosSemana ?? []).flatMap((d) => {
-  const dayName = DIA_SCHEMA[d.dia];
-  if (!dayName || !d.turnos?.length) return [];
-  return d.turnos.map((tu) => ({
-    '@type': 'OpeningHoursSpecification',
-    dayOfWeek: dayName,
-    opens: tu.apertura,
-    closes: tu.cierre === '24:00' ? '23:59' : tu.cierre
-  }));
-});
-
-const TYPE_MAP: Record<string, string> = {
-  restaurant: 'Restaurant',
-  coctel: 'BarOrPub',
-  club: 'NightClub',
-  cafe: 'CafeOrCoffeeShop',
-  terraza: 'Restaurant',
-  live_music: 'NightClub',
-  otro: 'LocalBusiness'
-};
-const schemaType = TYPE_MAP[espacio.tipo ?? 'otro'] ?? 'LocalBusiness';
-
-const contacto = restaurant.contacto ?? {};
-const sameAs = restaurant.mostrarRedes
-  ? [restaurant.redes?.instagram, restaurant.redes?.facebook, restaurant.redes?.tiktok].filter(Boolean)
-  : [];
-
-const priceRange = restaurant.precioMedio
-  ? '€'.repeat(Math.max(1, Math.min(4, Math.ceil(restaurant.precioMedio / 20))))
-  : undefined;
-
-const jsonLd = [
-  {
-    '@context': 'https://schema.org',
-    '@type': schemaType,
-    '@id': `${canonical}#place`,
-    name: `${restaurant.nombre} ${nombreEspacio}`,
-    description: seoDescription,
-    url: canonical,
-    ...(ogImage && { image: ogImage }),
-    ...(priceRange && (espacio.tipo === 'restaurant' || espacio.tipo === 'cafe') && { priceRange }),
-    ...(contacto.reservasUrl
-      ? { acceptsReservations: true, potentialAction: { '@type': 'ReserveAction', target: contacto.reservasUrl } }
-      : restaurant.aceptaReservas != null && { acceptsReservations: restaurant.aceptaReservas }),
-    ...(data.dishes.length > 0 && { servesCuisine: ['Mediterránea', 'Catalana', 'Tapas'] }),
-    address: {
-      '@type': 'PostalAddress',
-      ...(dir.calle && { streetAddress: dir.calle }),
-      ...(dir.ciudad && { addressLocality: dir.ciudad }),
-      ...(dir.provincia && { addressRegion: dir.provincia }),
-      ...(dir.codigoPostal && { postalCode: dir.codigoPostal }),
-      ...(dir.pais && { addressCountry: dir.pais })
-    },
-    ...(contacto.telefono && { telephone: contacto.telefono }),
-    ...(contacto.email && { email: contacto.email }),
-    ...(openingHours.length && { openingHoursSpecification: openingHours }),
-    ...(sameAs.length && { sameAs }),
-    ...(restaurant.mapaUrl && { hasMap: restaurant.mapaUrl }),
-    parentOrganization: {
-      '@type': 'Organization',
-      name: restaurant.nombre,
-      url: `${siteUrl}${localizedPath('/', locale, defaultLocale)}`
-    }
-  },
-  buildFaqJsonLd(restaurant.faq, locale, defaultLocale)
-];
 ---
 
 <BaseLayout
   locale={locale}
-  title={seoTitle}
-  description={seoDescription}
-  canonical={canonical}
-  ogImage={ogImage}
+  title={seo.title}
+  description={seo.description}
+  canonical={seo.canonical}
+  ogImage={seo.ogImage}
   hreflangs={hreflangs}
-  jsonLd={jsonLd}
+  jsonLd={seo.jsonLd}
   faviconUrl={faviconUrl}
   appleTouchIconUrl={appleTouchIconUrl}
   cloudflareAnalyticsToken={restaurant.cloudflareAnalyticsToken}

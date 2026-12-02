@@ -1,4 +1,5 @@
 ---
+import { isMultiSpace, spacesOf, spaceHref } from '../lib/site';
 import { localizedPath, t } from '@hosteleria/i18n-utils';
 import type { RestaurantData, LocaleRef, LegalPageDoc } from '../lib/queries';
 import { buildWhatsAppHref } from '@hosteleria/utils';
@@ -55,6 +56,8 @@ const formattedDate = lastUpdated
       day: 'numeric', month: 'long', year: 'numeric',
     })
   : '';
+const navMode = isMultiSpace(restaurant) ? 'home' : 'single';
+const navSpaces = navMode === 'home' ? spacesOf(restaurant).map(e => ({ href: spaceHref(e.slug!.current, locale, defaultLocale), label: e.nombre })) : [];
 ---
 
 <Nav
@@ -63,6 +66,8 @@ const formattedDate = lastUpdated
   defaultLocale={defaultLocale}
   activeLocales={activeLocales}
   hrefPrefix={homePath}
+  mode={navMode}
+  spaces={navSpaces}
   langSwitcherPath={langSwitcherPath}
   forceScrolled={true}
 />
@@ -77,6 +82,8 @@ const formattedDate = lastUpdated
   bookingPhone={bookingPhone}
   bookingEmail={bookingEmail}
   hrefPrefix={homePath}
+  mode={navMode}
+  spaces={navSpaces}
   langSwitcherPath={langSwitcherPath}
 />
 

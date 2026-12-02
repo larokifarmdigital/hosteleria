@@ -2,7 +2,7 @@
 import { t, localizedPath } from '@hosteleria/i18n-utils';
 import type { Espacio, LegalPageDoc, Restaurant } from '../lib/queries';
 import { copyFor } from '../lib/copy';
-import { getLocation, telHref } from '../lib/location';
+import { getLocation, telHref, waHref } from '../lib/location';
 import Icon from './Icon.astro';
 import arrowUpRightIcon from '../assets/icons/arrow-up-right.svg?raw';
 import facebookIcon from '../assets/icons/facebooks.svg?raw';
@@ -19,12 +19,13 @@ import youtubeIcon from '../assets/icons/youtube.svg?raw';
 interface Props {
   restaurant: Restaurant;
   espacios: Espacio[];
+  links?: { href: string; label: string }[];
   legalPages: LegalPageDoc[];
   locale: string;
   defaultLocale: string;
 }
 
-const { restaurant, espacios, legalPages, locale, defaultLocale } = Astro.props;
+const { restaurant, espacios, links = [], legalPages, locale, defaultLocale } = Astro.props;
 const c = copyFor(locale);
 const { dir, mapsUrl } = getLocation(restaurant, locale);
 const contacto = restaurant.contacto ?? {};
@@ -44,12 +45,18 @@ const redes = restaurant.mostrarRedes
   ? NETWORKS.map(n => ({ ...n, href: restaurant.redes?.[n.key] })).filter(r => r.href)
   : [];
 const year = new Date().getFullYear();
-const footerPhrase = t(restaurant.textosFooter?.frase, locale, defaultLocale);
+const footerPhrase = t(restaurant.seoDescripcion, locale, defaultLocale);
+const navItems = espacios.length > 0
+  ? espacios.map(e => ({ href: localizedPath(`/${e.slug?.current ?? ''}`, locale, defaultLocale), label: e.nombre ?? '' }))
+  : links;
+const navTitle = espacios.length > 0 ? c.ourSpaces : c.onThisPage;
+const columns = 1 + (navItems.length > 0 ? 1 : 0) + 1 + (redes.length > 0 ? 1 : 0);
+const gridCols = { 2: 'md:grid-cols-[1.4fr_1fr]', 3: 'md:grid-cols-[1.4fr_1fr_1fr]', 4: 'md:grid-cols-[1.4fr_1fr_1fr_1fr]' }[columns] ?? '';
 ---
 
 <footer class='border-t border-line bg-bg-2 pb-28 pt-20 md:pb-12'>
   <div class='wrap'>
-    <div class='grid gap-12 md:grid-cols-[1.4fr_1fr_1fr_1fr]'>
+    <div class:list={['grid gap-12', gridCols]}>
       <div>
         <p class='display text-[64px] italic leading-none'>{restaurant.nombre}</p>
         {footerPhrase && <p class='mt-4 max-w-[34ch] text-muted'>{footerPhrase}</p>}
@@ -64,20 +71,20 @@ const footerPhrase = t(restaurant.textosFooter?.frase, locale, defaultLocale);
         }
       </div>
 
-      <nav aria-labelledby='footer-spaces'>
-        <h2 id='footer-spaces' class='label mb-5'>{c.ourSpaces}</h2>
-        <ul class='space-y-1 text-[15px]'>
-          {
-            espacios.map(e => (
-              <li>
-                <a href={localizedPath(`/${e.slug?.current ?? ''}`, locale, defaultLocale)} class='inline-block py-1.5 hover:text-accent'>
-                  {e.nombre}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </nav>
+      {
+        navItems.length > 0 && (
+          <nav aria-labelledby='footer-nav'>
+            <h2 id='footer-nav' class='label mb-5'>{navTitle}</h2>
+            <ul class='space-y-1 text-[15px]'>
+              {navItems.map(item => (
+                <li>
+                  <a href={item.href} class='inline-block py-1.5 hover:text-accent'>{item.label}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
 
       <div>
         <h2 class='label mb-5'>{c.contact}</h2>
@@ -87,6 +94,15 @@ const footerPhrase = t(restaurant.textosFooter?.frase, locale, defaultLocale);
             {[dir.codigoPostal, dir.ciudad].filter(Boolean).join(' ')}
           </p>
           {contacto.telefono && <p><a href={telHref(contacto.telefono)} class='inline-block py-1 hover:text-accent'>{contacto.telefono}</a></p>}
+          {contacto.whatsapp && (
+            <p>
+              <a href={waHref(contacto.whatsapp)} target='_blank' rel='noopener' class='inline-flex items-center gap-2 py-1 hover:text-accent'>
+                <Icon svg={whatsappIcon} size={18} />
+                {c.whatsapp}
+                <span class='sr-only'>{c.newTab}</span>
+              </a>
+            </p>
+          )}
           {contacto.email && <p><a href={`mailto:${contacto.email}`} class='inline-block py-1 break-all hover:text-accent'>{contacto.email}</a></p>}
         </address>
       </div>

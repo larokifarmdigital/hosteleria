@@ -27,7 +27,6 @@ const {
   showCta = true
 } = Astro.props;
 
-const footerTexts = restaurant.textosFooter ?? {};
 const dir = restaurant.direccion ?? {};
 
 const mostrarRedes = restaurant.mostrarRedes === true;
@@ -46,7 +45,7 @@ const T: Record<string, {
   ca: { cta: 'Amb ganes de taula?', visit: 'Visita’ns', contact: 'Contacte', legal: 'Legal' }
 };
 const tt = T[locale] ?? T.es;
-const byline = t(footerTexts.bylineIzq, locale, defaultLocale);
+const byline = t(restaurant.seoDescripcion, locale, defaultLocale);
 
 const h4Cls = 'uppercase text-accent font-medium text-[11px] tracking-[0.32em] mb-5';
 // inline-block: el enlace ocupa toda la línea (28 px) y se puede tocar con el dedo; se ve igual.
@@ -155,7 +154,7 @@ const socialBtn =
   >
     <span>© {new Date().getFullYear()} {restaurant.nombre}</span>
     {byline && !showCta && (
-      <span class='italic max-[700px]:text-left'>{byline}</span>
+      <span class='italic max-w-[70ch] text-right max-[700px]:text-left'>{byline}</span>
     )}
   </div>
 </footer>

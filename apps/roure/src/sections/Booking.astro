@@ -1,7 +1,8 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
-import { buildHoursByDay } from '@hosteleria/utils';
+import { buildHoursByDay, showsBookingForm } from '@hosteleria/utils';
 import { bookingStrings } from '@hosteleria/booking-form';
 import Eyebrow from '@hosteleria/ui/components/Eyebrow.astro';
 import CtaButton from '../components/CtaButton.astro';
@@ -16,10 +17,7 @@ interface Props {
 
 const { restaurant, espacio, locale, defaultLocale, bookingEmail } = Astro.props;
 
-// Interruptor del backoffice: si aceptaReservas === false ocultamos la sección Booking
-// completa. El botón "Reservar" del Nav/Hero/etc cae en cascada a WhatsApp/tel
-// (ver resolveBookingAction en @hosteleria/utils).
-if (restaurant.aceptaReservas === false) return null;
+if (!showsBookingForm(restaurant)) return null;
 
 const nav = restaurant.textosNav ?? {};
 const form = restaurant.textosForm ?? {};
@@ -32,7 +30,11 @@ const bookingConfig = {
   hoursByDay,
   strings: tt,
   bookingEmail,
-  restaurantName: restaurant.nombre
+  restaurantName: restaurant.nombre,
+  web3formsKey: import.meta.env.PUBLIC_WEB3FORMS_KEY || undefined,
+    spaceName: (restaurant.espacios?.length ?? 0) > 1 ? espacio.nombre : undefined,
+  phone: restaurant.contacto?.telefono,
+  locale
 };
 
 // Clases compartidas — Casabella usa font-sans (Manrope) para inputs, no serif como Guixot
@@ -50,7 +52,7 @@ const pickerBtnCls =
   <div class="reveal text-center mb-[60px]">
     <Eyebrow class="block mb-[18px]">{t(nav.linkReservar, locale, defaultLocale) || 'Reserva'}</Eyebrow>
     <h2 class="font-serif font-light mb-5 text-[clamp(36px,4.4vw,64px)]">
-      {t(form.titulo, locale, defaultLocale)}
+      <Rich text={t(form.titulo, locale, defaultLocale)} em='text-accent italic font-light' />
     </h2>
     <p class="text-muted text-base leading-[1.7] mx-auto max-w-[52ch]">
       {t(form.intro, locale, defaultLocale)}
@@ -66,6 +68,7 @@ const pickerBtnCls =
     <label class={labelCls}>
       <span>{t(form.labelNombre, locale, defaultLocale) || 'Nombre'}</span>
       <input type="text" name="nombre" required autocomplete="name" class={inputCls} />
+      <span class={errorCls} data-error-for='nombre'></span>
     </label>
 
     <!-- Teléfono (validación española) -->

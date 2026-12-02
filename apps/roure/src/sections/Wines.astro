@@ -1,4 +1,5 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant, WineCategory, Wine } from '../lib/queries';
 import Eyebrow from '@hosteleria/ui/components/Eyebrow.astro';
@@ -25,7 +26,7 @@ const winesByCategory = wineCategories.map((cat) => ({
   <div class="reveal text-center mb-[70px] mx-auto max-w-[var(--max)] max-[960px]:mb-12">
     <Eyebrow class="block mb-5">{t(sec.vinosEyebrow, locale, defaultLocale)}</Eyebrow>
     <h2 class="font-serif font-light leading-none tracking-[-0.01em] text-[clamp(38px,5vw,72px)]">
-      {t(sec.vinosTitulo, locale, defaultLocale)}
+      <Rich text={t(sec.vinosTitulo, locale, defaultLocale)} em='text-accent italic font-light' />
     </h2>
   </div>
   <div class="grid mx-auto max-w-[var(--max)] grid-cols-2 gap-y-0 gap-x-[clamp(40px,6vw,90px)] max-[960px]:grid-cols-1 max-[960px]:gap-0">

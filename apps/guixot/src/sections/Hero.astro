@@ -1,10 +1,10 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant, Espacio } from '../lib/queries';
 import type { HoursUi } from '../lib/hours';
 import { getLocation } from '../lib/location';
-import Tag from '../components/Tag.astro';
 import CtaButton from '../components/CtaButton.astro';
 import Icon from '../components/Icon.astro';
 import { resolveBookingAction } from '@hosteleria/utils';
@@ -21,8 +21,6 @@ const { restaurant, espacio, hours, locale, defaultLocale } = Astro.props;
 const heroImgUrl = img.url(espacio.heroImagen) ?? '/img/hero.jpg';
 const heroTitle = t(espacio.heroTitulo, locale, defaultLocale);
 const heroSubtitle = t(espacio.heroSubtitulo, locale, defaultLocale);
-const metaLeft = t(espacio.heroMetaIzq, locale, defaultLocale);
-const metaRight = t(espacio.heroMetaDer, locale, defaultLocale);
 const note = t(espacio.heroNota, locale, defaultLocale);
 const bookingAction = resolveBookingAction(restaurant, locale);
 const { dir, mapsUrl } = getLocation(restaurant, locale);
@@ -44,17 +42,12 @@ const factCls =
 -->
 <header id='top' class='relative pt-[calc(var(--nav-h)+44px)] pb-24 px-(--gap) max-[900px]:pt-[calc(var(--nav-h)+24px)] max-[900px]:pb-16'>
   <div class='mx-auto max-w-[var(--max)]'>
-    <div class='hero-in flex flex-wrap items-center gap-x-4 gap-y-1.5 mb-11 max-[900px]:mb-8' style='--i:0'>
-      {metaLeft && <Tag as='p'>{metaLeft}</Tag>}
-      {metaLeft && metaRight && <span aria-hidden='true' class='w-6 h-px bg-accent-alt max-[700px]:hidden'></span>}
-      {metaRight && <Tag as='p'>{metaRight}</Tag>}
-    </div>
 
     <div class='grid grid-cols-[1.1fr_1fr] gap-[clamp(40px,6vw,96px)] items-center max-[900px]:grid-cols-1 max-[900px]:gap-11'>
       <div class='flex flex-col gap-8'>
         <h1 class='font-serif font-medium leading-[0.96] tracking-[-0.02em] text-[clamp(50px,7.6vw,118px)]'>
-          <span class='hero-in block' style='--i:1'>{heroTitle}</span>
-          <span class='hero-in block italic text-accent font-normal' style='--i:2'>{heroSubtitle}</span>
+          <span class='hero-in block' style='--i:1'><Rich text={heroTitle} em='italic text-accent' /></span>
+          <span class='hero-in block italic text-accent font-normal' style='--i:2'><Rich text={heroSubtitle} em='not-italic' /></span>
         </h1>
         {note && (
           <p
@@ -72,7 +65,7 @@ const factCls =
               rel={bookingAction.external ? 'noopener' : undefined}
               class='max-[480px]:w-full'
             >
-              {t(espacio.heroCta, locale, defaultLocale) || bookingAction.label}
+              {bookingAction.label ?? (t(espacio.heroCta, locale, defaultLocale) || t(restaurant.textosNav?.linkReservar, locale, defaultLocale) || (locale === 'en' ? 'Book' : 'Reservar'))}
             </CtaButton>
           )}
           <CtaButton href='#plates' variant='outline' class='max-[480px]:w-full'>{tt.menu}</CtaButton>

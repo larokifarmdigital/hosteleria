@@ -1,6 +1,7 @@
 /* Self-hosted fonts (privacy/perf: no request a Google Fonts) */
-@import "@fontsource-variable/fraunces/full.css";
-@import "@fontsource-variable/fraunces/full-italic.css";
+/* Solo los ejes que se usan (peso + SOFT): la variante «full» pesa el doble. */
+@import "@fontsource-variable/fraunces/soft.css";
+@import "@fontsource-variable/fraunces/soft-italic.css";
 @import "@fontsource-variable/figtree";
 
 @import "tailwindcss";
@@ -28,6 +29,8 @@
   --color-line-strong: #c9bca2;
   --color-accent: #0b4a3d;
   --color-accent-hover: #063329;
+  /* Rojo con contraste AA sobre el crema. */
+  --color-error: #a3302a;
   /* Logo, oscurecido para llegar a AA como texto. */
   --color-warm: #34604f;
   --color-warm-hover: #0b4a3d;

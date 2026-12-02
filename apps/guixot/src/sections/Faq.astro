@@ -1,4 +1,5 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant } from '../lib/queries';
 import SectionHeading from '../components/SectionHeading.astro';
@@ -14,18 +15,23 @@ const { restaurant, locale, defaultLocale } = Astro.props;
 
 if (!restaurant.faq?.length) return null;
 
-// Rótulos fijos por idioma: no vienen del backoffice.
 const T: Record<string, { eyebrow: string; title: string }> = {
   es: { eyebrow: 'Preguntas frecuentes', title: 'Todo lo que necesitas saber' },
   en: { eyebrow: 'Frequently asked', title: 'Everything you need to know' },
   ca: { eyebrow: 'Preguntes freqüents', title: 'Tot el que necessites saber' }
 };
-const tt = T[locale] ?? T.es;
+const fb = T[locale] ?? T.es;
+const ownTitle = t(restaurant.faqTitulo, locale, defaultLocale);
+const tt = {
+  eyebrow: t(restaurant.faqEyebrow, locale, defaultLocale) || fb.eyebrow,
+  title: ownTitle || fb.title,
+  accent: ownTitle ? t(restaurant.faqTituloAcento, locale, defaultLocale) : ''
+};
 ---
 
 <section id='faq' class='section-y px-(--gap)'>
   <div class='mx-auto max-w-[900px]'>
-    <SectionHeading eyebrow={tt.eyebrow} title={tt.title} class='mb-14 max-[700px]:mb-10' />
+    <SectionHeading eyebrow={tt.eyebrow} title={tt.title} accent={tt.accent || undefined} class='mb-14 max-[700px]:mb-10' />
 
     <div class='stagger border-t border-line-strong/70'>
       {restaurant.faq.map((item, i) => (
@@ -55,7 +61,7 @@ const tt = T[locale] ?? T.es;
                    group-open:opacity-100 group-open:h-auto motion-reduce:transition-none'
           >
             <p class='text-ink-soft text-[16px] leading-[1.75] max-w-[62ch] pl-16 pr-14 pb-6 max-[700px]:pl-[46px] max-[700px]:pr-2'>
-              {t(item.respuesta, locale, defaultLocale)}
+              <Rich text={t(item.respuesta, locale, defaultLocale)} strong='font-semibold' />
             </p>
           </div>
         </details>

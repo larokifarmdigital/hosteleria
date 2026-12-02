@@ -1,5 +1,6 @@
 ---
-import { t } from '@hosteleria/i18n-utils';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { t, stripEmphasis } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant } from '../lib/queries';
 import { extractI18nParagraphs } from '@hosteleria/utils';
@@ -21,7 +22,7 @@ const images = imagesInput.length > 0 ? imagesInput : ['/img/gal-room.jpg'];
 
 const eyebrow = t(restaurant.sobreEyebrow, locale, defaultLocale);
 const titulo = t(restaurant.sobreTitulo, locale, defaultLocale);
-const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale);
+const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale).map(stripEmphasis);
 const location = restaurant.direccion?.barrio || restaurant.direccion?.ciudad;
 
 const imgShadow = 'shadow-[0_18px_44px_-16px_rgb(34_20_26/0.28)]';
@@ -59,7 +60,7 @@ const imgShadow = 'shadow-[0_18px_44px_-16px_rgb(34_20_26/0.28)]';
     <h2
       class='font-serif font-normal leading-[0.95] tracking-[-0.01em] text-[clamp(38px,5vw,72px)] max-w-[20ch] mx-auto'
     >
-      {titulo}
+      <Rich text={titulo} em='italic font-normal text-accent' />
     </h2>
     {location && (
       <div class='mt-6 font-serif italic text-accent-alt text-[14px] tracking-wide'>

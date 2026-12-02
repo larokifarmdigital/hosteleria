@@ -21,6 +21,9 @@ interface Props {
   bookingEmail: string;
   hrefPrefix?: string;
   langSwitcherPath?: string;
+  mode?: 'single' | 'home' | 'space';
+  spaces?: { href: string; label: string; current?: boolean }[];
+  homeHref?: string;
 }
 
 const {
@@ -33,7 +36,10 @@ const {
   bookingPhone,
   bookingEmail,
   hrefPrefix = '',
-  langSwitcherPath = '/'
+  langSwitcherPath = '/',
+  mode = 'single',
+  spaces = [],
+  homeHref
 } = Astro.props;
 
 const c = copyFor(locale);
@@ -48,12 +54,22 @@ const partes = restaurant.nombre.match(/^(Casa|La|El)?\s?(.*)$/);
 const brandStart = partes?.[1] ?? '';
 const brandRest = partes?.[2] ?? restaurant.nombre;
 
+const groupsOn = restaurant.gruposActivo !== false && Boolean(restaurant.gruposTitulo?.length);
+const sectionLinks = mode === 'home'
+  ? [{ href: `${hrefPrefix}#about`, label: c.navPlace }, ...(groupsOn ? [{ href: `${hrefPrefix}#groups`, label: c.navGroups }] : []), { href: `${hrefPrefix}#visit`, label: c.navVisit }]
+  : mode === 'space'
+    ? [{ href: `${hrefPrefix}#today`, label: c.navToday }, { href: `${hrefPrefix}#gallery`, label: c.navGallery }, { href: `${hrefPrefix}#visit`, label: c.navVisit }]
+    : [
+        { href: `${hrefPrefix}#today`, label: c.navToday },
+        { href: `${hrefPrefix}#about`, label: c.navPlace },
+        { href: `${hrefPrefix}#gallery`, label: c.navGallery },
+        ...(groupsOn ? [{ href: `${hrefPrefix}#groups`, label: c.navGroups }] : []),
+        { href: `${hrefPrefix}#visit`, label: c.navVisit }
+      ];
 const links = [
-  { href: `${hrefPrefix}#today`, label: c.navToday },
-  { href: `${hrefPrefix}#about`, label: c.navPlace },
-  { href: `${hrefPrefix}#gallery`, label: c.navGallery },
-  { href: `${hrefPrefix}#groups`, label: c.navGroups },
-  { href: `${hrefPrefix}#visit`, label: c.navVisit }
+  ...(mode === 'space' && homeHref ? [{ href: homeHref, label: c.homeLink }] : []),
+  ...sectionLinks,
+  ...spaces.filter(sp => !sp.current).map(sp => ({ href: sp.href, label: sp.label }))
 ];
 ---
 

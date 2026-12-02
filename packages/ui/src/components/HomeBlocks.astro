@@ -1,0 +1,72 @@
+---
+// Para las webs sin diseño propio de bloques (Ocaña y Casabella tienen el suyo).
+import { t } from '@hosteleria/i18n-utils';
+import type { CampoI18n } from '@hosteleria/i18n-utils';
+import type { BloqueHome } from '@hosteleria/content-client';
+import { resolveBlockLink, type BlockSection } from '@hosteleria/utils/blockLink';
+import Rich from './Rich.astro';
+import Icon from './Icon.astro';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import arrowUpRightIcon from '../assets/icons/arrow-up-right.svg?raw';
+
+interface Props {
+  blocks?: BloqueHome[];
+  locale: string;
+  defaultLocale: string;
+  anchors: Partial<Record<BlockSection, string>>;
+  class?: string;
+}
+
+const { blocks = [], locale, defaultLocale, anchors, class: className } = Astro.props;
+const tt = (v: CampoI18n | undefined) => t(v, locale, defaultLocale);
+const HEADING: Record<string, string> = { es: 'Destacados', ca: 'Destacats', en: 'Highlights' };
+const NEW_TAB: Record<string, string> = { es: '(se abre en una pestaña nueva)', ca: "(s'obre en una pestanya nova)", en: '(opens in a new tab)' };
+
+const items = blocks
+  .map((b, i) => {
+    const image = b.imagen as { asset?: { url?: string }; alt?: CampoI18n } | undefined;
+    return {
+      key: b._key ?? String(i),
+      title: tt(b.titulo),
+      text: tt(b.texto),
+      photo: image?.asset?.url,
+      alt: tt(image?.alt) || tt(b.titulo),
+      cta: tt(b.ctaTexto),
+      link: resolveBlockLink(b.ctaHref, { locale, defaultLocale, single: true, anchors })
+    };
+  })
+  .filter(b => b.title || b.text);
+---
+
+{items.length > 0 && (
+  <section id='highlights' aria-labelledby='highlights-title' class:list={['px-(--gap) py-[clamp(56px,8vw,104px)]', className]}>
+    <h2 id='highlights-title' class='sr-only'>{HEADING[locale] ?? HEADING.es}</h2>
+    <ul class:list={['mx-auto max-w-[1200px] grid list-none gap-6 p-0', items.length > 1 && 'min-[760px]:grid-cols-2', items.length > 2 && 'min-[1100px]:grid-cols-3']}>
+      {items.map(b => (
+        <li class='flex flex-col overflow-clip border border-line bg-surface'>
+          {b.photo && (
+            <div class='relative aspect-[16/10] overflow-clip bg-bg-2'>
+              <img src={b.photo} alt={b.alt} loading='lazy' decoding='async' class='absolute inset-0 h-full w-full object-cover' />
+            </div>
+          )}
+          <div class='flex flex-1 flex-col gap-3 p-6'>
+            {b.title && <h3 class='font-serif text-ink text-[clamp(22px,2vw,28px)] leading-tight'><Rich text={b.title} /></h3>}
+            {b.text && <p class='text-ink-soft text-[15.5px] leading-[1.65]'><Rich text={b.text} strong='font-semibold text-ink' /></p>}
+            {b.cta && b.link && (
+              <a
+                href={b.link.href}
+                target={b.link.external ? '_blank' : undefined}
+                rel={b.link.external ? 'noopener' : undefined}
+                class='mt-auto inline-flex min-h-[44px] items-center gap-2 self-start font-semibold text-[15px] text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent'
+              >
+                {b.cta}
+                {b.link.external && <span class='sr-only'> {NEW_TAB[locale] ?? NEW_TAB.es}</span>}
+                <Icon svg={b.link.external ? arrowUpRightIcon : arrowRightIcon} size={18} />
+              </a>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}

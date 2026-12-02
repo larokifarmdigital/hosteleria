@@ -4,9 +4,13 @@ import { img } from '../lib/content';
 import type { Restaurant, Espacio } from '../lib/queries';
 import type { HoursUi } from '../lib/hours';
 import { getLocation, telHref } from '../lib/location';
-import { copyFor } from '../lib/copy';
-import { videoOf } from '../lib/media';
+import { copyFor, spaceTypeLabel } from '../lib/copy';
+import { bookingOf } from '../lib/booking';
+import { altOf, videoOf } from '../lib/media';
+import { homeHeroImage } from '../lib/site';
+import { responsive, HERO_SIZES } from '../lib/images';
 import CtaButton from '../components/CtaButton.astro';
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import Icon from '../components/Icon.astro';
 import HeroVideo from '../components/HeroVideo.astro';
 import VideoToggle from '../components/VideoToggle.astro';
@@ -21,18 +25,26 @@ interface Props {
   hours: HoursUi;
   locale: string;
   defaultLocale: string;
+  secondary?: { href: string; label: string };
+  /** Portada de inicio con varios espacios: es del restaurante, no de un espacio. */
+  home?: boolean;
 }
 
-const { restaurant, espacio, hours, locale, defaultLocale } = Astro.props;
-const heroImgUrl = img.url(espacio.heroImagen) ?? '/img/hero.jpg';
+const { restaurant, espacio, hours, locale, defaultLocale, secondary, home = false } = Astro.props;
+const heroImage = (home ? homeHeroImage(restaurant, espacio) : undefined) ?? espacio.heroImagen;
+const hero = await responsive(img.url(heroImage), HERO_SIZES);
 const c = copyFor(locale);
-const hasVideo = Boolean(videoOf(espacio.heroImagen));
+const hasVideo = !home && Boolean(videoOf(espacio.heroImagen));
 
-const metaIzq = t(espacio.heroMetaIzq, locale, defaultLocale);
-const metaDer = t(espacio.heroMetaDer, locale, defaultLocale);
+const nota = home ? t(restaurant.seoDescripcion, locale, defaultLocale) : t(espacio.heroNota, locale, defaultLocale);
 
-const titulo = t(espacio.heroTitulo, locale, defaultLocale);
-const emphasis = t(espacio.heroSubtitulo, locale, defaultLocale);
+const titulo = home ? restaurant.nombre : t(espacio.heroTitulo, locale, defaultLocale);
+const emphasis = home ? t(restaurant.sobreTitulo, locale, defaultLocale) : t(espacio.heroSubtitulo, locale, defaultLocale);
+const booking = bookingOf(restaurant, locale);
+const ownCta = home ? '' : t(espacio.heroCta, locale, defaultLocale);
+const ctaLabel = booking ? ownCta || c.book : ownCta || c.call;
+const heroAlt = altOf(heroImage, locale, defaultLocale);
+const typeLabel = home ? undefined : spaceTypeLabel(espacio.tipo, locale);
 
 const { dir, mapsUrl, area } = getLocation(restaurant, locale);
 const phone = restaurant.contacto?.telefono ?? '';
@@ -55,16 +67,21 @@ const cellArrowCls =
 ---
 
 <section id='top' class='relative w-full overflow-hidden bg-ink'>
-  <!-- LCP: se precarga desde BaseLayout. Decorativa: el mensaje va en el h1. -->
-  <img
-    src={heroImgUrl}
-    alt=''
-    fetchpriority='high'
-    decoding='async'
-    class='hero-img absolute inset-0 w-full h-full object-cover'
-  />
+  {hero && (
+    <img
+      src={hero.src}
+      srcset={hero.srcset}
+      sizes={hero.sizes}
+      width={hero.width}
+      height={hero.height}
+      alt={hasVideo ? '' : heroAlt}
+      fetchpriority='high'
+      decoding='async'
+      class='hero-img absolute inset-0 w-full h-full object-cover'
+    />
+  )}
   {hasVideo && (
-    <HeroVideo image={espacio.heroImagen} id='heroVideo' locale={locale} defaultLocale={defaultLocale} decorative class='hero-img absolute inset-0 w-full h-full object-cover' />
+    <HeroVideo image={espacio.heroImagen} id='heroVideo' locale={locale} defaultLocale={defaultLocale} decorative={!heroAlt} class='hero-img absolute inset-0 w-full h-full object-cover' />
   )}
   <div
     aria-hidden='true'
@@ -79,7 +96,7 @@ const cellArrowCls =
            max-[960px]:min-h-[78svh] max-[960px]:pb-24'
   >
     <div class='flex flex-col gap-6 max-w-[720px]'>
-      {hours.hasHours && (
+      {hours.hasHours && !home && (
         <!-- Estado de apertura: lo rellena HoursScript; sin JS no se muestra. -->
         <a href='#visit' data-open-status class='status-chip hero-in' style='--i:0'>
           <span class='status-dot' aria-hidden='true'></span>
@@ -87,32 +104,28 @@ const cellArrowCls =
           <span class='status-chip-detail' data-status-detail></span>
         </a>
       )}
-      {(metaIzq || metaDer) && (
-        <p style='--i:1' class='hero-in flex flex-wrap items-center gap-x-3 gap-y-1 text-white text-[12.5px] uppercase tracking-[0.16em] font-semibold'>
-          {metaIzq && <span>{metaIzq}</span>}
-          {metaIzq && metaDer && <span aria-hidden='true' class='w-6 h-px bg-warm-soft/70'></span>}
-          {metaDer && <span class='text-warm-soft'>{metaDer}</span>}
-        </p>
-      )}
-
+      {typeLabel && <p style='--i:1' class='hero-in -mb-2 text-[12.5px] font-bold uppercase tracking-[0.16em] text-warm-soft'>{typeLabel}</p>}
       <h1 style='--i:2' class='hero-in font-serif font-normal leading-[1.03] tracking-[-0.02em] text-[clamp(44px,6.4vw,88px)] text-white'>
-        {titulo}
-        {emphasis && <em class='block italic text-warm-soft'>{emphasis}</em>}
+        <Rich text={titulo} em='italic text-warm-soft' />
+        {emphasis && <span class='block italic text-warm-soft'><Rich text={emphasis} em='not-italic' /></span>}
       </h1>
 
-      <p
-        style='--i:3'
-        class='hero-in text-white/90 text-[clamp(17px,1.4vw,19px)] leading-[1.6] max-w-[44ch]'
-        set:html={t(espacio.heroNota, locale, defaultLocale).replace(/\n/g, '<br />')}
-      />
+      {nota && (
+        <p style='--i:3' class='hero-in whitespace-pre-line text-white/90 text-[clamp(17px,1.4vw,19px)] leading-[1.6] max-w-[44ch]'><Rich text={nota} strong='font-semibold text-white' em='italic text-warm-soft' /></p>
+      )}
 
       <div style='--i:4' class='hero-in flex items-center gap-x-4 gap-y-3 flex-wrap mt-2'>
-        {phone && (
+        {booking ? (
+          <CtaButton href={booking.href} variant='primary' target={booking.external ? '_blank' : undefined} rel={booking.external ? 'noopener' : undefined}>
+            {ctaLabel}
+            {booking.external && <span class='sr-only'> {c.newTab}</span>}
+          </CtaButton>
+        ) : phone && (
           <CtaButton href={telHref(phone)} variant='primary'>
-            {t(espacio.heroCta, locale, defaultLocale) || c.call}
+            {ctaLabel}
           </CtaButton>
         )}
-        <CtaButton href='#today' variant='ghostOnDark'>{tt.menu}</CtaButton>
+        <CtaButton href={secondary?.href ?? '#today'} variant='ghostOnDark'>{secondary?.label ?? tt.menu}</CtaButton>
       </div>
     </div>
   </div>
@@ -130,7 +143,19 @@ const cellArrowCls =
            bg-surface border border-line rounded-[var(--radius-card)] shadow-[var(--shadow-card-lift)]
            divide-x divide-line max-[960px]:grid-cols-1 max-[960px]:divide-x-0 max-[960px]:divide-y'
   >
-    {hours.hasHours && (
+    {home && (
+      <li>
+        <a href='#visit' class={cellCls}>
+          <span class={cellIconCls}><Icon svg={clockIcon} /></span>
+          <span class='min-w-0'>
+            <span class={cellValueCls}>{c.hoursTitle}</span>
+            <span class={cellLabelCls}>{c.hoursBySpace}</span>
+          </span>
+          <Icon svg={arrowRightIcon} size={18} class={cellArrowCls} />
+        </a>
+      </li>
+    )}
+    {hours.hasHours && !home && (
       <li>
         <a href='#visit' class={cellCls}>
           <span class={cellIconCls}><Icon svg={clockIcon} /></span>

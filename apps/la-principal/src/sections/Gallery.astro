@@ -1,4 +1,5 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant, Espacio } from '../lib/queries';
@@ -12,6 +13,7 @@ interface Props {
 
 const { restaurant, espacio, locale, defaultLocale } = Astro.props;
 const sec = restaurant.textosSecciones ?? {};
+const galeriaEyebrow = t(sec.galeriaEyebrow, locale, defaultLocale);
 
 const galeriaFallback = [
   '/img/gal-table.jpg', '/img/gal-room.jpg', '/img/gal-soup.jpg',
@@ -45,10 +47,13 @@ const tiltFor = (i: number) => {
       <span class='text-accent-alt text-sm leading-none'>❦</span>
       <span class='w-12 h-px bg-accent/60'></span>
     </div>
+    {galeriaEyebrow && (
+      <p class='mb-4 font-sans uppercase text-[11px] tracking-[0.28em] text-accent font-medium'>{galeriaEyebrow}</p>
+    )}
     <h2
       class='font-serif font-normal leading-[0.95] tracking-[-0.01em] text-[clamp(38px,5vw,72px)]'
     >
-      {t(sec.galeriaTitulo, locale, defaultLocale) || 'Nuestro espacio'}
+      <Rich text={t(sec.galeriaTitulo, locale, defaultLocale) || 'Nuestro espacio'} em='italic font-normal text-accent' />
     </h2>
   </div>
 

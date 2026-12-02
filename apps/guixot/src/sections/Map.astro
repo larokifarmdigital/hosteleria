@@ -4,15 +4,19 @@ import type { HoursUi } from '../lib/hours';
 import { getLocation, telHref } from '../lib/location';
 import SectionHeading from '../components/SectionHeading.astro';
 import HoursList from '../components/HoursList.astro';
+import SpaceFacts from '@hosteleria/ui/components/SpaceFacts.astro';
+import type { Espacio } from '../lib/queries';
 import CtaButton from '../components/CtaButton.astro';
 
 interface Props {
   restaurant: Restaurant;
   hours: HoursUi;
+  espacio?: Espacio;
+  defaultLocale?: string;
   locale: string;
 }
 
-const { restaurant, hours, locale } = Astro.props;
+const { restaurant, hours, locale, espacio, defaultLocale = locale } = Astro.props;
 
 const { dir, mapSrc, mapsUrl, area } = getLocation(restaurant, locale);
 const phone = restaurant.contacto?.telefono ?? '';
@@ -64,6 +68,7 @@ const blockCls = 'py-7 first:pt-0 max-[960px]:py-0';
               </p>
             </div>
             <HoursList hours={hours} />
+            <SpaceFacts espacio={espacio} locale={locale} defaultLocale={defaultLocale} class='mt-4' itemClass='inline-flex items-center min-h-[34px] px-3 rounded-full border border-line text-ink text-[14px]' />
           </div>
         )}
 

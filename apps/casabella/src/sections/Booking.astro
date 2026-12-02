@@ -1,0 +1,174 @@
+---
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { t } from '@hosteleria/i18n-utils';
+import type { Restaurant, Espacio } from '../lib/queries';
+import { buildHoursByDay, showsBookingForm } from '@hosteleria/utils';
+import { bookingStrings } from '@hosteleria/booking-form';
+import { copyFor } from '../lib/copy';
+import CtaButton from '../components/CtaButton.astro';
+import Icon from '../components/Icon.astro';
+import calendarIcon from '../assets/icons/calendar-blank.svg?raw';
+import clockIcon from '../assets/icons/clock.svg?raw';
+import checkIcon from '../assets/icons/check.svg?raw';
+
+interface Props {
+  restaurant: Restaurant;
+  espacio: Espacio;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, espacio, locale, defaultLocale } = Astro.props;
+
+if (!showsBookingForm(restaurant)) return null;
+
+const c = copyFor(locale);
+const form = restaurant.textosForm ?? {};
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const strings = bookingStrings(locale);
+const bookingConfig = {
+  hoursByDay: buildHoursByDay(espacio.horariosSemana),
+  strings,
+  bookingEmail: restaurant.contacto?.email ?? '',
+  restaurantName: restaurant.nombre,
+  web3formsKey: import.meta.env.PUBLIC_WEB3FORMS_KEY || undefined,
+    spaceName: (restaurant.espacios?.length ?? 0) > 1 ? espacio.nombre : undefined,
+  phone: restaurant.contacto?.telefono,
+  locale
+};
+const GUEST_CHIPS = [1, 2, 3, 4, 5, 6, 7, 8];
+
+const inputCls =
+  'w-full rounded-[12px] border border-line-strong bg-bg px-4 py-3 font-sans text-ink text-[16px] transition-colors duration-200 hover:border-ink/40 focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent placeholder:font-sans placeholder:text-dim aria-[invalid=true]:border-error';
+const labelCls = 'flex flex-col gap-2 font-sans text-ink-soft font-semibold text-[14px]';
+const errorCls = 'text-[13px] font-medium text-error hidden data-[error]:block';
+const pickerBtnCls = `${inputCls} text-left flex items-center justify-between gap-3 cursor-pointer`;
+// A todo el ancho del campo: así el calendario y las horas nunca quedan estrechos ni se salen en móvil.
+const popCls = 'hidden absolute z-50 inset-x-0 top-[calc(100%+8px)] bg-surface border border-line rounded-[var(--radius-card)] shadow-[var(--shadow-card-lift)] p-4 max-[420px]:p-3';
+const legendCls = 'font-serif text-ink text-[22px] leading-tight mb-5';
+---
+
+<section id='book' aria-labelledby='book-title' class='section-y px-(--gap) bg-surface'>
+  <div class='mx-auto max-w-[920px]'>
+    <header class='reveal text-center mb-[clamp(32px,4.5vw,52px)]'>
+      <p class='eyebrow mb-4'>{c.book}</p>
+      <h2 id='book-title' class='h-section'><Rich text={tt(form.titulo) || c.bookTitle} /></h2>
+      {tt(form.intro) && <p class='mt-4 text-muted text-[17px] leading-[1.7] mx-auto max-w-[52ch]'>{tt(form.intro)}</p>}
+    </header>
+
+    <form id='reservaForm' novalidate class='rounded-[var(--radius-card)] border border-line bg-bg p-[clamp(20px,4vw,44px)] shadow-[var(--shadow-card)] grid gap-9'>
+      <fieldset class='m-0 min-w-0 border-0 p-0'>
+        <legend class={legendCls}>{c.bookWhen}</legend>
+        <div class='grid grid-cols-2 gap-5 max-[640px]:grid-cols-1'>
+          <div class={labelCls}>
+            <span id='book-date-label'>{tt(form.labelFecha)}</span>
+            <div class='relative'>
+              <button type='button' class={pickerBtnCls} aria-labelledby='book-date-label book-date-value' data-datepicker-btn>
+                <span id='book-date-value' data-datepicker-label class='text-dim italic'>{strings.pickDate}</span>
+                <Icon svg={calendarIcon} size={18} class='text-accent shrink-0' />
+              </button>
+              <input type='hidden' name='fecha' required data-datepicker-input />
+              <div data-datepicker-pop class={popCls}></div>
+            </div>
+            <span class={errorCls} data-error-for='fecha'></span>
+          </div>
+
+          <div class={labelCls}>
+            <span id='book-time-label'>{tt(form.labelHora)}</span>
+            <div class='relative'>
+              <button type='button' class={pickerBtnCls} aria-labelledby='book-time-label book-time-value' data-timepicker-btn>
+                <span id='book-time-value' data-timepicker-label class='text-dim italic'>{strings.pickTime}</span>
+                <Icon svg={clockIcon} size={18} class='text-accent shrink-0' />
+              </button>
+              <input type='hidden' name='hora' required data-timepicker-input />
+              <div data-timepicker-pop class:list={[popCls, 'max-h-[min(360px,60vh)] overflow-y-auto overscroll-contain']}></div>
+            </div>
+            <span class={errorCls} data-error-for='hora'></span>
+          </div>
+        </div>
+
+        <div role='group' aria-labelledby='book-guests-label' class='mt-6'>
+          <p id='book-guests-label' class='font-sans text-ink-soft font-semibold text-[14px] mb-2.5'>{tt(form.labelComensales) || c.bookGuests}</p>
+          <div class='grid grid-cols-4 gap-2 min-[560px]:grid-cols-8'>
+            {GUEST_CHIPS.map(n => (
+              <button
+                type='button'
+                data-guest-chip={String(n)}
+                aria-pressed={n === 2 ? 'true' : 'false'}
+                class='h-12 w-full rounded-[12px] border border-line-strong bg-bg font-sans text-[16px] font-semibold tabular-nums text-ink transition-colors duration-200 hover:border-accent cursor-pointer aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <input type='hidden' name='personas' value='2' data-input-guests />
+          <label class='mt-3 flex items-center justify-between gap-3 rounded-[12px] border border-dashed border-line-strong px-4 py-2 font-sans text-[14px] text-ink-soft'>
+            <span>{c.bookMoreGuests}</span>
+            <input type='text' inputmode='numeric' pattern='[0-9]{1,2}' maxlength='2' placeholder='9+' class={`${inputCls.replace('w-full ', '')} w-[88px] shrink-0 py-2 text-center tabular-nums`} data-input-guests-more />
+          </label>
+          <span class={`${errorCls} mt-2`} data-error-for='personas'></span>
+        </div>
+      </fieldset>
+
+      <fieldset class='m-0 min-w-0 border-0 p-0 border-t border-line pt-8'>
+        <legend class={`${legendCls} float-left w-full`}>{c.bookDetails}</legend>
+        <div class='clear-both grid grid-cols-2 gap-5 max-[640px]:grid-cols-1'>
+          <label class:list={[labelCls, 'col-span-full']}>
+            <span>{tt(form.labelNombre)}</span>
+            <input type='text' name='nombre' required autocomplete='name' class={inputCls} />
+            <span class={errorCls} data-error-for='nombre'></span>
+          </label>
+
+          <label class={labelCls}>
+            <span>{tt(form.labelTelefono)}</span>
+            <input type='tel' name='telefono' autocomplete='tel' inputmode='tel' placeholder='612 345 678' maxlength='20' class={inputCls} data-input-phone />
+            <span class={errorCls} data-error-for='telefono'></span>
+          </label>
+
+          <label class={labelCls}>
+            <span>{tt(form.labelEmail)}</span>
+            <input type='email' name='email' autocomplete='email' placeholder='hola@ejemplo.com' class={inputCls} data-input-email />
+            <span class={errorCls} data-error-for='email'></span>
+          </label>
+          <p class='col-span-full -mt-2 text-[13px] text-muted'>{c.bookContactHint}</p>
+
+          <label class:list={[labelCls, 'col-span-full']}>
+            <span>{tt(form.labelNotas)}</span>
+            <textarea name='notas' rows='3' class:list={[inputCls, 'resize-y min-h-[96px] leading-normal']}></textarea>
+          </label>
+        </div>
+      </fieldset>
+
+      <p
+        data-booking-summary
+        data-label={`${c.bookYours} · `}
+        hidden
+        class='rounded-[12px] bg-warm-soft px-4 py-3 font-sans text-[15px] text-ink before:content-[attr(data-label)] before:font-semibold before:text-accent'
+      ></p>
+
+      <div class='flex flex-wrap items-center justify-between gap-4 max-[640px]:flex-col-reverse max-[640px]:items-stretch'>
+        <p class='flex max-w-[46ch] items-start gap-2 text-[14px] leading-snug text-muted'>
+          <Icon svg={checkIcon} size={18} class='mt-0.5 shrink-0 text-accent' />
+          {c.bookConfirm}
+        </p>
+        <CtaButton type='submit' class='max-[640px]:w-full max-[640px]:justify-center'>
+          {tt(form.submit)}
+        </CtaButton>
+      </div>
+
+      <p
+        id='reservaMsg'
+        role='status'
+        aria-live='polite'
+        class='min-h-[1.4em] text-center text-[15px] text-muted empty:hidden data-[tone=error]:text-error data-[tone=ok]:rounded-[12px] data-[tone=ok]:bg-warm-soft data-[tone=ok]:px-5 data-[tone=ok]:py-6 data-[tone=ok]:font-serif data-[tone=ok]:text-[20px] data-[tone=ok]:text-ink'
+      ></p>
+    </form>
+  </div>
+</section>
+
+<script is:inline type='application/json' id='bookingConfig' set:html={JSON.stringify(bookingConfig)}></script>
+
+<script>
+  import { initBookingForm } from '@hosteleria/booking-form';
+  initBookingForm();
+</script>

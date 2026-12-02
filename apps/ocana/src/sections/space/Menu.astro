@@ -1,8 +1,13 @@
 ---
 // Una categoría a la vez: una carta larga no ocupa media página. Sin JS se ve todo.
 import { t } from '@hosteleria/i18n-utils';
-import type { Dish, DishCategory, Drink, DrinkCategory, Wine, WineCategory } from '../../lib/queries';
+import type { Dish, DishCategory, Drink, DrinkCategory, Restaurant, Wine, WineCategory } from '../../lib/queries';
+import type { CartaParte } from '@hosteleria/content-client';
 import { copyFor, formatPrice } from '../../lib/copy';
+import { img } from '../../lib/content';
+import { responsiveImage } from '../../lib/responsiveImage';
+import type { ContentImage } from '../../lib/queries';
+import type { CampoI18n } from '@hosteleria/i18n-utils';
 import SplitText from '../../components/SplitText.astro';
 import Icon from '../../components/Icon.astro';
 import forkKnifeIcon from '../../assets/icons/fork-knife.svg?raw';
@@ -16,16 +21,34 @@ interface Props {
   drinks: Drink[];
   wineCategories: WineCategory[];
   wines: Wine[];
+  sections?: Restaurant['textosSecciones'];
+  parts?: CartaParte[];
   locale: string;
   defaultLocale: string;
 }
 
-const { dishCategories, dishes, drinkCategories, drinks, wineCategories, wines, locale, defaultLocale } = Astro.props;
+const { dishCategories, dishes, drinkCategories, drinks, wineCategories, wines, sections = {}, parts: ownParts = [], locale, defaultLocale } = Astro.props;
 const c = copyFor(locale);
 const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
 const price = (v?: number) => formatPrice(v, locale);
 
-type Row = { name: string; note: string; price: string };
+type Row = { name: string; note: string; price: string; image?: string; imageAlt?: string };
+// Miniaturas de 64 px: se generan a 160 px (pantallas retina) antes de montar las filas.
+const thumbSrc = new Map<string, string>();
+await Promise.all(
+  [...dishes, ...ownParts.flatMap(p => p.platos)].map(async d => {
+    const src = img.url(d.imagen);
+    if (src && !thumbSrc.has(src)) {
+      const meta = (d.imagen ?? {}) as { width?: number; height?: number };
+      thumbSrc.set(src, (await responsiveImage(src, { width: meta.width, height: meta.height, maxWidth: 160 })).src);
+    }
+  })
+);
+const thumb = (image: ContentImage | undefined, name: string) => {
+  const src = img.url(image);
+  if (!src) return {};
+  return { image: thumbSrc.get(src) ?? src, imageAlt: tt((image as { alt?: CampoI18n }).alt) || name };
+};
 const group = <C extends { _id: string; nombre?: unknown }, I extends { categoria?: { _id: string } }>(
   cats: C[], items: I[], map: (i: I) => Row, prefix: string
 ) =>
@@ -37,7 +60,7 @@ const group = <C extends { _id: string; nombre?: unknown }, I extends { categori
     }))
     .filter(cat => cat.rows.length > 0);
 
-const food = group(dishCategories, dishes, d => ({ name: tt(d.nombre), note: tt(d.nota), price: price(d.precio) }), 'comer');
+const food = group(dishCategories, dishes, d => ({ name: tt(d.nombre), note: tt(d.nota), price: price(d.precio), ...thumb(d.imagen, tt(d.nombre)) }), 'comer');
 const drink = group(drinkCategories, drinks, d => ({ name: tt(d.nombre), note: tt(d.nota), price: price(d.precio) }), 'beber');
 const wine = wineCategories
   .map((cat, i) => ({
@@ -50,11 +73,19 @@ const wine = wineCategories
   .filter(cat => cat.rows.length > 0);
 
 const partIcon: Record<string, string> = { comer: forkKnifeIcon, vinos: wineIcon, beber: martiniIcon };
+const custom = [...ownParts].sort((a, b) => a.orden - b.orden).map((p, i) => ({
+  key: `parte-${i + 1}`,
+  label: tt(p.nombre),
+  eyebrow: '',
+  cats: group(p.categorias, p.platos.filter(d => d.activo !== false), d => ({ name: tt(d.nombre), note: tt(d.nota), price: price(d.precio), ...thumb(d.imagen, tt(d.nombre)) }), `parte-${i + 1}`),
+  kind: 'list' as const
+})).filter(p => p.cats.length > 0);
 const parts = [
-  food.length && { key: 'comer', label: c.food, cats: food, kind: 'list' as const },
-  wine.length && { key: 'vinos', label: c.wines, cats: wine, kind: 'wine' as const },
-  drink.length && { key: 'beber', label: c.drinks, cats: drink, kind: 'list' as const }
-].filter(Boolean) as Array<{ key: string; label: string; kind: 'list' | 'wine'; cats: Array<{ id: string; name: string; rows: Array<Record<string, string>> }> }>;
+  food.length && { key: 'comer', label: tt(sections.platosTitulo) || c.food, eyebrow: tt(sections.platosEyebrow), cats: food, kind: 'list' as const },
+  wine.length && { key: 'vinos', label: tt(sections.vinosTitulo) || c.wines, eyebrow: tt(sections.vinosEyebrow), footnote: tt(sections.vinosNotaFinal), cats: wine, kind: 'wine' as const },
+  drink.length && { key: 'beber', label: tt(sections.bebidasTitulo) || c.drinks, eyebrow: tt(sections.bebidasEyebrow), cats: drink, kind: 'list' as const },
+  ...custom
+].filter(Boolean) as Array<{ key: string; label: string; eyebrow: string; footnote?: string; kind: 'list' | 'wine'; cats: Array<{ id: string; name: string; rows: Array<Record<string, string>> }> }>;
 ---
 
 {
@@ -82,7 +113,7 @@ const parts = [
           )}
           {parts.length === 1 && (
             <p class='single-part flex items-center gap-3 rounded-full border border-line bg-surface py-2 pl-2 pr-5'>
-              <span class='grid size-10 place-items-center rounded-full bg-cta text-cta-ink'><Icon svg={partIcon[parts[0].key]} size={20} /></span>
+              <span class='grid size-10 place-items-center rounded-full bg-cta text-cta-ink'><Icon svg={partIcon[parts[0].key] ?? forkKnifeIcon} size={20} /></span>
               <span>
                 <span class='font-semibold'>{parts[0].label}</span>
                 {parts[0].cats.length > 1 && <span class='text-ink-soft'>{` · ${parts[0].cats.length} ${c.categories.toLowerCase()}`}</span>}
@@ -98,6 +129,7 @@ const parts = [
             aria-labelledby={parts.length > 1 ? `tab-${p.key}` : undefined}
             class='menu-part mt-12'
           >
+            {p.eyebrow && <p class='mb-2 text-[13px] font-semibold uppercase tracking-[0.14em] text-accent'>{p.eyebrow}</p>}
             <h3 class='part-title'>{p.label}</h3>
             {p.cats.length > 1 && (
               <div class='cat-scroller -mx-(--gutter) px-(--gutter)'>
@@ -155,10 +187,11 @@ const parts = [
                   ) : (
                     <ul class='mt-2 gap-x-16 md:columns-2'>
                       {cat.rows.map(r => (
-                        <li class='dish grid break-inside-avoid grid-cols-[1fr_auto] items-baseline gap-x-4 border-b border-line py-4'>
+                        <li class:list={['dish grid break-inside-avoid items-baseline gap-x-4 border-b border-line py-4', r.image ? 'grid-cols-[auto_1fr_auto]' : 'grid-cols-[1fr_auto]']}>
+                          {r.image && <img src={r.image} alt={r.imageAlt} loading='lazy' decoding='async' class='row-span-2 size-16 self-start rounded-[12px] object-cover' />}
                           <span class='font-semibold'>{r.name}</span>
                           <span class='font-semibold tabular-nums'>{r.price}</span>
-                          {r.note && <span class='col-span-2 mt-1 text-[15px] leading-snug text-ink-soft'>{r.note}</span>}
+                          {r.note && <span class:list={['mt-1 text-[15px] leading-snug text-ink-soft', r.image ? 'col-start-2 col-span-2' : 'col-span-2']}>{r.note}</span>}
                         </li>
                       ))}
                     </ul>
@@ -166,6 +199,7 @@ const parts = [
                 </section>
               ))}
             </div>
+            {p.footnote && <p class='mt-8 max-w-[60ch] text-[15px] leading-relaxed text-muted'>{p.footnote}</p>}
           </div>
         ))}
       </div>

@@ -1,4 +1,5 @@
-import { t, type CodigoIdioma } from '@hosteleria/i18n-utils';
+import { buildAiSummary } from './summary.ts';
+import { t, stripEmphasis, type CodigoIdioma } from '@hosteleria/i18n-utils';
 import type { ImageBuilder, Restaurant, DishCategory, Dish } from '@hosteleria/content-client';
 
 const HTML_LANG_MENU: Record<string, string> = {
@@ -86,10 +87,7 @@ export function buildRestaurantJsonLd(opts: BuildRestaurantJsonLdOpts) {
       )
     : [];
 
-  const description =
-    t(restaurant.resumenIA, locale, defaultLocale) ||
-    t(restaurant.seoDescripcion, locale, defaultLocale) ||
-    undefined;
+  const description = buildAiSummary(restaurant, locale, defaultLocale) || undefined;
 
   const priceFromMedio = restaurant.precioMedio
     ? '€'.repeat(Math.max(1, Math.min(4, Math.ceil(restaurant.precioMedio / 20))))
@@ -238,8 +236,8 @@ export function buildFaqJsonLd(
   if (!faq?.length) return null;
   const entries = faq
     .map((item) => {
-      const pregunta = t(item.pregunta, locale, defaultLocale);
-      const respuesta = t(item.respuesta, locale, defaultLocale);
+      const pregunta = stripEmphasis(t(item.pregunta, locale, defaultLocale));
+      const respuesta = stripEmphasis(t(item.respuesta, locale, defaultLocale));
       if (!pregunta || !respuesta) return null;
       return {
         '@type': 'Question',

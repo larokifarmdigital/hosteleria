@@ -3,7 +3,7 @@
 // `{ _key: idioma, value }`.
 import type { PublishedMedia, PublishedSite, PublishedSpace } from '@hosteleria/api-client';
 import type {
-  Dish, DishCategory, Drink, DrinkCategory, Espacio, EspacioData, EspacioMenu, GrupoData, LegalPageDoc, Restaurant,
+  CartaParte, Dish, DishCategory, Drink, DrinkCategory, Espacio, EspacioData, EspacioMenu, GrupoData, LegalPageDoc, Restaurant,
   RestaurantData, ContentImage, Wine, WineCategory
 } from './types';
 import { markdownToBlocks } from './markdown';
@@ -42,6 +42,14 @@ function image(id: string | null | undefined, media: Record<string, PublishedMed
     ...(m.width ? { width: m.width } : {}),
     ...(m.height ? { height: m.height } : {})
   };
+}
+
+// Misma regla que `groupsEnabled` del backoffice; mantenerlas sincronizadas.
+function groupsEnabled(g: PublishedSite['restaurant']['groups'] | undefined): boolean {
+  if (!g) return false;
+  if (typeof g.enabled === 'boolean') return g.enabled;
+  const any = (v: Partial<Record<string, string>> | undefined) => Object.values(v ?? {}).some(x => x?.trim());
+  return any(g.title) || any(g.eyebrow) || any(g.cta) || Boolean(g.imageAssetId) || (g.highlights?.length ?? 0) > 0 || (g.features?.length ?? 0) > 0;
 }
 
 const UI_TEXT_FIELDS = {
@@ -158,6 +166,7 @@ function toRestaurant(site: PublishedSite): Restaurant {
         }))
       : undefined,
     sobreImagenes: r.about?.imageAssetIds?.length ? r.about.imageAssetIds.flatMap(id => img(id) ?? []) : undefined,
+    gruposActivo: groupsEnabled(r.groups),
     gruposEyebrow: t(r.groups?.eyebrow),
     gruposTitulo: t(r.groups?.title),
     gruposCta: t(r.groups?.cta),
@@ -220,11 +229,31 @@ function menuOf(space: PublishedSpace | undefined, locales: string[], media: Rec
       precioBotella: w.priceBottle ?? undefined, orden: (wi + 1) * 10, activo: true, categoria
     }) as Wine));
   });
-  return { dishCategories, dishes, wineCategories, wines, drinkCategories, drinks };
+  const cartaPartes: CartaParte[] = (space?.menuParts ?? []).map((p, pi) => {
+    const categorias: DishCategory[] = [];
+    const platos: Dish[] = [];
+    p.categories.forEach((c, ci) => {
+      const categoria = { _id: c.id, orden: (ci + 1) * 10, nombre: t(c.name) };
+      categorias.push(categoria);
+      c.items.forEach((d, di) => platos.push(compact({
+        _id: d.id, nombre: t(d.name), nota: t(d.note), precio: d.price ?? undefined, orden: (di + 1) * 10, activo: true, categoria,
+        imagen: image(d.imageAssetId, media, locales)
+      }) as Dish));
+    });
+    return compact({ _id: p.id, nombre: t(p.name), orden: (pi + 1) * 10, categorias, platos }) as CartaParte;
+  });
+  return { dishCategories, dishes, wineCategories, wines, drinkCategories, drinks, cartaPartes };
+}
+
+/** Principal primero: las webs tratan «el primer espacio» como el principal. */
+function withDefaultFirst(site: PublishedSite): PublishedSite {
+  const main = site.spaces.find(s => s.isDefault);
+  return main ? { ...site, spaces: [main, ...site.spaces.filter(s => s !== main)] } : site;
 }
 
 /** Ficha, espacios y la carta del espacio principal. */
-export function toRestaurantData(site: PublishedSite): RestaurantData {
+export function toRestaurantData(input: PublishedSite): RestaurantData {
+  const site = withDefaultFirst(input);
   return { restaurant: toRestaurant(site), ...menuOf(site.spaces[0], site.restaurant.activeLocales, site.media) };
 }
 
@@ -234,13 +263,14 @@ export function toSpaceMenu(site: PublishedSite, spaceId: string): EspacioMenu {
 }
 
 /** Ficha y espacios, sin cartas: para la portada de un grupo con varios espacios. */
-export function toGroupData(site: PublishedSite): GrupoData {
-  const restaurant = toRestaurant(site);
+export function toGroupData(input: PublishedSite): GrupoData {
+  const restaurant = toRestaurant(withDefaultFirst(input));
   return { restaurant, espacios: restaurant.espacios ?? [] };
 }
 
 /** Un espacio por su slug, con su carta; `null` si no existe o no está publicado. */
-export function toSpaceData(site: PublishedSite, spaceSlug: string): EspacioData | null {
+export function toSpaceData(input: PublishedSite, spaceSlug: string): EspacioData | null {
+  const site = withDefaultFirst(input);
   const space = site.spaces.find(s => s.slug === spaceSlug);
   if (!space) return null;
   const restaurant = toRestaurant(site);

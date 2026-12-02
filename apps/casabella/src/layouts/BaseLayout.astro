@@ -1,4 +1,5 @@
 ---
+import frauncesUrl from '@fontsource-variable/fraunces/files/fraunces-latin-soft-normal.woff2?url';
 import '../styles/global.css';
 import { accentColor } from '../lib/theme';
 
@@ -15,7 +16,7 @@ interface Props {
   ogImage?: string;
   /** URL de imagen crítica para LCP (hero). Emite `<link rel="preload" as="image">`
    *  con `fetchpriority="high"` para que el navegador la descargue lo antes posible. */
-  preloadImage?: string;
+  preloadImage?: string | { src: string; srcset?: string; sizes?: string };
   hreflangs: Hreflang[];
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown> | null | undefined>;
   faviconUrl?: string;
@@ -46,6 +47,7 @@ const cfBeaconConfig = cloudflareAnalyticsToken
   : '';
 
 const xDefault = hreflangs[0]?.url ?? canonical;
+const preload = typeof preloadImage === 'string' ? { src: preloadImage } : preloadImage;
 const finalFavicon = faviconUrl ?? '/favicon.svg';
 const finalAppleTouch = appleTouchIconUrl ?? '/apple-touch-icon.png';
 
@@ -83,6 +85,7 @@ const skipToContent = SKIP_TO_CONTENT[locale] ?? SKIP_TO_CONTENT.es;
       })();
     </script>
 
+    <link rel='preload' as='font' type='font/woff2' href={frauncesUrl} crossorigin />
     <link rel='icon' href={finalFavicon} />
     <link rel='apple-touch-icon' sizes='180x180' href={finalAppleTouch} />
     <link rel='manifest' href='/site.webmanifest' />
@@ -92,11 +95,8 @@ const skipToContent = SKIP_TO_CONTENT[locale] ?? SKIP_TO_CONTENT.es;
     <meta name='robots' content='index,follow' />
 
 
-    {/* Preload de la imagen crítica (hero) para mejorar el LCP. Emite un
-        hint temprano al navegador para que descargue esta imagen en paralelo
-        al parseo del HTML, sin esperar a que el CSS/img la descubra. */}
-    {preloadImage && (
-      <link rel='preload' as='image' href={preloadImage} fetchpriority='high' />
+    {preload && (
+      <link rel='preload' as='image' href={preload.src} imagesrcset={preload.srcset} imagesizes={preload.sizes} fetchpriority='high' />
     )}
 
     <meta name='generator' content={Astro.generator} />

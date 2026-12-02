@@ -1,5 +1,6 @@
 ---
-import { t } from '@hosteleria/i18n-utils';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { t, stripEmphasis } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant } from '../lib/queries';
 import { extractI18nParagraphs } from '@hosteleria/utils';
@@ -23,7 +24,7 @@ const images = imagesInput.length > 0 ? imagesInput : ['/img/gal-room.jpg'];
 
 const eyebrow = t(restaurant.sobreEyebrow, locale, defaultLocale);
 const titulo = t(restaurant.sobreTitulo, locale, defaultLocale);
-const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale);
+const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale).map(stripEmphasis);
 
 // Sombra de imagen consistente con el fondo dark warm honey de casabella
 const imgShadow = 'shadow-[0_20px_50px_-20px_rgb(0_0_0/0.5)]';
@@ -45,7 +46,7 @@ const imgShadow = 'shadow-[0_20px_50px_-20px_rgb(0_0_0/0.5)]';
     <h2
       class='font-serif font-light leading-[1] tracking-[-0.01em] text-[clamp(38px,5vw,72px)] max-w-[20ch] mx-auto'
     >
-      {titulo}
+      <Rich text={titulo} em='italic font-normal text-accent' />
     </h2>
   </div>
 

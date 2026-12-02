@@ -45,7 +45,7 @@ const showBookPanel = booking?.kind === 'external' || booking?.kind === 'phone';
     <div class='card grid border border-line bg-surface lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
       <div class='parallax relative isolate flex min-h-[340px] flex-col justify-end p-7 md:p-10'>
         <div class='absolute inset-0 -z-10'>
-          <Photo image={photo} locale={locale} defaultLocale={defaultLocale} decorative class='size-full object-cover' sizes='(min-width: 1024px) 40vw, 100vw' />
+          <Photo image={photo} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={1280} class='size-full object-cover' sizes='(min-width: 1024px) 40vw, 100vw' />
           <div class='absolute inset-0 bg-[linear-gradient(to_top,rgb(20_11_15/0.92),rgb(20_11_15/0.6)_55%,rgb(20_11_15/0.1))]'></div>
         </div>
         {ui.hasHours && (

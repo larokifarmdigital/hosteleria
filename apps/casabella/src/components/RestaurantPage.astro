@@ -18,12 +18,22 @@ import Gallery from '../sections/Gallery.astro';
 import Groups from '../sections/Groups.astro';
 import Faq from '../sections/Faq.astro';
 import Visit from '../sections/Visit.astro';
+import Spaces from '../sections/Spaces.astro';
+import Intro from '../sections/Intro.astro';
+import Blocks from '../sections/Blocks.astro';
+import Booking from '../sections/Booking.astro';
+import { copyFor } from '../lib/copy';
+import { homeHref, spaceHref, spacesOf } from '../lib/site';
+import type { Espacio } from '../lib/queries';
 
 interface Props extends RestaurantData {
   locale: string;
   defaultLocale: string;
   activeLocales: LocaleRef[];
   legalPages?: LegalPageDoc[];
+  /** `single`: un solo espacio; `home`: portada con varios espacios; `space`: página de un espacio. */
+  mode?: 'single' | 'home' | 'space';
+  espacio?: Espacio;
 }
 
 const {
@@ -35,13 +45,28 @@ const {
   dishes,
   drinkCategories = [],
   drinks = [],
+  wineCategories = [],
+  wines = [],
   legalPages = [],
+  cartaPartes = [],
+  mode = 'single',
+  espacio: pageSpace
 } = Astro.props;
 
-const espacio = restaurant.espacios?.[0];
+const espacio = pageSpace ?? restaurant.espacios?.[0];
 if (!espacio) throw new Error('Restaurante sin espacios[]');
+const c = copyFor(locale);
+const allSpaces = spacesOf(restaurant);
+const spaceLinks = mode === 'single' ? [] : allSpaces.map(e => ({ href: spaceHref(e.slug!.current, locale, defaultLocale), label: e.nombre, current: e._id === espacio._id && mode === 'space' }));
+// Fuera de la portada, las anclas apuntan a su página.
+const pagePath = mode === 'space' ? spaceHref(espacio.slug!.current, locale, defaultLocale) : homeHref(locale, defaultLocale);
+const home = homeHref(locale, defaultLocale);
 
 const hours = buildHoursUi(espacio.horariosSemana, locale);
+const schedules = mode === 'home'
+  ? allSpaces.map(e => ({ key: e._id, name: e.nombre, hours: buildHoursUi(e.horariosSemana, locale), espacio: e }))
+  : [{ key: espacio._id, name: espacio.nombre, hours, espacio }];
+const hoursScripts = schedules.filter(s => s.hours.hasHours).map(s => ({ key: s.key, config: s.hours.config }));
 
 const firstCategory = [...dishCategories].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))[0];
 const firstItems = dishes.filter(d => d.categoria?._id === firstCategory?._id);
@@ -58,6 +83,10 @@ const waHref = buildWhatsAppHref(whatsappRaw, restaurant.nombre, locale);
   locale={locale}
   defaultLocale={defaultLocale}
   activeLocales={activeLocales}
+  mode={mode}
+  spaces={spaceLinks}
+  homeHref={home}
+  langSwitcherPath={mode === 'space' ? `/${espacio.slug!.current}` : '/'}
 />
 
 <MobileOverlay
@@ -69,25 +98,48 @@ const waHref = buildWhatsAppHref(whatsappRaw, restaurant.nombre, locale);
   whatsappRaw={whatsappRaw}
   bookingPhone={bookingPhone}
   bookingEmail={bookingEmail}
+  mode={mode}
+  spaces={spaceLinks}
+  homeHref={home}
+  langSwitcherPath={mode === 'space' ? `/${espacio.slug!.current}` : '/'}
 />
 
 <main id="main">
-  <Hero restaurant={restaurant} espacio={espacio} hours={hours} locale={locale} defaultLocale={defaultLocale} />
-  <Today
+  <Hero
     restaurant={restaurant}
     espacio={espacio}
-    dishCategories={dishCategories}
-    dishes={dishes}
-    drinkCategories={drinkCategories}
-    drinks={drinks}
+    hours={hours}
     locale={locale}
     defaultLocale={defaultLocale}
+    secondary={mode === 'home' ? { href: '#spaces', label: c.navSpaces } : undefined}
+    home={mode === 'home'}
   />
-  <About restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} menuPrice={menuPrice} />
-  <Gallery restaurant={restaurant} espacio={espacio} locale={locale} defaultLocale={defaultLocale} />
-  <Groups restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
-  <Faq restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
-  <Visit restaurant={restaurant} hours={hours} locale={locale} />
+  {mode === 'home' && <Spaces spaces={allSpaces} locale={locale} defaultLocale={defaultLocale} />}
+  {mode === 'home' && <Blocks restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />}
+  {mode !== 'home' && <Intro espacio={espacio} locale={locale} defaultLocale={defaultLocale} />}
+  {mode === 'single' && <Blocks restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} single />}
+  {mode !== 'home' && (
+    <Today
+      restaurant={restaurant}
+      espacio={espacio}
+      dishCategories={dishCategories}
+      dishes={dishes}
+      drinkCategories={drinkCategories}
+      drinks={drinks}
+      wineCategories={wineCategories}
+      wines={wines}
+      parts={cartaPartes}
+      locale={locale}
+      defaultLocale={defaultLocale}
+    />
+  )}
+  {mode !== 'space' && <About restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} menuPrice={mode === 'single' ? menuPrice : undefined} />}
+  {mode !== 'home' && <Gallery restaurant={restaurant} espacio={espacio} locale={locale} defaultLocale={defaultLocale} />}
+  {mode !== 'space' && <Groups restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />}
+  {mode !== 'space' && <Faq restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />}
+  {mode === 'space' && <Spaces spaces={allSpaces.filter(e => e._id !== espacio._id)} locale={locale} defaultLocale={defaultLocale} variant='others' />}
+  <Booking restaurant={restaurant} espacio={espacio} locale={locale} defaultLocale={defaultLocale} />
+  <Visit restaurant={restaurant} hours={hours} locale={locale} defaultLocale={defaultLocale} espacio={espacio} hoursLabel={mode === 'single' ? undefined : espacio.nombre} schedules={mode === 'home' ? schedules : undefined} />
 </main>
 
 <Footer
@@ -105,5 +157,5 @@ const waHref = buildWhatsAppHref(whatsappRaw, restaurant.nombre, locale);
 
 <MobileActionBar restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
 
-{hours.hasHours && <HoursScript config={hours.config} />}
+{hoursScripts.length > 0 && <HoursScript schedules={hoursScripts} />}
 <RevealScript />

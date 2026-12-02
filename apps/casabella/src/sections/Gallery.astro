@@ -1,5 +1,6 @@
 ---
 // Mosaico fijo de 5 fotos: así nunca quedan huecos.
+import { responsive, fixedWidth } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import type { CampoI18n } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
@@ -27,13 +28,25 @@ const sec = restaurant.textosSecciones ?? {};
 const eyebrow = t(sec.galeriaEyebrow, locale, defaultLocale) || c.galleryEyebrow;
 const title = t(sec.galeriaTitulo, locale, defaultLocale) || c.galleryTitle;
 
-const photos = (espacio.galeria ?? [])
-  .map(image => ({
-    src: img.url(image),
+const TILE_SIZES = ['(min-width: 768px) 50vw, 100vw', '(min-width: 768px) 25vw, 50vw'];
+const photos = (await Promise.all((espacio.galeria ?? []).map(async (image, i) => {
+  const url = img.url(image);
+  if (!url) return null;
+  const [tile, full, thumb] = await Promise.all([
+    i < 5 ? responsive(url, TILE_SIZES[i === 0 ? 0 : 1]) : Promise.resolve(undefined),
+    responsive(url, '90vw'),
+    fixedWidth(url, 160)
+  ]);
+  return {
+    src: full!.src,
+    srcset: full!.srcset,
+    sizes: full!.sizes,
+    tile,
+    thumb: thumb ?? url,
     alt: t((image as { alt?: CampoI18n }).alt, locale, defaultLocale),
     video: videoOf(image)
-  }))
-  .filter((p): p is typeof p & { src: string } => Boolean(p.src));
+  };
+}))).filter((p): p is NonNullable<typeof p> => Boolean(p));
 const total = photos.length;
 const shown = photos.slice(0, 5);
 const n = shown.length;
@@ -47,7 +60,10 @@ const cell = (i: number) => {
 };
 const more = total - n;
 const openLabel = (p: (typeof photos)[number], i: number) =>
-  p.video ? (p.alt ? fill(c.watchVideo, { alt: p.alt }) : fill(c.openVideo, { n: i + 1, total })) : fill(c.openPhoto, { n: i + 1, total });
+  p.video
+    ? (p.alt ? fill(c.watchVideo, { alt: p.alt }) : fill(c.openVideo, { n: i + 1, total }))
+    : (p.alt ? fill(c.zoomPhoto, { alt: p.alt }) : fill(c.openPhoto, { n: i + 1, total }));
+import Rich from '@hosteleria/ui/components/Rich.astro';
 ---
 
 {total > 0 && (
@@ -56,7 +72,7 @@ const openLabel = (p: (typeof photos)[number], i: number) =>
       <div class='reveal flex flex-wrap items-end justify-between gap-6 mb-[clamp(32px,4vw,52px)]'>
         <div>
           <p class='eyebrow mb-4'>{eyebrow}</p>
-          <h2 id='gallery-title' class='h-section'>{title}</h2>
+          <h2 id='gallery-title' class='h-section'><Rich text={title} /></h2>
         </div>
         {more > 0 && (
           <button type='button' data-gallery-open='0' aria-haspopup='dialog'
@@ -77,7 +93,7 @@ const openLabel = (p: (typeof photos)[number], i: number) =>
               aria-label={i === n - 1 && more > 0 ? fill(c.morePhotos, { n: total }) : openLabel(p, i)}
               aria-haspopup='dialog'
             >
-              <img src={p.src} alt='' loading='lazy' decoding='async' class='size-full object-cover transition-[scale] duration-700 ease-[var(--ease-out)] group-hover:scale-[1.04]' />
+              <img src={p.tile?.src ?? p.src} srcset={p.tile?.srcset} sizes={p.tile?.sizes} width={p.tile?.width} height={p.tile?.height} alt={p.alt} loading='lazy' decoding='async' class='size-full object-cover transition-[scale] duration-700 ease-[var(--ease-out)] group-hover:scale-[1.04]' />
               {i === n - 1 && more > 0 ? (
                 <span class='absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[rgb(8_20_16/0.58)] text-white transition-colors duration-300 group-hover:bg-[rgb(8_20_16/0.45)]' aria-hidden='true'>
                   <span class='font-serif italic text-[clamp(44px,5vw,68px)] leading-none'>+{more}</span>
@@ -122,7 +138,7 @@ const openLabel = (p: (typeof photos)[number], i: number) =>
           {photos.map((p, i) => (
             <li>
               <button type='button' class='thumb relative' data-gallery-thumb={i} aria-label={openLabel(p, i)}>
-                <img src={p.src} alt='' loading='lazy' decoding='async' class='size-full object-cover' />
+                <img src={p.thumb} alt='' loading='lazy' decoding='async' class='size-full object-cover' />
                 {p.video && <span class='thumb-play' aria-hidden='true'><Icon svg={playIcon} size={16} /></span>}
               </button>
             </li>
@@ -130,7 +146,7 @@ const openLabel = (p: (typeof photos)[number], i: number) =>
         </ul>
       </div>
     </dialog>
-    <script is:inline type='application/json' data-gallery-photos set:html={JSON.stringify(photos)} />
+    <script is:inline type='application/json' data-gallery-photos set:html={JSON.stringify(photos.map(({ src, srcset, sizes, alt, video }) => ({ src, srcset, sizes, alt, video })))} />
   </section>
 )}
 
@@ -237,6 +253,7 @@ const openLabel = (p: (typeof photos)[number], i: number) =>
         if (!reduce) video.play().catch(function () {});
       } else {
         if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
+        if (item.srcset) { image.srcset = item.srcset; image.sizes = item.sizes; } else { image.removeAttribute('srcset'); }
         image.src = item.src;
         image.alt = item.alt;
       }

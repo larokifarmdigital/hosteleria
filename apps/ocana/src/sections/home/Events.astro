@@ -1,7 +1,12 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant } from '../../lib/queries';
-import { telHref } from '../../lib/location';
+import { telHref, waHref } from '../../lib/location';
+import { bookingUrlFor } from '../../lib/booking';
+import { copyFor } from '../../lib/copy';
+import whatsappIcon from '../../assets/icons/whatsapp.svg?raw';
+import arrowUpRightIcon from '../../assets/icons/arrow-up-right.svg?raw';
 import Photo from '../../components/Photo.astro';
 import Icon from '../../components/Icon.astro';
 import envelopeIcon from '../../assets/icons/envelope.svg?raw';
@@ -39,13 +44,27 @@ interface Props {
 }
 
 const { restaurant, locale, defaultLocale } = Astro.props;
+if (restaurant.gruposActivo === false) return null;
 const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
 const title = tt(restaurant.gruposTitulo);
 const lead = tt(restaurant.gruposEyebrow);
 const cta = tt(restaurant.gruposCta);
 const highlights = (restaurant.gruposDestacados ?? []).map(h => tt(h.texto)).filter(Boolean);
+const c = copyFor(locale);
 const email = restaurant.contacto?.email;
 const phone = restaurant.contacto?.telefono;
+const whatsapp = restaurant.contacto?.whatsapp;
+const bookingUrl = bookingUrlFor(restaurant, locale);
+const primary = phone
+  ? { href: telHref(phone), label: cta || phone, icon: phoneIcon, external: false }
+  : whatsapp
+    ? { href: waHref(whatsapp), label: cta || c.whatsapp, icon: whatsappIcon, external: true }
+    : email
+      ? { href: `mailto:${email}`, label: cta || email, icon: envelopeIcon, external: false }
+      : bookingUrl
+        ? { href: bookingUrl, label: cta || c.bookShort, icon: arrowUpRightIcon, external: true }
+        : null;
+const secondaryEmail = phone && email ? email : null;
 const FEATURE_ICON: Record<string, string> = {
   users: usersIcon,
   chef: chefHatIcon,
@@ -83,11 +102,11 @@ const features = (restaurant.gruposFeatures ?? [])
       <div class='wrap'><div class='card grid items-stretch border border-line lg:grid-cols-2'>
         {restaurant.gruposImagen && (
           <div class='parallax relative min-h-[320px]'>
-            <Photo image={restaurant.gruposImagen} locale={locale} defaultLocale={defaultLocale} class='absolute inset-0 size-full object-cover' />
+            <Photo image={restaurant.gruposImagen} locale={locale} defaultLocale={defaultLocale} maxWidth={1280} sizes='(min-width: 1024px) 50vw, 100vw' class='absolute inset-0 size-full object-cover' />
           </div>
         )}
         <div class='bg-surface p-8 md:p-14'>
-          {lead && <p class='text-lg text-ink-soft'>{lead}</p>}
+          {lead && <p class='text-lg text-ink-soft'><Rich text={lead} strong='font-semibold text-ink' /></p>}
           <h2 id='events-title' class='split display mt-3 text-[clamp(44px,4.8vw,68px)]'><SplitText text={title} /></h2>
           {highlights.length > 0 && (
             <ul class='mt-10 grid gap-x-8 sm:grid-cols-2'>
@@ -97,16 +116,17 @@ const features = (restaurant.gruposFeatures ?? [])
             </ul>
           )}
           <div class='mt-10 flex flex-wrap gap-3'>
-            {email && (
-              <a href={`mailto:${email}`} class='btn btn-primary'>
-                {cta || email}
-                <Icon svg={envelopeIcon} size={18} />
+            {primary && (
+              <a href={primary.href} class='btn btn-primary' {...(primary.external ? { target: '_blank', rel: 'noopener' } : {})}>
+                {primary.label}
+                {primary.external && <span class='sr-only'>{c.newTab}</span>}
+                <Icon svg={primary.icon} size={18} />
               </a>
             )}
-            {phone && (
-              <a href={telHref(phone)} class='btn btn-ghost'>
-                <Icon svg={phoneIcon} size={18} />
-                {phone}
+            {secondaryEmail && (
+              <a href={`mailto:${secondaryEmail}`} class='btn btn-ghost'>
+                <Icon svg={envelopeIcon} size={18} />
+                {secondaryEmail}
               </a>
             )}
           </div>

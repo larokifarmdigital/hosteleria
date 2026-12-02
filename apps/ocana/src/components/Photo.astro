@@ -3,6 +3,7 @@ import { t } from '@hosteleria/i18n-utils';
 import type { ContentImage } from '../lib/queries';
 import type { CampoI18n } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
+import { responsiveImage } from '../lib/responsiveImage';
 
 interface Props {
   image: ContentImage | undefined;
@@ -13,26 +14,45 @@ interface Props {
   /** Decorativa: alt vacío (cuando el texto de al lado ya lo dice todo). */
   decorative?: boolean;
   sizes?: string;
+  /** Ancho máximo que se genera (px). */
+  maxWidth?: number;
+  /** Dentro de algo cerrado (un desplegable): no se descarga hasta que el script le pone `src`. */
+  deferred?: boolean;
 }
 
-const { image, locale, defaultLocale, class: className, priority = false, decorative = false, sizes } = Astro.props;
-const src = img.url(image);
+const { image, locale, defaultLocale, class: className, priority = false, decorative = false, sizes = '100vw', maxWidth, deferred = false } = Astro.props;
+const original = img.url(image);
 const meta = (image ?? {}) as { alt?: CampoI18n; width?: number; height?: number };
 const alt = decorative ? '' : t(meta.alt, locale, defaultLocale);
+const pic = original ? await responsiveImage(original, { width: meta.width, height: meta.height, maxWidth }) : null;
 ---
 
 {
-  src && (
-    <img
-      src={src}
-      alt={alt}
-      width={meta.width}
-      height={meta.height}
-      class={className}
-      loading={priority ? 'eager' : 'lazy'}
-      decoding='async'
-      fetchpriority={priority ? 'high' : undefined}
-      sizes={sizes}
-    />
+  pic && (
+    deferred ? (
+      <img
+        data-src={pic.src}
+        data-srcset={pic.srcset}
+        alt={alt}
+        width={pic.width}
+        height={pic.height}
+        class={className}
+        decoding='async'
+        sizes={sizes}
+      />
+    ) : (
+      <img
+        src={pic.src}
+        srcset={pic.srcset}
+        sizes={pic.srcset ? sizes : undefined}
+        alt={alt}
+        width={pic.width}
+        height={pic.height}
+        class={className}
+        loading={priority ? 'eager' : 'lazy'}
+        decoding='async'
+        fetchpriority={priority ? 'high' : undefined}
+      />
+    )
   )
 }

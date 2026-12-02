@@ -44,7 +44,7 @@ import SplitText from '../../components/SplitText.astro';
           <li class:list={['reveal', s.big && 'lg:row-span-(--rows)']} style={`--i:${i}`}>
             <a href={s.href} class='card-link card lift zoom group relative isolate flex h-full min-h-[420px] flex-col justify-end p-6 md:p-9'>
               <div class='absolute inset-0 -z-10'>
-                <Photo image={s.image} locale={locale} defaultLocale={defaultLocale} decorative class='size-full object-cover' />
+                <Photo image={s.image} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={1024} sizes='(min-width: 1024px) 33vw, 100vw' class='size-full object-cover' />
                 <div class='absolute inset-0 bg-[linear-gradient(to_top,rgb(20_11_15/0.96)_0%,rgb(20_11_15/0.78)_40%,rgb(20_11_15/0.2)_75%,transparent)]' />
               </div>
               <p class='text-sm font-semibold text-ink-soft'>{s.type}</p>

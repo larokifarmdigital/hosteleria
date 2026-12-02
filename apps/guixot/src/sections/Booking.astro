@@ -1,7 +1,7 @@
 ---
 import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
-import { buildHoursByDay } from '@hosteleria/utils';
+import { buildHoursByDay, showsBookingForm } from '@hosteleria/utils';
 import { bookingStrings } from '@hosteleria/booking-form';
 import SectionHeading from '../components/SectionHeading.astro';
 import CtaButton from '../components/CtaButton.astro';
@@ -19,7 +19,7 @@ const { restaurant, espacio, locale, defaultLocale, bookingEmail } = Astro.props
 
 // Si en el CMS no se aceptan reservas, la sección no existe y el botón
 // "Reservar" pasa a WhatsApp o teléfono.
-if (restaurant.aceptaReservas === false) return null;
+if (!showsBookingForm(restaurant)) return null;
 
 const nav = restaurant.textosNav ?? {};
 const form = restaurant.textosForm ?? {};
@@ -30,7 +30,11 @@ const bookingConfig = {
   hoursByDay,
   strings: pickerStrings,
   bookingEmail,
-  restaurantName: restaurant.nombre
+  restaurantName: restaurant.nombre,
+  web3formsKey: import.meta.env.PUBLIC_WEB3FORMS_KEY || undefined,
+    spaceName: (restaurant.espacios?.length ?? 0) > 1 ? espacio.nombre : undefined,
+  phone: restaurant.contacto?.telefono,
+  locale
 };
 
 // Campos de Guixot: sin caja, solo línea inferior (ficha de reserva). 16px:

@@ -1,13 +1,26 @@
 ---
+import { responsive, fixedWidth } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant } from '../lib/queries';
 import { extractI18nParagraphs } from '@hosteleria/utils';
-import { copyFor, fill, formatPrice } from '../lib/copy';
+import { copyFor, fill, formatPrice, serviceLabel } from '../lib/copy';
 import Icon from '../components/Icon.astro';
 import sunIcon from '../assets/icons/sun.svg?raw';
 import wheelchairIcon from '../assets/icons/wheelchair.svg?raw';
 import forkKnifeIcon from '../assets/icons/fork-knife.svg?raw';
+import usersIcon from '../assets/icons/users.svg?raw';
+import leafIcon from '../assets/icons/leaf.svg?raw';
+import wineIcon from '../assets/icons/wine.svg?raw';
+import martiniIcon from '../assets/icons/martini.svg?raw';
+import babyIcon from '../assets/icons/baby.svg?raw';
+import dogIcon from '../assets/icons/dog.svg?raw';
+import carIcon from '../assets/icons/car.svg?raw';
+import musicIcon from '../assets/icons/music-notes.svg?raw';
+import chefHatIcon from '../assets/icons/chef-hat.svg?raw';
+import calendarIcon from '../assets/icons/calendar-blank.svg?raw';
+import starIcon from '../assets/icons/star.svg?raw';
+import checkIcon from '../assets/icons/check.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -19,28 +32,36 @@ interface Props {
 const { restaurant, locale, defaultLocale, menuPrice } = Astro.props;
 const c = copyFor(locale);
 
-const imagesInput = (restaurant.sobreImagenes ?? [])
+const images = (await Promise.all((restaurant.sobreImagenes ?? [])
   .slice(0, 2)
-  .map(i => img.url(i))
-  .filter((u): u is string => Boolean(u));
-const images = imagesInput;
+  .map((i, n) => responsive(img.url(i), n === 0 ? '(min-width: 961px) 40vw, 100vw' : '(min-width: 961px) 18vw, 46vw'))))
+  .filter((u): u is NonNullable<typeof u> => Boolean(u));
 const alts = (restaurant.sobreImagenes ?? []).slice(0, 2).map(i => t((i as { alt?: Parameters<typeof t>[0] }).alt, locale, defaultLocale));
 
+const SERVICE_ICON: Record<string, string> = {
+  terraza: sunIcon, accesible: wheelchairIcon, grupos: usersIcon, sala_privada: usersIcon, vegetariano: leafIcon,
+  vegano: leafIcon, sin_gluten: leafIcon, menu_dia: forkKnifeIcon, menu_degustacion: chefHatIcon, carta_vinos: wineIcon,
+  bar: martiniIcon, coctel: martiniIcon, familiar: babyIcon, pet_friendly: dogIcon, aparcamiento: carIcon, live_music: musicIcon
+};
 const services = restaurant.serviciosExtras ?? [];
 const facts = [
+  restaurant.anyoFundacion && { icon: calendarIcon, text: fill(c.since, { y: restaurant.anyoFundacion }) },
+  restaurant.precioMedio != null && { icon: starIcon, text: fill(c.pricePerPerson, { p: formatPrice(restaurant.precioMedio, locale) }) },
+  // Con precio, el hecho sustituye al servicio «menú del día» (se filtra abajo).
   menuPrice != null && { icon: forkKnifeIcon, text: fill(c.factPrice, { p: formatPrice(menuPrice, locale) }) },
-  services.includes('terraza') && { icon: sunIcon, text: c.factTerrace },
-  services.includes('accesible') && { icon: wheelchairIcon, text: c.factAccessible }
+  ...services
+    .filter(key => !(key === 'menu_dia' && menuPrice != null))
+    .map(key => ({ icon: SERVICE_ICON[key] ?? checkIcon, text: serviceLabel(key, locale) }))
 ].filter((f): f is { icon: string; text: string } => Boolean(f));
 
 const eyebrow = t(restaurant.sobreEyebrow, locale, defaultLocale);
 const titulo = t(restaurant.sobreTitulo, locale, defaultLocale);
 const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale);
 
-const [emph, ...restTitle] = titulo.split(' ');
-const restText = restTitle.join(' ');
 
 const figureCls = 'overflow-clip bg-surface-2 rounded-[var(--radius-card)] shadow-[var(--shadow-card-lift)]';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { accentTitle } from '../lib/title';
 ---
 
 <section id='about' class='section-y px-(--gap)'>
@@ -51,7 +72,7 @@ const figureCls = 'overflow-clip bg-surface-2 rounded-[var(--radius-card)] shado
       {eyebrow && <p class='eyebrow mb-5'>{eyebrow}</p>}
 
       <h2 class='h-section mb-8 max-[960px]:mb-6'>
-        <em>{emph}</em>{restText && ' ' + restText}
+        <Rich text={accentTitle(titulo)} />
       </h2>
 
       {
@@ -64,7 +85,7 @@ const figureCls = 'overflow-clip bg-surface-2 rounded-[var(--radius-card)] shado
                   i === 0 ? 'text-ink-soft text-[18px]' : 'text-muted text-[16.5px]'
                 ]}
               >
-                {p}
+                <Rich text={p} strong='font-semibold text-ink' />
               </p>
             ))}
           </div>
@@ -86,11 +107,11 @@ const figureCls = 'overflow-clip bg-surface-2 rounded-[var(--radius-card)] shado
     {images.length > 0 && (
     <div class:list={['relative', images.length > 1 && 'pb-[14%] pr-[12%]']}>
       <figure data-reveal='img' class:list={['reveal', figureCls, 'aspect-[4/5]']}>
-        <img src={images[0]} alt={alts[0] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
+        <img src={images[0].src} srcset={images[0].srcset} sizes={images[0].sizes} width={images[0].width} height={images[0].height} alt={alts[0] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
       </figure>
       {images.length > 1 && (
         <figure data-reveal='img' style='--d:250ms' class:list={['reveal', figureCls, 'absolute bottom-0 right-0 w-[46%] aspect-square border-[6px] border-bg']}>
-          <img src={images[1]} alt={alts[1] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
+          <img src={images[1].src} srcset={images[1].srcset} sizes={images[1].sizes} width={images[1].width} height={images[1].height} alt={alts[1] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
         </figure>
       )}
     </div>

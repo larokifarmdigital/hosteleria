@@ -1,4 +1,5 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
 import Eyebrow from '@hosteleria/ui/components/Eyebrow.astro';
@@ -18,6 +19,6 @@ const { espacio, locale, defaultLocale } = Astro.props;
   <blockquote
     class="font-serif text-ink font-light italic leading-[1.25] text-[clamp(26px,3.2vw,48px)] before:text-accent before:content-['“'] after:text-accent after:content-['”']"
   >
-    {t(espacio.manifiestoTexto, locale, defaultLocale)}
+    <Rich text={t(espacio.manifiestoTexto, locale, defaultLocale)} strong='font-normal' em='not-italic text-accent' />
   </blockquote>
 </section>

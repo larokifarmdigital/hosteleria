@@ -1,4 +1,5 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t, localizedPath } from '@hosteleria/i18n-utils';
 import type { Espacio, Restaurant, ContentImage } from '../../lib/queries';
 import type { Booking } from '../../lib/booking';
@@ -31,7 +32,7 @@ const place = [dir.calle?.split(',')[0], dir.ciudad].filter(Boolean).join(' · '
 
 <section class='relative isolate flex min-h-[100svh] items-end overflow-hidden' aria-labelledby='hero-title'>
   <div class='hero-drift absolute inset-0 -z-10'>
-    <Photo image={image} locale={locale} defaultLocale={defaultLocale} priority class='hero-img size-full object-cover' sizes='100vw' />
+    <Photo image={image} locale={locale} defaultLocale={defaultLocale} priority maxWidth={2000} class='hero-img size-full object-cover' sizes='100vw' />
     {hasVideo && <HeroVideo image={image} id='home-hero-video' locale={locale} defaultLocale={defaultLocale} class='hero-img absolute inset-0 size-full object-cover' />}
   </div>
   {hasVideo && <VideoToggle target='home-hero-video' locale={locale} class='absolute right-(--gutter) top-[calc(var(--header-h)+16px)]' />}
@@ -55,7 +56,7 @@ const place = [dir.calle?.split(',')[0], dir.ciudad].filter(Boolean).join(' · '
       <h1 id='hero-title' class='no-rise display mt-3 pb-2 text-[clamp(88px,15vw,200px)] italic leading-[0.95]'>
         <SplitText text={restaurant.nombre} mode='chars' />
       </h1>
-      {lead && <p class='mt-5 max-w-[50ch] text-[clamp(17px,1.6vw,20px)] leading-relaxed text-ink-soft' style='--d:3'>{lead}</p>}
+      {lead && <p class='mt-5 max-w-[50ch] text-[clamp(17px,1.6vw,20px)] leading-relaxed text-ink-soft' style='--d:3'><Rich text={lead} strong='font-semibold text-ink' /></p>}
       <div class='mt-9 flex flex-wrap items-center gap-3' style='--d:4'>
         <BookButton booking={booking} locale={locale} />
         {menuHref && <a href={menuHref} class='btn btn-glass'>{c.seeMenu}</a>}

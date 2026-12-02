@@ -3,6 +3,7 @@ import { localizedPath } from '@hosteleria/i18n-utils';
 import type { LocaleRef, LegalPageDoc, Restaurant, Espacio } from '../lib/queries';
 import { resolveBooking } from '../lib/booking';
 import { copyFor } from '../lib/copy';
+import { isSingleSpace } from '../lib/spaceSeo';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
 import Icon from './Icon.astro';
@@ -20,14 +21,17 @@ interface Props {
   lastUpdated?: string;
 }
 
-const { restaurant, espacios, locale, defaultLocale, activeLocales, legalPages, title, contentHtml, lastUpdated } = Astro.props;
+const { restaurant, espacios: allSpaces, locale, defaultLocale, activeLocales, legalPages, title, contentHtml, lastUpdated } = Astro.props;
 const c = copyFor(locale);
 const homePath = localizedPath('/', locale, defaultLocale);
 const slug = Astro.params.slug as string;
-const mainSpace = espacios[0];
+const single = isSingleSpace(allSpaces);
+const espacios = single ? [] : allSpaces;
+const mainSpace = allSpaces[0];
 const booking = resolveBooking(
   restaurant,
-  mainSpace ? `${localizedPath(`/${mainSpace.slug?.current ?? ''}`, locale, defaultLocale)}#book` : homePath
+  mainSpace ? `${localizedPath(single ? '/' : `/${mainSpace.slug?.current ?? ''}`, locale, defaultLocale)}#book` : homePath,
+  locale
 );
 const formattedDate = lastUpdated
   ? new Date(lastUpdated).toLocaleDateString(locale === 'en' ? 'en-GB' : `${locale}-ES`, { day: 'numeric', month: 'long', year: 'numeric' })

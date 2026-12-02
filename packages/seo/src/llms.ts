@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
-import { t } from '@hosteleria/i18n-utils';
+import { t, stripEmphasis } from '@hosteleria/i18n-utils';
+import { buildAiSummary } from './summary.ts';
 import type { RestaurantData } from '@hosteleria/content-client';
 
 const DIAS_ES: Record<string, string> = {
@@ -59,18 +60,19 @@ export function createLlmsGET({ fetchRestaurantData }: CreateLlmsOpts): APIRoute
     const url = restaurant.dominio ?? '';
 
     const nombre = restaurant.nombre;
-    const resumen =
-      t(restaurant.resumenIA, defaultLocale, defaultLocale) ||
-      t(restaurant.seoDescripcion, defaultLocale, defaultLocale) ||
-      '';
+    const resumen = buildAiSummary(restaurant, defaultLocale, defaultLocale);
 
-    const horarios = (restaurant.horariosSemana ?? [])
+    const weekOf = (week: NonNullable<typeof restaurant.horariosSemana>) => week
       .map((d) => {
         const dia = DIAS_ES[d.dia] ?? d.dia;
         const turnos = (d.turnos ?? []).map((tu) => `${tu.apertura}–${tu.cierre}`).join(', ');
         return `- **${dia}**: ${turnos || 'Cerrado'}`;
       })
       .join('\n');
+    const espacios = (restaurant.espacios ?? []).filter((e) => e.horariosSemana?.length);
+    const horarios = espacios.length > 1
+      ? espacios.map((e) => `### ${e.nombre}\n\n${weekOf(e.horariosSemana!)}`).join('\n\n')
+      : weekOf(espacios[0]?.horariosSemana ?? restaurant.horariosSemana ?? []);
 
     const servicios = (restaurant.serviciosExtras ?? []).map((s) => SERVICIO_LABELS[s] ?? s);
     const pagos = (restaurant.formasPago ?? []).map((p) => PAGO_LABELS[p] ?? p);
@@ -113,8 +115,8 @@ export function createLlmsGET({ fetchRestaurantData }: CreateLlmsOpts): APIRoute
 
     const faqBlock = (restaurant.faq ?? [])
       .map((item) => {
-        const q = t(item.pregunta, defaultLocale, defaultLocale);
-        const a = t(item.respuesta, defaultLocale, defaultLocale);
+        const q = stripEmphasis(t(item.pregunta, defaultLocale, defaultLocale));
+        const a = stripEmphasis(t(item.respuesta, defaultLocale, defaultLocale));
         return q && a ? `### ${q}\n\n${a}` : null;
       })
       .filter(Boolean)

@@ -1,3 +1,4 @@
+import { localizeBookingUrl } from '@hosteleria/utils';
 import type { Restaurant } from './queries';
 import { telHref } from './location';
 
@@ -15,10 +16,21 @@ export type Booking =
   | { kind: 'phone'; href: string }
   | null;
 
-export function resolveBooking(restaurant: Restaurant, formHref: string): Booking {
+// Con «Aceptar reservas» apagado no hay ningún «Reservar», aunque haya enlace: solo llamar.
+export function acceptsBookings(restaurant: Restaurant): boolean {
+  return restaurant.aceptaReservas !== false;
+}
+
+/** Enlace externo de reservas en el idioma de la página, o `undefined` si no se reserva fuera. */
+export function bookingUrlFor(restaurant: Restaurant, locale: string): string | undefined {
   const url = restaurant.contacto?.reservasUrl?.trim();
+  return acceptsBookings(restaurant) && url ? localizeBookingUrl(url, locale) : undefined;
+}
+
+export function resolveBooking(restaurant: Restaurant, formHref: string, locale: string): Booking {
+  const url = bookingUrlFor(restaurant, locale);
   if (url) return { kind: 'external', href: url };
-  if (restaurant.aceptaReservas !== false && restaurant.contacto?.email) return { kind: 'form', href: formHref };
+  if (acceptsBookings(restaurant) && restaurant.contacto?.email) return { kind: 'form', href: formHref };
   if (restaurant.contacto?.telefono) return { kind: 'phone', href: telHref(restaurant.contacto.telefono) };
   return null;
 }

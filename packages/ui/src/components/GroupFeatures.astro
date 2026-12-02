@@ -1,0 +1,68 @@
+---
+import { t } from '@hosteleria/i18n-utils';
+import type { CampoI18n } from '@hosteleria/i18n-utils';
+import Icon from './Icon.astro';
+import babyIcon from '../assets/icons/baby.svg?raw';
+import cakeIcon from '../assets/icons/cake.svg?raw';
+import calendarCheckIcon from '../assets/icons/calendar-check.svg?raw';
+import cameraIcon from '../assets/icons/camera.svg?raw';
+import carIcon from '../assets/icons/car.svg?raw';
+import champagneIcon from '../assets/icons/champagne.svg?raw';
+import chefHatIcon from '../assets/icons/chef-hat.svg?raw';
+import clockIcon from '../assets/icons/clock.svg?raw';
+import coffeeIcon from '../assets/icons/coffee.svg?raw';
+import dogIcon from '../assets/icons/dog.svg?raw';
+import forkKnifeIcon from '../assets/icons/fork-knife.svg?raw';
+import giftIcon from '../assets/icons/gift.svg?raw';
+import leafIcon from '../assets/icons/leaf.svg?raw';
+import mapPinIcon from '../assets/icons/map-pin.svg?raw';
+import martiniIcon from '../assets/icons/martini.svg?raw';
+import microphoneStageIcon from '../assets/icons/microphone-stage.svg?raw';
+import musicNotesIcon from '../assets/icons/music-notes.svg?raw';
+import projectorScreenIcon from '../assets/icons/projector-screen.svg?raw';
+import starIcon from '../assets/icons/star.svg?raw';
+import sunIcon from '../assets/icons/sun.svg?raw';
+import usersIcon from '../assets/icons/users.svg?raw';
+import wheelchairIcon from '../assets/icons/wheelchair.svg?raw';
+import wifiHighIcon from '../assets/icons/wifi-high.svg?raw';
+import wineIcon from '../assets/icons/wine.svg?raw';
+
+interface Props {
+  features?: { icon?: string; label?: CampoI18n; texto?: CampoI18n }[];
+  locale: string;
+  defaultLocale: string;
+  align?: 'start' | 'center';
+  class?: string;
+}
+
+const { features = [], locale, defaultLocale, align = 'start', class: className } = Astro.props;
+
+// Debe coincidir con GROUP_FEATURE_ICONS del backoffice.
+const ICON: Record<string, string> = {
+  users: usersIcon, chef: chefHatIcon, wine: wineIcon, clock: clockIcon, pin: mapPinIcon, star: starIcon,
+  cake: cakeIcon, champagne: champagneIcon, cocktail: martiniIcon, coffee: coffeeIcon, kitchen: forkKnifeIcon,
+  vegetarian: leafIcon, music: musicNotesIcon, stage: microphoneStageIcon, projector: projectorScreenIcon,
+  wifi: wifiHighIcon, camera: cameraIcon, gift: giftIcon, terrace: sunIcon, parking: carIcon,
+  accessible: wheelchairIcon, kids: babyIcon, pets: dogIcon, calendar: calendarCheckIcon
+};
+
+const items = features
+  .map(f => ({ icon: ICON[f.icon ?? ''] ?? starIcon, label: t(f.label, locale, defaultLocale), text: t(f.texto, locale, defaultLocale) }))
+  .filter(f => f.label);
+---
+
+{items.length > 0 && (
+  <ul class:list={['grid gap-x-8 gap-y-5 sm:grid-cols-2 text-left', align === 'center' && 'mx-auto max-w-[640px]', className]}>
+    {items.map(f => (
+      <li class='flex items-start gap-3.5'>
+        <span class='grid size-10 shrink-0 place-items-center rounded-full border border-accent/30 text-accent'>
+          <Icon svg={f.icon} size={20} />
+        </span>
+        <span class='min-w-0 pt-1'>
+          <span class='block font-semibold leading-snug'>{f.label}</span>
+          {f.text && <span class='mt-1 block text-[15px] leading-relaxed text-ink-soft'>{f.text}</span>}
+        </span>
+      </li>
+    ))}
+  </ul>
+)}

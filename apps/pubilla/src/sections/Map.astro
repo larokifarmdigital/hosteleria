@@ -1,5 +1,6 @@
 ---
-import type { Restaurant } from '../lib/queries';
+import type { Restaurant, Espacio } from '../lib/queries';
+import SpaceFacts from '@hosteleria/ui/components/SpaceFacts.astro';
 import {
   extractMapSrc,
   withMapLocale,
@@ -12,9 +13,11 @@ import {
 interface Props {
   restaurant: Restaurant;
   locale: string;
+  espacio?: Espacio;
+  defaultLocale?: string;
 }
 
-const { restaurant, locale } = Astro.props;
+const { restaurant, locale, espacio, defaultLocale = locale } = Astro.props;
 
 const rawMapSrc = extractMapSrc(restaurant.mapaUrl);
 if (!rawMapSrc) return null;
@@ -95,6 +98,7 @@ const openMapsLabel = locale === 'en' ? 'Open in Google Maps' : 'Ver en Google M
         <p class='font-serif italic text-ink text-[clamp(16px,1.7vw,20px)] max-w-[52ch]'>
           {fullAddress}
         </p>
+        <SpaceFacts espacio={espacio} locale={locale} defaultLocale={defaultLocale} class='justify-center' itemClass='inline-flex items-center min-h-[34px] px-3.5 rounded-full border border-line-strong text-ink text-[14px]' />
         {mapsExternalUrl && (
           <a
             href={mapsExternalUrl}

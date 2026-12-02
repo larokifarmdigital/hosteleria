@@ -1,0 +1,36 @@
+---
+import { t } from '@hosteleria/i18n-utils';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import type { Espacio } from '../lib/queries';
+
+interface Props {
+  espacio: Espacio;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { espacio, locale, defaultLocale } = Astro.props;
+const eyebrow = t(espacio.manifiestoEyebrow, locale, defaultLocale);
+const paragraphs = t(espacio.manifiestoTexto, locale, defaultLocale)
+  .split(/\n\s*\n/)
+  .map(p => p.trim())
+  .filter(Boolean);
+---
+
+{paragraphs.length > 0 && (
+  <section id='intro' aria-label={eyebrow || undefined} class='px-(--gap) pt-[clamp(72px,9vw,120px)] pb-[clamp(24px,4vw,48px)] bg-surface'>
+    <div class='reveal mx-auto max-w-[860px] text-center'>
+      {eyebrow && <p class='eyebrow mb-5'>{eyebrow}</p>}
+      {paragraphs.map((p, i) => (
+        <p class:list={[
+          'text-balance',
+          i === 0
+            ? 'font-serif text-ink text-[clamp(24px,2.6vw,34px)] leading-[1.35] tracking-[-0.01em]'
+            : 'mt-5 text-ink-soft text-[clamp(17px,1.4vw,19px)] leading-[1.65]'
+        ]}>
+          <Rich text={p} strong='font-semibold text-ink' />
+        </p>
+      ))}
+    </div>
+  </section>
+)}

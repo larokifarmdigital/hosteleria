@@ -108,3 +108,5 @@ export function resolveActiveLocales(
   const resto = (activos ?? []).filter((l) => l && l !== localeDefecto);
   return [localeDefecto, ...Array.from(new Set(resto))];
 }
+
+export { emphasisParts, stripEmphasis, emphasisToHtml, withLegacyAccent, type EmphasisPart } from './emphasis';

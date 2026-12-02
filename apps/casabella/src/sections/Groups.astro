@@ -1,4 +1,5 @@
 ---
+import { responsive, fixedWidth } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import type { CampoI18n } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
@@ -8,6 +9,9 @@ import { telHref } from '../lib/location';
 import Icon from '../components/Icon.astro';
 import CtaButton from '../components/CtaButton.astro';
 import phoneIcon from '../assets/icons/phone.svg?raw';
+import whatsappIcon from '../assets/icons/whatsapp.svg?raw';
+import envelopeIcon from '../assets/icons/envelope.svg?raw';
+import { buildWhatsAppHref } from '@hosteleria/utils';
 import babyIcon from '../assets/icons/baby.svg?raw';
 import cakeIcon from '../assets/icons/cake.svg?raw';
 import calendarCheckIcon from '../assets/icons/calendar-check.svg?raw';
@@ -50,33 +54,43 @@ const FEATURE_ICON: Record<string, string> = {
 const { restaurant, locale, defaultLocale } = Astro.props;
 const c = copyFor(locale);
 const tt = (v: CampoI18n | undefined) => t(v, locale, defaultLocale);
-const photo = img.url(restaurant.gruposImagen);
+const photo = await responsive(img.url(restaurant.gruposImagen), '(min-width: 961px) 40vw, 100vw');
 const photoAlt = tt((restaurant.gruposImagen as { alt?: CampoI18n } | undefined)?.alt);
-const phone = restaurant.contacto?.telefono ?? '';
+const contacto = restaurant.contacto ?? {};
+const contactCta = contacto.telefono?.trim()
+  ? { href: telHref(contacto.telefono), icon: phoneIcon, external: false }
+  : contacto.whatsapp?.trim()
+    ? { href: buildWhatsAppHref(contacto.whatsapp, restaurant.nombre, locale), icon: whatsappIcon, external: true }
+    : contacto.email?.trim()
+      ? { href: `mailto:${contacto.email.trim()}`, icon: envelopeIcon, external: false }
+      : contacto.reservasUrl?.trim()
+        ? { href: contacto.reservasUrl.trim(), icon: calendarCheckIcon, external: true }
+        : null;
 
 const titulo = tt(restaurant.gruposTitulo);
-const [first, ...restTitle] = titulo.split(' ');
 const eyebrow = tt(restaurant.gruposEyebrow);
 
 const features = (restaurant.gruposFeatures ?? [])
   .map(f => ({ icon: FEATURE_ICON[f.icon] ?? starIcon, label: tt(f.label), text: tt(f.texto) }))
   .filter(f => f.label || f.text);
 const highlights = (restaurant.gruposDestacados ?? []).map(d => tt(d.texto)).filter(Boolean);
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { accentTitle } from '../lib/title';
 ---
 
-{titulo && (
+{titulo && restaurant.gruposActivo !== false && (
 <section id='groups' class='section-y px-(--gap)'>
   <div class:list={['mx-auto grid items-center gap-[clamp(40px,7vw,112px)] max-[960px]:grid-cols-1 max-[960px]:gap-10', photo ? 'max-w-[var(--max)] grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]' : 'max-w-[760px] grid-cols-1']}>
     {photo && (
       <figure data-reveal='img' class='reveal overflow-clip bg-surface-2 rounded-[var(--radius-card)] aspect-[4/5] max-[960px]:aspect-[4/3]'>
-        <img src={photo} alt={photoAlt} class='w-full h-full object-cover' loading='lazy' decoding='async' />
+        <img src={photo.src} srcset={photo.srcset} sizes={photo.sizes} width={photo.width} height={photo.height} alt={photoAlt} class='w-full h-full object-cover' loading='lazy' decoding='async' />
       </figure>
     )}
 
     <div class='flex flex-col'>
       <div class='reveal'>
         {eyebrow && <p class='eyebrow mb-5'>{eyebrow}</p>}
-        <h2 class='h-section mb-8'><em>{first}</em>{restTitle.length > 0 && <>{' '}{restTitle.join(' ')}</>}</h2>
+        <h2 class='h-section mb-8'><Rich text={accentTitle(titulo)} /></h2>
       </div>
 
       {features.length > 0 && (
@@ -106,10 +120,11 @@ const highlights = (restaurant.gruposDestacados ?? []).map(d => tt(d.texto)).fil
         </ul>
       )}
 
-      {phone && (
-        <CtaButton href={telHref(phone)} class='self-start'>
-          <Icon svg={phoneIcon} size={18} />
-          {c.groupsCall}
+      {contactCta && (
+        <CtaButton href={contactCta.href} target={contactCta.external ? '_blank' : undefined} rel={contactCta.external ? 'noopener' : undefined} class='self-start'>
+          <Icon svg={contactCta.icon} size={18} />
+          {t(restaurant.gruposCta, locale, defaultLocale) || c.groupsCall}
+          {contactCta.external && <span class='sr-only'> {c.newTab}</span>}
         </CtaButton>
       )}
     </div>

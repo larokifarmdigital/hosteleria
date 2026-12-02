@@ -1,4 +1,5 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
 import Tag from '../components/Tag.astro';
@@ -28,7 +29,7 @@ const text = t(espacio.manifiestoTexto, locale, defaultLocale);
       )}
 
       <blockquote class='reveal font-serif font-light italic leading-[1.22] text-ink text-[clamp(27px,3.9vw,50px)]'>
-        <span aria-hidden='true' class='text-accent-alt not-italic font-medium'>“</span>{text}<span aria-hidden='true' class='text-accent-alt not-italic font-medium'>”</span>
+        <span aria-hidden='true' class='text-accent-alt not-italic font-medium'>“</span><Rich text={text} strong='font-semibold' /><span aria-hidden='true' class='text-accent-alt not-italic font-medium'>”</span>
       </blockquote>
 
       <figcaption class='reveal mt-9 font-serif italic text-muted text-[18px]'>— {restaurant.nombre}</figcaption>

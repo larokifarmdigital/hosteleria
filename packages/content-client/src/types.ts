@@ -94,6 +94,7 @@ export type Restaurant = {
   sobreCuerpo?: I18nPortable;
   sobreImagenes?: ContentImage[];
   // Grupos y eventos (compartido)
+  gruposActivo?: boolean;
   gruposEyebrow?: CampoI18n;
   gruposTitulo?: CampoI18n;
   gruposCta?: CampoI18n;
@@ -172,6 +173,15 @@ export type Dish = {
 
 export type DrinkCategory = { _id: string; nombre?: CampoI18n; orden?: number };
 
+/** Una parte propia de la carta: sus categorías y sus elementos, con la forma de los platos. */
+export type CartaParte = {
+  _id: string;
+  nombre?: CampoI18n;
+  orden: number;
+  categorias: DishCategory[];
+  platos: Dish[];
+};
+
 export type Drink = {
   _id: string;
   nombre?: CampoI18n;
@@ -207,6 +217,7 @@ export type RestaurantData = {
   dishes: Dish[];
   drinkCategories: DrinkCategory[];
   drinks: Drink[];
+  cartaPartes?: CartaParte[];
 };
 
 export type EspacioMenu = {
@@ -216,6 +227,7 @@ export type EspacioMenu = {
   dishes: Dish[];
   drinkCategories: DrinkCategory[];
   drinks: Drink[];
+  cartaPartes?: CartaParte[];
 };
 
 /**
@@ -233,6 +245,7 @@ export type EspacioData = {
   dishes: Dish[];
   drinkCategories: DrinkCategory[];
   drinks: Drink[];
+  cartaPartes?: CartaParte[];
 };
 
 /** Datos ligeros para el hub del grupo — solo restaurante + lista de espacios, sin cartas. */

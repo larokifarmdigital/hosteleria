@@ -1,5 +1,6 @@
 ---
-import { t } from '@hosteleria/i18n-utils';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { t, stripEmphasis } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant, Espacio } from '../lib/queries';
 import CtaButton from '../components/CtaButton.astro';
@@ -17,10 +18,10 @@ const heroImgUrl = img.url(espacio.heroImagen) ?? '/img/hero.jpg';
 
 const titulo = t(espacio.heroTitulo, locale, defaultLocale);
 const subtitulo = t(espacio.heroSubtitulo, locale, defaultLocale);
-const metaIzq = t(espacio.heroMetaIzq, locale, defaultLocale);
-const metaDer = t(espacio.heroMetaDer, locale, defaultLocale);
 const cta = t(espacio.heroCta, locale, defaultLocale);
+const nota = t(espacio.heroNota, locale, defaultLocale);
 const bookingAction = resolveBookingAction(restaurant, locale);
+const ctaLabel = bookingAction?.label ?? (cta || t(restaurant.textosNav?.linkReservar, locale, defaultLocale) || (locale === 'en' ? 'Book' : 'Reservar'));
 
 // Sello dinámico "Est. {año} · {barrio/ciudad}" — se compone con el contenido del backoffice.
 // Si falta `anyoFundacion`, solo se muestra la ubicación. Si tampoco hay
@@ -59,18 +60,13 @@ const sello = selloParts.join(' · ');
     <h1
       class='reveal font-serif font-normal leading-[0.95] tracking-[-0.02em] text-[clamp(48px,6.5vw,96px)]'
     >
-      {titulo}<br />
-      <em class='italic font-light text-accent-alt'>{subtitulo}</em>
+      <Rich text={titulo} em='italic font-normal text-accent' />
+      {subtitulo && <br />}
+      {subtitulo && <em class='italic font-light text-accent-alt'><Rich text={subtitulo} em='not-italic' /></em>}
     </h1>
 
-    <!-- Meta pill (barrio · ciudad) -->
-    <div
-      class='reveal flex items-center gap-2.5 py-2 px-4 w-fit border border-line-strong/70 rounded-full text-[11px] tracking-[0.22em] uppercase text-ink-soft bg-bg-2/60'
-    >
-      <span>{metaIzq}</span>
-      <span class='w-1 h-1 rounded-full bg-accent-alt'></span>
-      <span>{metaDer}</span>
-    </div>
+    {nota && <p class='reveal max-w-[46ch] text-[17px] leading-relaxed text-ink-soft'><Rich text={nota} strong='font-semibold' /></p>}
+
 
     <!-- CTA -->
     {bookingAction && (
@@ -80,7 +76,7 @@ const sello = selloParts.join(' · ');
           target={bookingAction.external ? '_blank' : undefined}
           rel={bookingAction.external ? 'noopener' : undefined}
         >
-          {cta}
+          {ctaLabel}
         </CtaButton>
       </div>
     )}
@@ -97,7 +93,7 @@ const sello = selloParts.join(' · ');
   >
     <img
       src={heroImgUrl}
-      alt={titulo}
+      alt={stripEmphasis(titulo)}
       class='w-full h-full object-cover'
     />
   </div>

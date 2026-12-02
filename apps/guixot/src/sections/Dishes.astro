@@ -4,6 +4,8 @@ import type { Restaurant, DishCategory, Dish } from '../lib/queries';
 import SectionHeading from '../components/SectionHeading.astro';
 
 interface Props {
+  heading?: string;
+  sectionId?: string;
   restaurant: Restaurant;
   dishCategories: DishCategory[];
   dishes: Dish[];
@@ -11,10 +13,10 @@ interface Props {
   defaultLocale: string;
 }
 
-const { restaurant, dishCategories, dishes, locale, defaultLocale } = Astro.props;
+const { restaurant, dishCategories, dishes, locale, defaultLocale, heading, sectionId = 'plates' } = Astro.props;
 
 const sec = restaurant.textosSecciones ?? {};
-const title = t(sec.platosTitulo, locale, defaultLocale);
+const title = heading ?? t(sec.platosTitulo, locale, defaultLocale);
 
 const groups = dishCategories
   .map((cat) => ({
@@ -36,9 +38,9 @@ const chipCls =
   Carta de Guixot: cada categoría con su título y un filete que llena la línea,
   y debajo la lista de platos (nombre + nota a la izquierda, precio a la derecha).
 -->
-<section id='plates' class='section-y px-(--gap) bg-bg-2 border-y border-line'>
+<section id={sectionId} class='section-y px-(--gap) bg-bg-2 border-y border-line'>
   <div class='mx-auto max-w-[1080px]'>
-    <SectionHeading eyebrow={t(sec.platosEyebrow, locale, defaultLocale)} title={title} class='mb-10' />
+    <SectionHeading eyebrow={heading ? '' : t(sec.platosEyebrow, locale, defaultLocale)} title={title} class='mb-10' />
 
     {groups.length > 1 && (
       <nav aria-label={navLabel} class='reveal mb-14 max-[900px]:mb-10'>
@@ -52,7 +54,7 @@ const chipCls =
 
     <div class='flex flex-col gap-16 max-[900px]:gap-12'>
       {groups.map((g, i) => (
-        <div id={`plates-${i}`} data-scroll-anchor>
+        <div id={`${sectionId}-${i}`} data-scroll-anchor>
           <div class='reveal flex items-baseline gap-5 mb-3'>
             <h3 class='font-serif font-medium text-accent text-[clamp(23px,2.4vw,29px)] leading-none whitespace-nowrap'>{g.name}</h3>
             <span aria-hidden='true' class='flex-1 h-px bg-line-strong/70'></span>

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { localizedPath, resolveActiveLocales } from '@hosteleria/i18n-utils';
 import { fetchGrupoData, fetchLegalPages } from '../lib/queries';
+import { isSingleSpace } from '../lib/spaceSeo';
 
 export const prerender = true;
 
@@ -73,8 +74,7 @@ export const GET: APIRoute = async () => {
     });
   }
 
-  // Landing por espacio × locale
-  for (const esp of espacios) {
+  for (const esp of isSingleSpace(espacios) ? [] : espacios) {
     const slug = esp.slug?.current;
     if (!slug) continue;
     const alternates = locales.map((l) => ({

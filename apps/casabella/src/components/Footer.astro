@@ -41,7 +41,7 @@ const {
 } = Astro.props;
 
 const { dir, mapsUrl } = getLocation(restaurant, locale);
-const byline = t(restaurant.textosFooter?.bylineIzq, locale, defaultLocale);
+const byline = t(restaurant.seoDescripcion, locale, defaultLocale);
 
 const NETWORKS: Array<{ key: keyof NonNullable<Restaurant['redes']>; label: string; icon: string }> = [
   { key: 'instagram', label: 'Instagram', icon: instagramIcon },

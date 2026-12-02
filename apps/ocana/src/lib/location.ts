@@ -28,3 +28,8 @@ export function getLocation(restaurant: Restaurant, locale: string) {
 }
 
 export const telHref = (phone: string) => `tel:${phone.replace(/\s/g, '')}`;
+/** Solo dígitos; con 9 dígitos se añade el prefijo de España. */
+export const waHref = (phone: string) => {
+  const digits = phone.replace(/\D/g, '');
+  return `https://wa.me/${digits.length === 9 ? `34${digits}` : digits}`;
+};

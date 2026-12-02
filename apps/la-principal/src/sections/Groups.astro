@@ -1,9 +1,11 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant } from '../lib/queries';
 import CtaButton from '../components/CtaButton.astro';
 import { resolveBookingAction } from '@hosteleria/utils';
+import GroupFeatures from '@hosteleria/ui/components/GroupFeatures.astro';
 
 interface Props {
   restaurant: Restaurant;
@@ -12,6 +14,7 @@ interface Props {
 }
 
 const { restaurant, locale, defaultLocale } = Astro.props;
+if (restaurant.gruposActivo === false) return null;
 const gruposImgUrl = img.url(restaurant.gruposImagen) ?? '/img/hire.jpg';
 const eyebrow = t(restaurant.gruposEyebrow, locale, defaultLocale);
 const titulo = t(restaurant.gruposTitulo, locale, defaultLocale);
@@ -23,6 +26,7 @@ const puntosDestacados = (restaurant.gruposDestacados ?? [])
   .map(p => t(p.texto, locale, defaultLocale))
   .filter(Boolean);
 const bookingAction = resolveBookingAction(restaurant, locale);
+const ctaLabel = bookingAction?.label ?? (cta || t(restaurant.textosNav?.linkReservar, locale, defaultLocale) || (locale === 'en' ? 'Book' : 'Reservar'));
 ---
 
 <!--
@@ -50,22 +54,26 @@ const bookingAction = resolveBookingAction(restaurant, locale);
         />
       </div>
       <!-- Etiqueta esquina -->
-      <div
-        class='absolute -top-3 -left-3 bg-accent text-bg px-3 py-1.5 rotate-[-3deg] font-serif italic text-[13px] shadow-[0_4px_10px_rgb(34_20_26/0.25)]'
-      >
-        {eyebrow}
-      </div>
+      {eyebrow && (
+        <div
+          class='absolute -top-3 -left-3 bg-accent text-bg px-3 py-1.5 rotate-[-3deg] font-serif italic text-[13px] shadow-[0_4px_10px_rgb(34_20_26/0.25)]'
+        >
+          {eyebrow}
+        </div>
+      )}
     </div>
 
     <div class='flex flex-col gap-8 max-[960px]:order-1 max-[960px]:gap-6'>
-      <div class='font-sans uppercase text-[11px] tracking-[0.28em] text-accent font-medium'>
-        {eyebrow}
-      </div>
+      {eyebrow && (
+        <div class='font-sans uppercase text-[11px] tracking-[0.28em] text-accent font-medium'>
+          {eyebrow}
+        </div>
+      )}
 
       <h2
         class='font-serif font-normal leading-[0.98] tracking-[-0.015em] text-[clamp(38px,5.2vw,72px)] max-w-[14ch]'
       >
-        {titulo}
+        <Rich text={titulo} em='italic font-normal text-accent' />
       </h2>
 
       <!-- Puntos destacados del backoffice (opcional) -->
@@ -80,6 +88,8 @@ const bookingAction = resolveBookingAction(restaurant, locale);
         </ul>
       )}
 
+      <GroupFeatures features={restaurant.gruposFeatures} locale={locale} defaultLocale={defaultLocale} />
+
       <div class='pt-2'>
         {bookingAction && (
           <CtaButton
@@ -87,7 +97,7 @@ const bookingAction = resolveBookingAction(restaurant, locale);
             target={bookingAction.external ? '_blank' : undefined}
             rel={bookingAction.external ? 'noopener' : undefined}
           >
-            {cta}
+            {ctaLabel}
           </CtaButton>
         )}
       </div>

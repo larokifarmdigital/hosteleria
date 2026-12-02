@@ -1,5 +1,6 @@
 ---
-import type { Restaurant } from '../lib/queries';
+import type { Restaurant, Espacio } from '../lib/queries';
+import SpaceFacts from '@hosteleria/ui/components/SpaceFacts.astro';
 import {
   extractMapSrc,
   withMapLocale,
@@ -13,9 +14,11 @@ import Eyebrow from '@hosteleria/ui/components/Eyebrow.astro';
 interface Props {
   restaurant: Restaurant;
   locale: string;
+  espacio?: Espacio;
+  defaultLocale?: string;
 }
 
-const { restaurant, locale } = Astro.props;
+const { restaurant, locale, espacio, defaultLocale = locale } = Astro.props;
 
 const rawMapSrc = extractMapSrc(restaurant.mapaUrl);
 if (!rawMapSrc) return null;
@@ -41,6 +44,7 @@ const mapsExternalUrl = buildMapsExternalUrl(cid, coords, fullAddress, locale);
       {restaurant.nombre},
       <em class="text-accent italic font-light">{dir.barrio || dir.ciudad || ''}</em>
     </h2>
+    <SpaceFacts espacio={espacio} locale={locale} defaultLocale={defaultLocale} class='justify-center mt-5' itemClass='inline-flex items-center min-h-[34px] px-3.5 rounded-full border border-line-strong text-ink text-[14px]' />
   </div>
 
   <div class="reveal overflow-hidden bg-surface mx-auto max-w-[var(--max)] border border-line">

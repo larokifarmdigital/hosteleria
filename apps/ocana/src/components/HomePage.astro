@@ -26,9 +26,11 @@ const { restaurant, espacios, locale, defaultLocale, activeLocales, legalPages =
 const mainSpace = espacios[0];
 const booking = resolveBooking(
   restaurant,
-  mainSpace ? `${localizedPath(`/${mainSpace.slug?.current ?? ''}`, locale, defaultLocale)}#book` : '#visitanos'
+  mainSpace ? `${localizedPath(`/${mainSpace.slug?.current ?? ''}`, locale, defaultLocale)}#book` : '#visitanos',
+  locale
 );
 const blocks = restaurant.bloquesHome ?? [];
+const slugs = espacios.map(e => e.slug?.current).filter((s): s is string => Boolean(s));
 const heroImage = restaurant.seoImagen ?? blocks[0]?.imagen ?? mainSpace?.heroImagen;
 const hoursConfigs = Object.fromEntries(
   espacios.map(e => [e.slug?.current ?? e._id, buildHoursUi(e.horariosSemana, locale).config])
@@ -48,9 +50,9 @@ const hoursConfigs = Object.fromEntries(
 
 <main id='main'>
   <HomeHero restaurant={restaurant} mainSpace={mainSpace} image={heroImage} booking={booking} locale={locale} defaultLocale={defaultLocale} />
-  <HomeBlocks blocks={blocks} part='intro' locale={locale} defaultLocale={defaultLocale} />
+  <HomeBlocks blocks={blocks} part='intro' locale={locale} defaultLocale={defaultLocale} spaces={slugs} />
   <Spaces espacios={espacios} locale={locale} defaultLocale={defaultLocale} />
-  <HomeBlocks blocks={blocks} part='rest' locale={locale} defaultLocale={defaultLocale} />
+  <HomeBlocks blocks={blocks} part='rest' locale={locale} defaultLocale={defaultLocale} spaces={slugs} />
   <Story restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
   <Events restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
   <Faq restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />

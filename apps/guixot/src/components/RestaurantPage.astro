@@ -1,4 +1,6 @@
 ---
+import HomeBlocks from '@hosteleria/ui/components/HomeBlocks.astro';
+import { t } from '@hosteleria/i18n-utils';
 import type { RestaurantData, LocaleRef, LegalPageDoc } from '../lib/queries';
 import { buildWhatsAppHref } from '@hosteleria/utils';
 
@@ -39,6 +41,7 @@ const {
   dishCategories,
   dishes,
   legalPages = [],
+  cartaPartes = [],
 } = Astro.props;
 
 const espacio = restaurant.espacios?.[0];
@@ -72,6 +75,12 @@ const hours = buildHoursUi(espacio.horariosSemana, locale);
 <main id="main">
   <Hero restaurant={restaurant} espacio={espacio} hours={hours} locale={locale} defaultLocale={defaultLocale} />
   <Manifesto restaurant={restaurant} espacio={espacio} locale={locale} defaultLocale={defaultLocale} />
+  <HomeBlocks
+    blocks={restaurant.bloquesHome}
+    locale={locale}
+    defaultLocale={defaultLocale}
+    anchors={{ menu: 'plates', gallery: 'gallery', groups: 'groups', faq: 'faq', visit: 'map', about: 'about', hours: 'hours' }}
+  />
   <About restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
   <Dishes
     restaurant={restaurant}
@@ -80,6 +89,17 @@ const hours = buildHoursUi(espacio.horariosSemana, locale);
     locale={locale}
     defaultLocale={defaultLocale}
   />
+  {cartaPartes.map((part, i) => (
+    <Dishes
+      restaurant={restaurant}
+      dishCategories={part.categorias}
+      dishes={part.platos}
+      locale={locale}
+      defaultLocale={defaultLocale}
+      heading={t(part.nombre, locale, defaultLocale)}
+      sectionId={`carta-${i + 1}`}
+    />
+  ))}
   <Wines
     restaurant={restaurant}
     wineCategories={wineCategories}
@@ -97,7 +117,7 @@ const hours = buildHoursUi(espacio.horariosSemana, locale);
     defaultLocale={defaultLocale}
     bookingEmail={bookingEmail}
   />
-  <Map restaurant={restaurant} hours={hours} locale={locale} />
+  <Map restaurant={restaurant} hours={hours} locale={locale} espacio={espacio} defaultLocale={defaultLocale} />
 </main>
 
 <Footer

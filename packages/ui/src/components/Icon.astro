@@ -1,0 +1,17 @@
+---
+// currentColor; los iconos de marca conservan los suyos.
+interface Props {
+  svg: string;
+  size?: number;
+  class?: string;
+}
+
+const { svg, size = 20, class: className } = Astro.props;
+const out = svg
+  .replace(/#000000|#000\b/gi, 'currentColor')
+  .replace(/(<svg[^>]*?)\swidth="[^"]*"/, '$1')
+  .replace(/(<svg[^>]*?)\sheight="[^"]*"/, '$1')
+  .replace('<svg ', `<svg width="${size}" height="${size}" aria-hidden="true" focusable="false"${className ? ` class="${className}"` : ''} `);
+---
+
+<Fragment set:html={out} />

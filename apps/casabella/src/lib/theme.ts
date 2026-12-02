@@ -6,4 +6,4 @@
  *
  * Fuente única de verdad para el chrome del navegador (no se cambia desde el backoffice).
  */
-export const accentColor = '#964a1e';
+export const accentColor = '#0b4a3d';

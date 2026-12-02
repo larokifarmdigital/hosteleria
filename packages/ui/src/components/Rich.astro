@@ -1,0 +1,15 @@
+---
+// Pinta un texto del backoffice con `*destacar*` y `**negrita**`; cada web da estilo con `em`/`strong`.
+import { emphasisParts } from '@hosteleria/i18n-utils';
+
+interface Props {
+  text: string | null | undefined;
+  em?: string;
+  strong?: string;
+}
+
+const { text, em, strong } = Astro.props;
+const parts = emphasisParts(text);
+---
+
+{parts.map(p => (p.strong ? <strong class={strong}>{p.text}</strong> : p.em ? <em class={em}>{p.text}</em> : p.text))}

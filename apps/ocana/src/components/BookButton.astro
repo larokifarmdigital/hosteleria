@@ -11,13 +11,15 @@ interface Props {
   locale: string;
   variant?: 'primary' | 'ghost' | 'glass' | 'light';
   short?: boolean;
+  label?: string;
   class?: string;
 }
 
-const { booking, locale, variant = 'primary', short = false, class: className = '' } = Astro.props;
+const { booking, locale, variant = 'primary', short = false, label: ownLabel, class: className = '' } = Astro.props;
 const c = copyFor(locale);
 const external = booking?.kind === 'external';
-const label = booking?.kind === 'phone' ? c.call : short ? c.bookShort : c.book;
+// Si solo se puede llamar, el botón dice «Llamar» aunque el texto del backoffice hable de reservar.
+const label = booking?.kind === 'phone' ? c.call : ownLabel || (short ? c.bookShort : c.book);
 ---
 
 {
@@ -29,7 +31,7 @@ const label = booking?.kind === 'phone' ? c.call : short ? c.bookShort : c.book;
     >
       {label}
       {external && <span class='sr-only'>{c.newTab}</span>}
-      <Icon svg={external ? arrowUpRightIcon : booking.kind === phoneIcon ? phoneIcon : arrowRightIcon} size={18} />
+      <Icon svg={external ? arrowUpRightIcon : booking.kind === 'phone' ? phoneIcon : arrowRightIcon} size={18} />
     </a>
   )
 }

@@ -2,15 +2,32 @@ import { buildWhatsAppHref } from './whatsapp.ts';
 
 export type BookingAction =
   | { kind: 'form'; href: string; external?: false; label?: undefined }
+  | { kind: 'link'; href: string; external: true; label?: undefined }
   | { kind: 'whatsapp'; href: string; external: true; label?: undefined }
   | { kind: 'tel'; href: string; external?: false; label: string }
   | null;
 
 type BookingContact = {
   aceptaReservas?: boolean;
-  contacto?: { whatsapp?: string; telefono?: string };
+  contacto?: { whatsapp?: string; telefono?: string; email?: string; reservasUrl?: string };
   nombre: string;
 };
+
+// Idiomas que admiten los servicios de reserva habituales (Restoo, CoverManager…); otro cae a español.
+const BOOKING_LANGS = ['es', 'ca', 'en', 'fr', 'it', 'de', 'pt'];
+
+/** `{lang}` en el enlace de reservas se cambia por el idioma de la página. */
+export function localizeBookingUrl(url: string, locale: string): string {
+  const lang = BOOKING_LANGS.includes(locale) ? locale : 'es';
+  return url.replace(/\{lang\}/g, lang);
+}
+
+/** El formulario solo vale si acepta reservas, no reserva fuera y hay email. */
+export function showsBookingForm(restaurant: BookingContact): boolean {
+  return restaurant.aceptaReservas !== false
+    && !restaurant.contacto?.reservasUrl?.trim()
+    && Boolean(restaurant.contacto?.email?.trim());
+}
 
 // Label localizado para el CTA cuando la acción es una llamada.
 // UX: al mostrar "Llamar" el usuario sabe que va a abrirse el marcador,
@@ -21,28 +38,17 @@ const CALL_LABEL: Record<string, string> = {
   ca: 'Trucar'
 };
 
-/**
- * Resuelve la acción del botón "Reservar" según el estado del restaurante.
- *
- * Cascada:
- *   1. `aceptaReservas !== false` → mostrar formulario interno (#book)
- *   2. `aceptaReservas === false` + `contacto.whatsapp` → abrir WhatsApp
- *      (target `_blank`, mensaje corto prellenado por buildWhatsAppHref)
- *   3. `aceptaReservas === false` + `contacto.telefono` → llamada `tel:`
- *      (con label "Llamar" para que el usuario sepa qué va a pasar)
- *   4. Ninguno → devuelve `null` (el consumer NO renderiza el botón)
- *
- * `hrefPrefix` se usa desde páginas legales/404 para apuntar a `/#book`
- * en vez de `#book` (necesario cuando no estás en la home).
- */
+/** Destino de «Reservar»: enlace → formulario → WhatsApp → llamada → null. */
 export function resolveBookingAction(
   restaurant: BookingContact,
   locale: string,
   hrefPrefix: string = ''
 ): BookingAction {
-  // `aceptaReservas: false` = deshabilita form. Cualquier otro valor
-  // (true, undefined, null) mantiene el comportamiento por defecto (formulario).
-  if (restaurant.aceptaReservas !== false) {
+  const link = restaurant.contacto?.reservasUrl?.trim();
+  if (restaurant.aceptaReservas !== false && link) {
+    return { kind: 'link', href: localizeBookingUrl(link, locale), external: true };
+  }
+  if (showsBookingForm(restaurant)) {
     return { kind: 'form', href: `${hrefPrefix}#book` };
   }
 

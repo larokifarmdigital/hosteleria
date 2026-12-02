@@ -30,7 +30,7 @@ const c = copyFor(locale);
                 class='card-link card lift zoom group grid grid-cols-[120px_1fr] items-center gap-5 border border-line p-3 pr-6 hover:border-line-strong sm:grid-cols-[180px_1fr]'
               >
                 <div class='aspect-square overflow-hidden rounded-[14px]'>
-                  <Photo image={e.heroImagen ?? e.galeria?.[0]} locale={locale} defaultLocale={defaultLocale} decorative class='size-full object-cover' />
+                  <Photo image={e.heroImagen ?? e.galeria?.[0]} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={400} sizes='180px' class='size-full object-cover' />
                 </div>
                 <div>
                   <p class='text-sm text-ink-soft'>{spaceTypeLabel(e.tipo, locale)}</p>

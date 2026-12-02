@@ -1,5 +1,5 @@
 ---
-import { t } from '@hosteleria/i18n-utils';
+import { t, stripEmphasis } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant } from '../lib/queries';
 import { extractI18nParagraphs } from '@hosteleria/utils';
@@ -22,7 +22,8 @@ const images = imagesInput.length > 0 ? imagesInput : ['/img/gal-room.jpg'];
 
 const eyebrow = t(restaurant.sobreEyebrow, locale, defaultLocale);
 const title = t(restaurant.sobreTitulo, locale, defaultLocale);
-const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale);
+// Capitular: se quita el formato para no partir los asteriscos.
+const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale).map(stripEmphasis);
 ---
 
 <!--

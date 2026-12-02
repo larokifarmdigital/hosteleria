@@ -2,9 +2,9 @@ import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  // Dominio productivo — usar la URL temporal de Vercel hasta comprar `casabella.com`.
-  // Cuando se configure el dominio custom, actualizar aquí y re-desplegar.
-  site: "https://casabella.vercel.app",
+  site: "https://restaurantcasabella.com",
+  // Fotos de R2: se optimizan al compilar (lib/images.ts).
+  image: { remotePatterns: [{ protocol: 'https', hostname: '**.r2.dev' }] },
   vite: {
     plugins: [tailwindcss()],
     ssr: { noExternal: [/^@hosteleria\//] },

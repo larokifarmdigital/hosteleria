@@ -1,4 +1,5 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import type { Espacio } from '../../lib/queries';
 import type { Booking } from '../../lib/booking';
@@ -44,8 +45,8 @@ const typeIcon = ({ cafe: coffeeIcon, restaurant: forkKnifeIcon, coctel: martini
         <span class='badge badge-solid'><Icon svg={typeIcon} size={16} />{espacio.nombre}</span>
         <span class='badge badge-soft'>{spaceTypeLabel(espacio.tipo, locale)}</span>
       </p>
-      <h1 id='space-title' class='display mt-5 text-[clamp(48px,6.4vw,92px)] leading-[1.02] pb-1' style='--d:1'>{title}</h1>
-      {sub && <p class='display mt-4 text-[clamp(24px,2.4vw,32px)] font-normal italic text-ink-soft' style='--d:2'>{sub}</p>}
+      <h1 id='space-title' class='display mt-5 text-[clamp(48px,6.4vw,92px)] leading-[1.02] pb-1' style='--d:1'><Rich text={title} /></h1>
+      {sub && <p class='display mt-4 text-[clamp(24px,2.4vw,32px)] font-normal italic text-ink-soft' style='--d:2'><Rich text={sub} em='not-italic' /></p>}
       {
         hasHours && (
           <p class='status mt-7 text-[15px] font-semibold' data-open-status={slug} hidden style='--d:3'>
@@ -55,7 +56,7 @@ const typeIcon = ({ cafe: coffeeIcon, restaurant: forkKnifeIcon, coctel: martini
         )
       }
       <div class='mt-9 flex flex-wrap gap-3' style='--d:4'>
-        <BookButton booking={booking} locale={locale} />
+        <BookButton booking={booking} locale={locale} label={t(espacio.heroCta, locale, defaultLocale)} />
         {hasMenu && <a href='#carta' class='btn btn-glass'>{c.seeMenu}</a>}
       </div>
     </div>
@@ -66,6 +67,7 @@ const typeIcon = ({ cafe: coffeeIcon, restaurant: forkKnifeIcon, coctel: martini
         locale={locale}
         defaultLocale={defaultLocale}
         priority
+        maxWidth={2000}
         class='hero-img absolute inset-0 size-full object-cover'
         sizes='(min-width: 1024px) 50vw, 100vw'
       />

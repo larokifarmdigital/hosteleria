@@ -1,0 +1,78 @@
+---
+import { responsive, fixedWidth } from '../lib/images';
+import { t } from '@hosteleria/i18n-utils';
+import { resolveBlockLink } from '@hosteleria/utils/blockLink';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import type { Restaurant } from '../lib/queries';
+import { img } from '../lib/content';
+import { altOf } from '../lib/media';
+import { spacesOf } from '../lib/site';
+import { copyFor } from '../lib/copy';
+import Icon from '../components/Icon.astro';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import arrowUpRightIcon from '../assets/icons/arrow-up-right.svg?raw';
+
+interface Props {
+  restaurant: Restaurant;
+  locale: string;
+  defaultLocale: string;
+  single?: boolean;
+}
+
+const { restaurant, locale, defaultLocale, single = false } = Astro.props;
+const slugs = spacesOf(restaurant).map(e => e.slug!.current);
+const linkOptions = {
+  locale, defaultLocale, single,
+  anchors: { menu: 'today', gallery: 'gallery', groups: 'groups', faq: 'faq', visit: 'visit', about: 'about', hours: 'visit' },
+  spaceSections: ['menu', 'gallery'] as ('menu' | 'gallery')[],
+  mainSpace: slugs[0],
+  spaces: slugs
+};
+const c = copyFor(locale);
+const HEADING: Record<string, string> = { es: 'Destacados', ca: 'Destacats', en: 'Highlights' };
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const blocks = (await Promise.all((restaurant.bloquesHome ?? [])
+  .map(async b => ({
+    key: b._key,
+    title: tt(b.titulo),
+    text: tt(b.texto),
+    photo: await responsive(img.url(b.imagen), '(min-width: 961px) 30vw, (min-width: 600px) 50vw, 100vw'),
+    alt: altOf(b.imagen, locale, defaultLocale),
+    cta: tt(b.ctaTexto),
+    link: resolveBlockLink(b.ctaHref, linkOptions)
+  }))))
+  .filter(b => b.title || b.text);
+---
+
+{blocks.length > 0 && (
+  <section id='highlights' aria-labelledby='highlights-title' class:list={['px-(--gap) pb-[clamp(72px,9vw,120px)] bg-surface', single && 'pt-[clamp(8px,2vw,24px)]']}>
+    <h2 id='highlights-title' class='sr-only'>{HEADING[locale] ?? HEADING.es}</h2>
+    <ul class:list={['mx-auto max-w-[var(--max)] grid list-none gap-6', blocks.length > 1 && 'min-[760px]:grid-cols-2', blocks.length > 2 && 'min-[1100px]:grid-cols-3']}>
+      {blocks.map(b => (
+        <li class='flex flex-col rounded-[var(--radius-card)] bg-bg border border-line overflow-clip'>
+          {b.photo && (
+            <div class='relative aspect-[16/10] bg-surface-2 overflow-clip'>
+              <img src={b.photo.src} srcset={b.photo.srcset} sizes={b.photo.sizes} width={b.photo.width} height={b.photo.height} alt={b.alt} loading='lazy' decoding='async' class='absolute inset-0 w-full h-full object-cover' />
+            </div>
+          )}
+          <div class='flex flex-1 flex-col gap-3 p-[clamp(20px,2.4vw,28px)]'>
+            {b.title && <h3 class='font-serif text-ink text-[clamp(24px,2.2vw,30px)] leading-tight'><Rich text={b.title} /></h3>}
+            {b.text && <p class='text-muted text-[15.5px] leading-[1.65]'><Rich text={b.text} strong='font-semibold text-ink' /></p>}
+            {b.cta && b.link && (
+              <a
+                href={b.link.href}
+                target={b.link.external ? '_blank' : undefined}
+                rel={b.link.external ? 'noopener' : undefined}
+                class='mt-auto inline-flex items-center gap-2 self-start min-h-[44px] text-accent font-semibold text-[15px] hover:underline underline-offset-4'
+              >
+                {b.cta}
+                {b.link.external && <span class='sr-only'> {c.newTab}</span>}
+                <Icon svg={b.link.external ? arrowUpRightIcon : arrowRightIcon} size={18} />
+              </a>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}

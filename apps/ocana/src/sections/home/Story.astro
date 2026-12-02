@@ -1,8 +1,10 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 // Un párrafo entre comillas («…») se lee como cita.
 import { t } from '@hosteleria/i18n-utils';
 import { extractI18nParagraphs } from '@hosteleria/utils';
 import type { Restaurant } from '../../lib/queries';
+import { copyFor, fill } from '../../lib/copy';
 import Photo from '../../components/Photo.astro';
 
 interface Props {
@@ -13,11 +15,17 @@ interface Props {
 
 const { restaurant, locale, defaultLocale } = Astro.props;
 const title = t(restaurant.sobreTitulo, locale, defaultLocale);
-const caption = t(restaurant.sobreEyebrow, locale, defaultLocale);
-const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale).map(text => ({
-  text,
-  quote: /^[«"“]/.test(text.trim())
-}));
+const eyebrow = t(restaurant.sobreEyebrow, locale, defaultLocale);
+const since = restaurant.anyoFundacion ? fill(copyFor(locale).since, { year: restaurant.anyoFundacion }) : '';
+// Un párrafo entero entre «…» o entre `*…*` se lee como cita, sin las marcas.
+const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale).map(raw => {
+  const text = raw.trim();
+  const starred = text.match(/^\*([^*]+)\*$/);
+  const inner = (starred ? starred[1] : text).trim();
+  const guillemets = inner.match(/^«([^»]+)»$/);
+  const quote = Boolean(starred || guillemets) || /^["“]/.test(text);
+  return { text: guillemets ? guillemets[1] : inner, quote };
+});
 const [portrait, ...more] = restaurant.sobreImagenes ?? [];
 import SplitText from '../../components/SplitText.astro';
 ---
@@ -29,21 +37,26 @@ import SplitText from '../../components/SplitText.astro';
         {portrait && (
           <figure class='lg:sticky lg:top-[calc(var(--header-h)+40px)] lg:self-start'>
             <div class='reveal-img parallax card'>
-              <Photo image={portrait} locale={locale} defaultLocale={defaultLocale} class='aspect-[4/5] w-full object-cover grayscale' />
+              <Photo image={portrait} locale={locale} defaultLocale={defaultLocale} maxWidth={800} sizes='(min-width: 768px) 30vw, 100vw' class='aspect-[4/5] w-full object-cover grayscale' />
             </div>
-            {caption && <figcaption class='mt-4 text-sm text-muted'>{caption}</figcaption>}
           </figure>
         )}
         <div>
+          {(eyebrow || since) && (
+            <div class='mb-6 flex flex-wrap items-center gap-3'>
+              {eyebrow && <p class='label'>{eyebrow}</p>}
+              {since && <p class='badge badge-soft'>{since}</p>}
+            </div>
+          )}
           <h2 id='story-title' class='split display text-[clamp(48px,5.8vw,84px)]'><SplitText text={title} /></h2>
           <div class='mt-10 space-y-6 text-lg leading-[1.75] text-ink-soft'>
             {paragraphs.map((p, i) =>
               p.quote ? (
                 <blockquote class='reveal display my-12 border-l-2 border-accent py-1 pl-6 text-accent text-[clamp(26px,2.8vw,36px)] font-normal italic leading-[1.25]' style={`--i:${i}`}>
-                  {p.text}
+                  <Rich text={p.text} />
                 </blockquote>
               ) : (
-                <p class='reveal max-w-[62ch]'>{p.text}</p>
+                <p class='reveal max-w-[62ch]'><Rich text={p.text} strong='font-semibold text-ink' /></p>
               )
             )}
           </div>
@@ -51,7 +64,7 @@ import SplitText from '../../components/SplitText.astro';
             <div class='mt-14 grid grid-cols-2 gap-4'>
               {more.slice(0, 2).map((image, i) => (
                 <div class='reveal-img card' style={`--i:${i}`}>
-                  <Photo image={image} locale={locale} defaultLocale={defaultLocale} class='aspect-[4/3] w-full object-cover' />
+                  <Photo image={image} locale={locale} defaultLocale={defaultLocale} maxWidth={1024} sizes='(min-width: 768px) 40vw, 100vw' class='aspect-[4/3] w-full object-cover' />
                 </div>
               ))}
             </div>

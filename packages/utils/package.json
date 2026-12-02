@@ -10,7 +10,8 @@
     "./brand": "./src/brand.ts",
     "./schedule": "./src/schedule.ts",
     "./whatsapp": "./src/whatsapp.ts",
-    "./typography": "./src/typography.ts"
+    "./typography": "./src/typography.ts",
+    "./blockLink": "./src/blockLink.ts"
   },
   "dependencies": {
     "@hosteleria/content-client": "workspace:*"

@@ -1,4 +1,5 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
 
@@ -16,7 +17,7 @@ const texto = t(espacio.manifiestoTexto, locale, defaultLocale);
 
 <!--
   Manifesto tipo "carta de la casa": marco superior/inferior con reglas
-  ornamentales + comillas grandes decorativas + firma "La Familia" al pie.
+  ornamentales + antetítulo + comillas grandes decorativas.
   Muy distinto del blockquote centrado sin firma de casabella.
 -->
 <section class='py-[14vh] px-(--gap) max-w-[860px] mx-auto max-[960px]:py-[10vh]'>
@@ -28,6 +29,10 @@ const texto = t(espacio.manifiestoTexto, locale, defaultLocale);
       <span class='w-16 h-px bg-line-strong'></span>
     </div>
 
+    {eyebrow && (
+      <p class='mb-6 font-serif italic text-accent text-[clamp(20px,2vw,28px)]'>{eyebrow}</p>
+    )}
+
     <!-- Comillas gigantes decorativas encima del texto -->
     <span
       class='block font-serif italic text-accent/25 leading-none text-[120px] max-[700px]:text-[80px] mb-[-40px] max-[700px]:mb-[-24px] select-none'
@@ -36,15 +41,9 @@ const texto = t(espacio.manifiestoTexto, locale, defaultLocale);
     <p
       class='font-serif text-ink font-light italic leading-[1.28] text-[clamp(24px,3vw,44px)] max-w-[22ch] mx-auto'
     >
-      {texto}
+      <Rich text={texto} strong='font-semibold' />
     </p>
 
-    <!-- Firma familiar -->
-    <div class='mt-10 flex flex-col items-center gap-1'>
-      <span class='font-serif italic text-accent text-[clamp(20px,2vw,28px)]'>
-        — {eyebrow}
-      </span>
-    </div>
 
     <!-- Regla ornamental inferior -->
     <div class='flex items-center justify-center gap-4 mt-10'>
