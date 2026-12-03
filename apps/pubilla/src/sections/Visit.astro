@@ -1,0 +1,147 @@
+---
+import { t } from '@hosteleria/i18n-utils';
+import type { Espacio, Restaurant } from '../lib/queries';
+import type { HoursUi } from '../lib/hours';
+import { getLocation, telHref } from '../lib/location';
+import { copyFor, paymentLabel } from '../lib/copy';
+import HoursList from '../components/HoursList.astro';
+import CtaButton from '../components/CtaButton.astro';
+import Icon from '../components/Icon.astro';
+import mapPinIcon from '../assets/icons/map-pin.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+import { img } from '../lib/content';
+import { responsive } from '../lib/images';
+
+interface Props {
+  restaurant: Restaurant;
+  hours: HoursUi;
+  locale: string;
+  defaultLocale: string;
+  espacio?: Espacio;
+  hoursLabel?: string;
+  schedules?: { key: string; name: string; hours: HoursUi; espacio: Espacio }[];
+}
+
+const { restaurant, hours, locale, defaultLocale, espacio, hoursLabel, schedules } = Astro.props;
+const c = copyFor(locale);
+const factsOf = (e: Espacio | undefined) => [t(e?.heroMetaIzq, locale, defaultLocale), t(e?.heroMetaDer, locale, defaultLocale)].filter(Boolean);
+const blocks = schedules?.length
+  ? schedules.filter(s => s.hours.hasHours).map(s => ({ key: s.key, label: `${c.hoursTitle} · ${s.name}`, hours: s.hours, facts: factsOf(s.espacio) }))
+  : hours.hasHours ? [{ key: undefined, label: hoursLabel ? `${c.hoursTitle} · ${hoursLabel}` : c.hoursTitle, hours, facts: factsOf(espacio) }] : [];
+const { dir, mapSrc, mapsUrl, area } = getLocation(restaurant, locale);
+const phone = restaurant.contacto?.telefono ?? '';
+const noBookings = restaurant.aceptaReservas === false;
+const payments = (restaurant.formasPago ?? []).map(p => paymentLabel(p, locale));
+
+if (!mapSrc && blocks.length === 0 && !dir.calle) return null;
+const coverImage = restaurant.sobreImagenes?.[0] ?? espacio?.galeria?.[0];
+const cover = coverImage ? await responsive(img.url(coverImage), '(min-width: 961px) 100vw, 100vw') : undefined;
+---
+
+<section id='visit' aria-labelledby='visit-title' class='relative isolate bg-surface-2'>
+  {mapSrc && (
+    <!-- Fuera del Tab: un iframe de otro origen no deja marcar el foco; «Cómo llegar» cubre el acceso. -->
+    <!-- El mapa de Google pesa ~450 KB de JS: se carga solo al pedirlo. -->
+    <div class='map-wrap relative overflow-clip h-[380px] min-[961px]:absolute min-[961px]:inset-0 min-[961px]:h-auto' data-map-wrap tabindex='-1' aria-label={`${c.mapTitle}${area ? `, ${area}` : ''}`}>
+      <div class='map-placeholder absolute inset-0 grid place-items-center min-[961px]:justify-end min-[961px]:pr-[12%]' data-map-placeholder>
+        {cover && <img src={cover.src} srcset={cover.srcset} sizes={cover.sizes} width={cover.width} height={cover.height} alt='' loading='lazy' decoding='async' class='absolute inset-0 w-full h-full object-cover' />}
+        {cover && <span aria-hidden='true' class='absolute inset-0 bg-[linear-gradient(100deg,rgb(16_44_82/0.88),rgb(16_44_82/0.6)_55%,rgb(16_44_82/0.45))]'></span>}
+        <button type='button' class='relative inline-flex min-h-12 items-center gap-2 rounded-full bg-surface border border-line-strong px-6 font-semibold text-ink shadow-[var(--shadow-card-lift)] cursor-pointer transition-[border-color,color,transform] duration-200 hover:border-accent hover:text-accent active:scale-[0.97]' data-map-load>
+          <Icon svg={mapPinIcon} size={20} class='text-accent' />
+          {c.showMap}
+        </button>
+      </div>
+      <template data-map-template>
+        <iframe
+          src={mapSrc}
+          title={`${c.mapTitle}${area ? `, ${area}` : ''}`}
+          tabindex='-1'
+          referrerpolicy='no-referrer-when-downgrade'
+          class='block w-full h-full border-0 [filter:grayscale(0.35)_contrast(0.95)]'
+        ></iframe>
+      </template>
+    </div>
+  )}
+
+  <div class='relative px-(--gap) py-[clamp(40px,10vh,120px)] min-[961px]:pointer-events-none'>
+    <div class='mx-auto max-w-[var(--max)]'>
+      <article class='min-[961px]:pointer-events-auto w-full max-w-[500px] rounded-[var(--radius-lg)] bg-surface shadow-[var(--shadow-card-lift)] p-[clamp(24px,3vw,44px)]'>
+        <p class='eyebrow mb-3'>{c.visitEyebrow}</p>
+        <h2 id='visit-title' class='font-serif text-ink text-[clamp(34px,3.4vw,46px)] leading-[1.08] mb-6'>{c.visitTitle}</h2>
+
+        {dir.calle && (
+          <p class='flex items-start gap-3 text-ink-soft text-[16px] leading-[1.5] mb-5'>
+            <Icon svg={mapPinIcon} size={20} class='text-accent mt-0.5 shrink-0' />
+            <span>
+              <span class='sr-only'>{c.addressTitle}: </span>
+              {dir.calle}, {[dir.codigoPostal, dir.ciudad].filter(Boolean).join(' ')}
+              {dir.barrio && <span class='block text-muted'>{dir.barrio}</span>}
+            </span>
+          </p>
+        )}
+
+        {blocks.map((block) => (
+          <div class='mb-6' data-hours-key={block.key}>
+            <div class='flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-2 min-h-[32px]'>
+              <h3 class='label'>{block.label}</h3>
+              <p data-open-status class='status-badge'>
+                <span class='status-dot' aria-hidden='true'></span>
+                <span class='font-semibold' data-status-label></span>
+                <span data-status-detail></span>
+              </p>
+            </div>
+            <HoursList hours={block.hours} />
+            {block.facts.length > 0 && (
+              <ul class='mt-4 flex flex-wrap gap-2 list-none'>
+                {block.facts.map((f) => <li class='inline-flex items-center min-h-[36px] px-3.5 rounded-full bg-warm-soft text-ink text-[14px] font-medium'>{f}</li>)}
+              </ul>
+            )}
+          </div>
+        ))}
+
+        <div class='flex flex-wrap gap-3'>
+          {mapsUrl && (
+            <CtaButton href={mapsUrl} target='_blank' rel='noopener' class='max-[480px]:w-full'>
+              {c.directions}
+            </CtaButton>
+          )}
+          {phone && (
+            <a
+              href={telHref(phone)}
+              class='inline-flex items-center gap-2 min-h-[48px] px-5 rounded-full border border-line-strong text-ink font-semibold text-[15.5px] tabular-nums cursor-pointer transition-[background-color,border-color,transform] duration-200 hover:border-accent hover:text-accent active:scale-[0.97] max-[480px]:w-full max-[480px]:justify-center'
+            >
+              <Icon svg={phoneIcon} size={18} />
+              <span class='sr-only'>{c.phoneTitle}: </span>{phone}
+            </a>
+          )}
+        </div>
+        {payments.length > 0 && (
+          <p class='mt-5 text-ink-soft text-[14.5px] leading-[1.55]'><span class='font-semibold text-ink'>{c.payLabel}:</span> {payments.join(' · ')}</p>
+        )}
+        {noBookings && <p class='mt-2 text-muted text-[14.5px]'>{c.noBookings}</p>}
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+  .map-placeholder {
+    background-color: var(--color-surface-2);
+    background-image:
+      repeating-linear-gradient(32deg, transparent 0 46px, rgb(0 0 0 / 0.05) 46px 50px),
+      repeating-linear-gradient(-58deg, transparent 0 70px, rgb(0 0 0 / 0.04) 70px 74px);
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-map-wrap]').forEach(wrap => {
+    const button = wrap.querySelector<HTMLButtonElement>('[data-map-load]');
+    const template = wrap.querySelector<HTMLTemplateElement>('[data-map-template]');
+    button?.addEventListener('click', () => {
+      if (!template) return;
+      wrap.querySelector('[data-map-placeholder]')?.remove();
+      wrap.append(template.content.cloneNode(true));
+      wrap.focus();
+    });
+  });
+</script>

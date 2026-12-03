@@ -1,105 +1,205 @@
 ---
-import Rich from '@hosteleria/ui/components/Rich.astro';
-import { t, stripEmphasis } from '@hosteleria/i18n-utils';
+import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant, Espacio } from '../lib/queries';
+import type { HoursUi } from '../lib/hours';
+import { getLocation, telHref } from '../lib/location';
+import { copyFor, spaceTypeLabel, formatPrice } from '../lib/copy';
+import { bookingOf } from '../lib/booking';
+import { altOf, videoOf } from '../lib/media';
+import { homeHeroImage } from '../lib/site';
+import { responsive, HERO_SIZES } from '../lib/images';
 import CtaButton from '../components/CtaButton.astro';
-import { resolveBookingAction } from '@hosteleria/utils';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import Icon from '../components/Icon.astro';
+import HeroVideo from '../components/HeroVideo.astro';
+import VideoToggle from '../components/VideoToggle.astro';
+import clockIcon from '../assets/icons/clock.svg?raw';
+import mapPinIcon from '../assets/icons/map-pin.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
   espacio: Espacio;
+  hours: HoursUi;
   locale: string;
   defaultLocale: string;
+  secondary?: { href: string; label: string };
+  /** Portada de inicio con varios espacios: es del restaurante, no de un espacio. */
+  home?: boolean;
+  menuPrice?: number;
 }
 
-const { restaurant, espacio, locale, defaultLocale } = Astro.props;
-const heroImgUrl = img.url(espacio.heroImagen) ?? '/img/hero.jpg';
+const { restaurant, espacio, hours, locale, defaultLocale, secondary, home = false, menuPrice } = Astro.props;
+const heroImage = (home ? homeHeroImage(restaurant, espacio) : undefined) ?? espacio.heroImagen;
+const hero = await responsive(img.url(heroImage), HERO_SIZES);
+const c = copyFor(locale);
+const hasVideo = !home && Boolean(videoOf(espacio.heroImagen));
 
-const titulo = t(espacio.heroTitulo, locale, defaultLocale);
-const subtitulo = t(espacio.heroSubtitulo, locale, defaultLocale);
-const cta = t(espacio.heroCta, locale, defaultLocale);
-const nota = t(espacio.heroNota, locale, defaultLocale);
-const bookingAction = resolveBookingAction(restaurant, locale);
-const ctaLabel = bookingAction?.label ?? (cta || t(restaurant.textosNav?.linkReservar, locale, defaultLocale) || (locale === 'en' ? 'Book' : 'Reservar'));
+const nota = home ? t(restaurant.seoDescripcion, locale, defaultLocale) : t(espacio.heroNota, locale, defaultLocale);
 
-const anyo = restaurant.anyoFundacion;
-const casaDesde = anyo
-  ? locale === 'en' ? `House since ${anyo}` : `Casa desde ${anyo}`
-  : null;
+const titulo = home ? restaurant.nombre : t(espacio.heroTitulo, locale, defaultLocale);
+const emphasis = home ? t(restaurant.sobreTitulo, locale, defaultLocale) : t(espacio.heroSubtitulo, locale, defaultLocale);
+const booking = bookingOf(restaurant, locale);
+const ownCta = home ? '' : t(espacio.heroCta, locale, defaultLocale);
+const ctaLabel = booking ? ownCta || c.book : ownCta || c.call;
+const heroAlt = altOf(heroImage, locale, defaultLocale);
+const typeLabel = home ? undefined : spaceTypeLabel(espacio.tipo, locale);
+
+const { dir, mapsUrl, area } = getLocation(restaurant, locale);
+const phone = restaurant.contacto?.telefono ?? '';
+
+const T = {
+  es: { info: 'Horario, dirección y teléfono', phoneHint: 'Reservas y consultas' },
+  ca: { info: 'Horari, adreça i telèfon', phoneHint: 'Reserves i consultes' },
+  en: { info: 'Opening hours, address and phone', phoneHint: 'Bookings and questions' }
+};
+const tt = T[locale as keyof typeof T] ?? T.es;
+const menuLabel = menuPrice != null ? `${c.todayTitle} · ${formatPrice(menuPrice, locale)}` : c.navMenu;
+
+// El enlace ocupa toda la celda: si no, la parte que la rejilla estira no se puede pulsar.
+const cellCls =
+  'group flex h-full w-full items-center gap-4 py-6 px-7 cursor-pointer transition-colors duration-200 hover:bg-white/[0.07] active:bg-white/[0.11] focus-visible:-outline-offset-4 focus-visible:rounded-[var(--radius-sm)] max-[960px]:px-2 max-[960px]:py-5';
+const cellIconCls =
+  'flex items-center justify-center w-12 h-12 rounded-full bg-white/[0.08] ring-1 ring-inset ring-white/25 text-[#ffb8a8] shrink-0 transition-colors duration-200 group-hover:bg-[#ffb8a8] group-hover:text-blau group-hover:ring-transparent';
+const cellKickerCls = 'block font-accent text-[11px] uppercase tracking-[0.14em] text-[#ffb8a8] mb-1';
+const cellLabelCls = 'block text-[#c9d6e8] text-[13px] leading-snug mt-0.5';
+const cellValueCls = 'block font-semibold text-white text-[16px] leading-snug';
+const cellArrowCls =
+  'ml-auto shrink-0 text-white/60 transition-[color,translate] duration-200 group-hover:text-white group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0';
 ---
 
-<!--
-  Pubilla Hero: layout tipo "portada de revista culinaria".
-  Grid 60/40 con contenido tipográfico grande a la izquierda y foto grande
-  con marco cream + rotación sutil a la derecha (polaroid grande). Etiqueta
-  "Casa desde 1926" sobre la foto como pegatina rotada. Muy distinto de los
-  splits limpios/verticales de casabella, guixot y la-principal.
--->
-<section
-  id='top'
-  class='relative min-h-svh grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center gap-[clamp(30px,5vw,80px)] px-(--gap) pt-24 pb-16 overflow-hidden max-[960px]:grid-cols-1 max-[960px]:min-h-0 max-[960px]:pt-20 max-[960px]:pb-14 max-[960px]:gap-10'
->
-  <!-- Bloque de contenido tipográfico -->
-  <div class='flex flex-col gap-8 max-[960px]:gap-6 max-[960px]:order-2'>
+<section id='top' class='relative w-full overflow-hidden bg-ink'>
+  {hero && (
+    <img
+      src={hero.src}
+      srcset={hero.srcset}
+      sizes={hero.sizes}
+      width={hero.width}
+      height={hero.height}
+      alt={hasVideo ? '' : heroAlt}
+      fetchpriority='high'
+      decoding='async'
+      class='hero-img absolute inset-0 w-full h-full object-cover'
+    />
+  )}
+  {hasVideo && (
+    <HeroVideo image={espacio.heroImagen} id='heroVideo' locale={locale} defaultLocale={defaultLocale} decorative={!heroAlt} class='hero-img absolute inset-0 w-full h-full object-cover' />
+  )}
+  <div
+    aria-hidden='true'
+    data-hero-veil
+    class='absolute inset-0 bg-[linear-gradient(105deg,rgb(10_22_44/0.9)_0%,rgb(10_22_44/0.72)_45%,rgb(10_22_44/0.16)_85%),linear-gradient(to_top,rgb(10_22_44/0.66),transparent_45%)]'
+  ></div>
 
-    <!-- Título GIGANTE -->
-    <h1
-      class='reveal font-serif font-normal leading-[0.95] tracking-[-0.02em] text-[clamp(56px,8.5vw,128px)] max-w-[13ch]'
-    >
-      <Rich text={titulo} em='italic font-normal text-accent' />
-      {subtitulo && <br />}
-      {subtitulo && <em class='italic font-normal text-accent'><Rich text={subtitulo} em='not-italic' /></em>}
-    </h1>
-
-    {nota && <p class='reveal max-w-[46ch] text-[17px] leading-relaxed text-ink-soft'><Rich text={nota} strong='font-semibold' /></p>}
-
-    <!-- Asterisco decorativo tipo "encabezado editorial" -->
-    <div
-      aria-hidden='true'
-      class='reveal flex items-center gap-3 text-accent-alt'
-    >
-      <span class='w-12 h-px bg-accent-alt/60'></span>
-      <span class='font-serif text-[24px] leading-none'>∗</span>
-      <span class='w-12 h-px bg-accent-alt/60'></span>
-    </div>
-
-    <!-- CTA -->
-    <div class='reveal'>
-      {bookingAction && (
-        <CtaButton
-          href={bookingAction.href}
-          target={bookingAction.external ? '_blank' : undefined}
-          rel={bookingAction.external ? 'noopener' : undefined}
-        >
-          {ctaLabel}
-        </CtaButton>
+  <div class='relative z-[1] px-(--gap)'>
+  <div
+    class='mx-auto max-w-[var(--max)] min-h-[min(88svh,860px)] flex flex-col justify-end
+           pt-[calc(var(--nav-h)+56px)] pb-[clamp(72px,11vh,120px)]
+           max-[960px]:min-h-[78svh] max-[960px]:pb-16'
+  >
+    <div class='flex flex-col gap-6 max-w-[720px]'>
+      {hours.hasHours && !home && (
+        <a href='#visit' data-open-status class='status-chip hero-in' style='--i:0'>
+          <span class='status-dot' aria-hidden='true'></span>
+          <span class='font-semibold' data-status-label></span>
+          <span class='status-chip-detail' data-status-detail></span>
+        </a>
       )}
-    </div>
-  </div>
+      {home ? (
+        typeLabel && <p style='--i:1' class='hero-in -mb-2 text-[12.5px] font-bold uppercase tracking-[0.16em] text-white'>{typeLabel}</p>
+      ) : (
+        <p style='--i:1' class='hero-in -mb-1 flex flex-wrap items-center gap-x-4 gap-y-2'>
+          <span class='rotulo'>{restaurant.nombre}</span>
+          {typeLabel && <span class='text-[12.5px] font-bold uppercase tracking-[0.16em] text-white'>{typeLabel}</span>}
+        </p>
+      )}
+      <h1 style='--i:2' class='hero-in font-serif font-medium leading-[1.04] text-[clamp(50px,7.2vw,100px)] text-white'>
+        <Rich text={titulo} em='italic text-[#ffb8a8]' />
+        {emphasis && <span class='mt-2 block font-normal italic text-warm-soft text-[0.5em] leading-[1.15] pb-1'><Rich text={emphasis} em='not-italic' /></span>}
+      </h1>
 
-  <!-- Foto tipo polaroid grande con rotación sutil -->
-  <div class='reveal relative max-[960px]:order-1'>
-    <!-- Marco crema con padding y sombra -->
-    <div
-      class='relative bg-bg p-4 pb-16 max-[700px]:pb-14 rotate-[1.5deg] hover:rotate-0 transition-transform duration-[700ms] ease-out shadow-[0_24px_60px_-16px_rgb(26_26_36/0.32),0_4px_12px_rgb(26_26_36/0.14)]'
-    >
-      <div class='aspect-[4/5] overflow-hidden bg-surface'>
-        <img
-          src={heroImgUrl}
-          alt={stripEmphasis(titulo)}
-          class='w-full h-full object-cover brightness-[0.98]'
-        />
+      {nota && (
+        <p style='--i:3' class='hero-in whitespace-pre-line text-white/90 text-[clamp(17px,1.4vw,19px)] leading-[1.6] max-w-[44ch]'><Rich text={nota} strong='font-semibold text-white' em='text-[#ffb8a8]' /></p>
+      )}
+
+      <div style='--i:4' class='hero-in flex items-center gap-x-4 gap-y-3 flex-wrap mt-2'>
+        {booking ? (
+          <CtaButton href={booking.href} variant='primary' target={booking.external ? '_blank' : undefined} rel={booking.external ? 'noopener' : undefined}>
+            {ctaLabel}
+            {booking.external && <span class='sr-only'> {c.newTab}</span>}
+          </CtaButton>
+        ) : phone && (
+          <CtaButton href={telHref(phone)} variant='primary'>
+            {ctaLabel}
+          </CtaButton>
+        )}
+        <CtaButton href={secondary?.href ?? '#menu'} variant='ghostOnDark'>{secondary?.label ?? menuLabel}</CtaButton>
       </div>
-
-      <!-- Caption manuscrita al pie del polaroid -->
-      {
-        casaDesde && (
-          <div class='absolute bottom-4 left-0 right-0 text-center font-serif italic text-accent text-[18px] max-[700px]:text-[15px]'>
-            {casaDesde}
-          </div>
-        )
-      }
     </div>
   </div>
+  </div>
+  {hasVideo && <VideoToggle target='heroVideo' locale={locale} class='absolute z-[2] right-(--gap) bottom-[clamp(72px,10vh,110px)]' />}
 </section>
+
+<div class='on-dark relative z-[2] px-(--gap) bg-blau border-t-4 border-cream'>
+  <ul
+    aria-label={tt.info}
+    class='mx-auto max-w-[var(--max)] grid grid-cols-[1.4fr_1fr_1fr] list-none
+           divide-x divide-white/15 max-[960px]:grid-cols-1 max-[960px]:divide-x-0 max-[960px]:divide-y'
+  >
+    {home && (
+      <li class='flex'>
+        <a href='#visit' class={cellCls}>
+          <span class={cellIconCls}><Icon svg={clockIcon} /></span>
+          <span class='min-w-0'>
+            <span class={cellKickerCls}>{c.hoursTitle}</span>
+            <span class={cellValueCls}>{c.hoursBySpace}</span>
+          </span>
+          <Icon svg={arrowRightIcon} size={18} class={cellArrowCls} />
+        </a>
+      </li>
+    )}
+    {hours.hasHours && !home && (
+      <li class='flex'>
+        <a href='#visit' class={cellCls}>
+          <span class={cellIconCls}><Icon svg={clockIcon} /></span>
+          <span class='min-w-0'>
+            <span class={cellKickerCls}>{hours.strings.todayHours}</span>
+            <span class:list={[cellValueCls, 'tabular-nums']} data-today-hours>{hours.strings.hours}</span>
+            <span class={cellLabelCls}>{hours.strings.fullWeek}</span>
+          </span>
+          <Icon svg={arrowRightIcon} size={18} class={cellArrowCls} />
+        </a>
+      </li>
+    )}
+    {dir.calle && (
+      <li class='flex'>
+        <a href={mapsUrl || '#visit'} target={mapsUrl ? '_blank' : undefined} rel={mapsUrl ? 'noopener' : undefined} class={cellCls}>
+          <span class={cellIconCls}><Icon svg={mapPinIcon} /></span>
+          <span class='min-w-0'>
+            <span class={cellKickerCls}>{c.directions}</span>
+            <span class={cellValueCls}>{dir.calle}</span>
+            {area && <span class={cellLabelCls}>{area}</span>}
+            {mapsUrl && <span class='sr-only'> {c.newTab}</span>}
+          </span>
+          <Icon svg={arrowRightIcon} size={18} class={cellArrowCls} />
+        </a>
+      </li>
+    )}
+    {phone && (
+      <li class='flex'>
+        <a href={telHref(phone)} class={cellCls}>
+          <span class={cellIconCls}><Icon svg={phoneIcon} /></span>
+          <span class='min-w-0'>
+            <span class={cellKickerCls}>{c.call}</span>
+            <span class:list={[cellValueCls, 'tabular-nums']}>{phone}</span>
+            <span class={cellLabelCls}>{tt.phoneHint}</span>
+          </span>
+          <Icon svg={arrowRightIcon} size={18} class={cellArrowCls} />
+        </a>
+      </li>
+    )}
+  </ul>
+</div>

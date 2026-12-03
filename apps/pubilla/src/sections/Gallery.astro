@@ -1,8 +1,18 @@
 ---
-import Rich from '@hosteleria/ui/components/Rich.astro';
+import { responsive, fixedWidth } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
-import { img } from '../lib/content';
+import type { CampoI18n } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
+import { copyFor, fill } from '../lib/copy';
+import { img } from '../lib/content';
+import { videoOf } from '../lib/media';
+import Icon from '../components/Icon.astro';
+import arrowLeftIcon from '../assets/icons/arrow-left.svg?raw';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import arrowsOutIcon from '../assets/icons/arrows-out.svg?raw';
+import playIcon from '../assets/icons/play.svg?raw';
+import squaresFourIcon from '../assets/icons/squares-four.svg?raw';
+import xIcon from '../assets/icons/x.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -12,129 +22,276 @@ interface Props {
 }
 
 const { restaurant, espacio, locale, defaultLocale } = Astro.props;
-
+const c = copyFor(locale);
 const sec = restaurant.textosSecciones ?? {};
-const galeriaEyebrow = t(sec.galeriaEyebrow, locale, defaultLocale);
+const eyebrow = t(sec.galeriaEyebrow, locale, defaultLocale) || c.galleryEyebrow;
+const title = t(sec.galeriaTitulo, locale, defaultLocale) || c.galleryTitle;
 
-const galeriaFallback = [
-  '/img/gal-table.jpg', '/img/gal-room.jpg', '/img/gal-soup.jpg',
-  '/img/gal-martini.jpg', '/img/cellar.jpg', '/img/pass.jpg',
-  '/img/glass.jpg', '/img/hire.jpg', '/img/kitchen.jpg'
-];
-const galeriaImgs = espacio.galeria?.length
-  ? espacio.galeria.map(g => img.url(g) ?? '/img/gal-room.jpg')
-  : galeriaFallback;
-
-// Rotación pseudo-aleatoria estable por índice (efecto álbum de recortes)
-const tiltFor = (i: number) => {
-  const values = [-1.4, 0.8, -0.6, 1.6, -2.1, 0.4, -1.1, 1.9, -0.3];
-  return values[i % values.length];
+const TILE_SIZES = ['(min-width: 768px) 34vw, 100vw', '(min-width: 768px) 66vw, 50vw', '(min-width: 768px) 34vw, 50vw'];
+const photos = (await Promise.all((espacio.galeria ?? []).map(async (image, i) => {
+  const url = img.url(image);
+  if (!url) return null;
+  const [tile, full, thumb] = await Promise.all([
+    i < 5 ? responsive(url, TILE_SIZES[Math.min(i, 2)]) : Promise.resolve(undefined),
+    responsive(url, '90vw'),
+    fixedWidth(url, 160)
+  ]);
+  return {
+    src: full!.src,
+    srcset: full!.srcset,
+    sizes: full!.sizes,
+    tile,
+    thumb: thumb ?? url,
+    alt: t((image as { alt?: CampoI18n }).alt, locale, defaultLocale),
+    video: videoOf(image)
+  };
+}))).filter((p): p is NonNullable<typeof p> => Boolean(p));
+const total = photos.length;
+const shown = photos.slice(0, 5);
+const n = shown.length;
+const cell = (i: number) => {
+  if (n === 1) return 'col-span-2 row-span-2 md:col-span-6';
+  if (n === 2) return 'col-span-2 row-span-2 md:col-span-3';
+  if (i === 0) return 'col-span-2 row-span-2';
+  if (n === 3) return 'col-span-1 md:col-span-4';
+  if (i === 1) return 'col-span-1 md:col-span-4';
+  if (n === 4) return 'col-span-1 md:col-span-2';
+  return i === 2 ? 'col-span-1 md:col-span-2' : 'col-span-1 md:col-span-1';
 };
-
-// Aspect variables por índice (mosaic con distintos formatos)
-const aspectFor = (i: number) => {
-  const values = ['aspect-[4/5]', 'aspect-[4/5]', 'aspect-[3/4]', 'aspect-[4/5]', 'aspect-[4/5]', 'aspect-[3/4]'];
-  return values[i % values.length];
-};
+const more = total - n;
+const openLabel = (p: (typeof photos)[number], i: number) =>
+  p.video
+    ? (p.alt ? fill(c.watchVideo, { alt: p.alt }) : fill(c.openVideo, { n: i + 1, total }))
+    : (p.alt ? fill(c.zoomPhoto, { alt: p.alt }) : fill(c.openPhoto, { n: i + 1, total }));
+import Rich from '@hosteleria/ui/components/Rich.astro';
 ---
 
-<!--
-  Pubilla Gallery: masonry estilo "álbum de recortes de cocina". Cada foto
-  con marco cream padding grueso, rotación sutil por índice (se endereza
-  al hover), aspects variables entre 4/5 y 3/4 para romper rigidez del grid
-  uniforme. Look "cuaderno de fotos pegadas con washi tape".
--->
-<section
-  id='gallery'
-  class='mx-auto py-[14vh] px-(--gap) max-w-[var(--max)] max-[960px]:py-[10vh]'
->
-  <div class='reveal text-center mb-[70px]'>
-    <div aria-hidden='true' class='flex items-center justify-center gap-3 mb-6 text-accent-alt'>
-      <span class='w-14 h-px bg-accent-alt/60'></span>
-      <span class='font-serif text-[20px] leading-none'>∗</span>
-      <span class='w-14 h-px bg-accent-alt/60'></span>
+{total > 0 && (
+  <section id='gallery' aria-labelledby='gallery-title' class='section-y px-(--gap) bg-surface-2'>
+    <div class='mx-auto max-w-[var(--max)]'>
+      <div class='reveal flex flex-wrap items-end justify-between gap-6 mb-[clamp(32px,4vw,52px)]'>
+        <div>
+          <p class='eyebrow mb-4'>{eyebrow}</p>
+          <h2 id='gallery-title' class='h-section'><Rich text={title} /></h2>
+        </div>
+        {more > 0 && (
+          <button type='button' data-gallery-open='0' aria-haspopup='dialog'
+            class='inline-flex items-center gap-2.5 min-h-[46px] px-5 rounded-full border border-line-strong bg-bg text-ink font-semibold text-[15px] cursor-pointer transition-[background-color,border-color,transform] duration-200 hover:border-accent hover:text-accent active:scale-[0.97]'>
+            <Icon svg={squaresFourIcon} size={18} />
+            {fill(c.morePhotos, { n: total })}
+          </button>
+        )}
+      </div>
+
+      <ul class='gallery-grid grid grid-cols-2 gap-3 md:grid-cols-6 md:gap-4 list-none'>
+        {shown.map((p, i) => (
+          <li class:list={['reveal tile', cell(i)]} data-reveal='img' style={`--d:${i * 80}ms`}>
+            <button
+              type='button'
+              class:list={['group relative block size-full overflow-clip rounded-[var(--radius-card)] bg-bg cursor-pointer', i < 2 && 'moulding']}
+              data-gallery-open={i}
+              aria-label={i === n - 1 && more > 0 ? fill(c.morePhotos, { n: total }) : openLabel(p, i)}
+              aria-haspopup='dialog'
+            >
+              <img src={p.tile?.src ?? p.src} srcset={p.tile?.srcset} sizes={p.tile?.sizes} width={p.tile?.width} height={p.tile?.height} alt={p.alt} loading='lazy' decoding='async' class='size-full object-cover transition-[scale] duration-700 ease-[var(--ease-out)] group-hover:scale-[1.04]' />
+              {i === n - 1 && more > 0 ? (
+                <span class='absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[rgb(16_44_82/0.62)] text-white transition-colors duration-300 group-hover:bg-[rgb(16_44_82/0.48)]' aria-hidden='true'>
+                  <span class='font-serif not-italic lining-nums text-[clamp(44px,5vw,68px)] leading-none'>+{more}</span>
+                  <Icon svg={squaresFourIcon} size={22} />
+                </span>
+              ) : p.video ? (
+                <span class='play-badge' aria-hidden='true'><Icon svg={playIcon} size={26} /></span>
+              ) : (
+                <span class='expand' aria-hidden='true'><Icon svg={arrowsOutIcon} size={18} /></span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
-    {galeriaEyebrow && (
-      <p class='mb-4 text-[11px] font-semibold uppercase tracking-[0.32em] text-accent'>{galeriaEyebrow}</p>
-    )}
-    <h2
-      class='font-serif font-normal leading-[0.98] tracking-[-0.01em] text-[clamp(38px,5vw,72px)]'
-    >
-      <Rich text={t(sec.galeriaTitulo, locale, defaultLocale) || 'Nuestro espacio'} em='italic font-normal text-accent' />
-    </h2>
-  </div>
 
-  <div
-    class='grid grid-cols-3 gap-x-8 gap-y-14 max-[960px]:grid-cols-2 max-[960px]:gap-x-6 max-[960px]:gap-y-10 max-[600px]:grid-cols-1 max-[600px]:gap-y-8'
-  >
-    {
-      galeriaImgs.map((src, i) => (
-        <button
-          type='button'
-          data-gallery-item
-          style={`--tilt: ${tiltFor(i)}deg;`}
-          class:list={[
-            'group relative block bg-bg p-3 shadow-[0_12px_28px_-8px_rgb(26_26_36/0.28),0_2px_6px_rgb(26_26_36/0.12)]',
-            'transition-[transform,box-shadow] duration-[400ms] ease-out',
-            'rotate-[var(--tilt)] hover:rotate-0 hover:-translate-y-1.5',
-            'hover:shadow-[0_22px_44px_-8px_rgb(26_26_36/0.4),0_4px_12px_rgb(26_26_36/0.2)]',
-            'cursor-zoom-in motion-reduce:hover:translate-y-0 motion-reduce:rotate-0'
-          ]}
-        >
-          <!-- Washi tape simulado (esquina superior izquierda) -->
-          <span
-            aria-hidden='true'
-            class='absolute -top-2 left-6 w-16 h-4 bg-accent-alt/40 rotate-[-8deg] shadow-[0_2px_4px_rgb(0_0_0/0.1)] opacity-0 group-hover:opacity-100 transition-opacity duration-300'
-          />
+    <dialog class='viewer' aria-label={c.viewer} data-gallery>
+      <div class='viewer-inner'>
+        <div class='flex items-center justify-between gap-4 px-4 py-3 md:px-6'>
+          <p class='text-sm font-semibold tabular-nums text-white/85' aria-live='polite' data-gallery-count />
+          <button type='button' class='round-btn' data-gallery-close>
+            <Icon svg={xIcon} size={22} />
+            <span class='sr-only'>{c.close}</span>
+          </button>
+        </div>
 
-          <div class:list={[aspectFor(i), 'relative overflow-hidden bg-surface']}>
-            <img
-              src={src}
-              alt=''
-              loading='lazy'
-              class='w-full h-full object-cover brightness-[0.96] saturate-[0.95]
-                     transition-[transform,filter] duration-[1100ms] ease-[cubic-bezier(.2,.6,.2,1)]
-                     group-hover:scale-[1.05] group-hover:brightness-100 group-hover:saturate-100'
-            />
-          </div>
-        </button>
-      ))
-    }
-  </div>
-</section>
+        <figure class='stage'>
+          <img class='stage-img' alt='' data-gallery-img />
+          <video class='stage-img' controls playsinline preload='metadata' hidden data-gallery-video />
+          <figcaption class='mx-auto mt-4 max-w-[70ch] px-6 text-center text-[15px] text-white/85' data-gallery-caption />
+          <button type='button' class='round-btn nav-prev' data-gallery-prev>
+            <Icon svg={arrowLeftIcon} size={22} />
+            <span class='sr-only'>{c.prev}</span>
+          </button>
+          <button type='button' class='round-btn nav-next' data-gallery-next>
+            <Icon svg={arrowRightIcon} size={22} />
+            <span class='sr-only'>{c.next}</span>
+          </button>
+        </figure>
 
-<!-- Lightbox -->
-<div
-  id='lightbox'
-  data-open='false'
-  class="fixed inset-0 z-[200] grid place-items-center cursor-zoom-out
-         invisible opacity-0
-         bg-[rgb(26_26_36/0.94)]
-         transition-[opacity,visibility] duration-[400ms] delay-[400ms]
-         data-[open='true']:visible data-[open='true']:opacity-100 data-[open='true']:delay-0"
->
-  <img src='' alt='' class='w-auto max-w-[88vw] h-auto max-h-[86vh] object-contain' />
-</div>
+        <ul class='thumbs' aria-label={c.thumbnails}>
+          {photos.map((p, i) => (
+            <li>
+              <button type='button' class='thumb relative' data-gallery-thumb={i} aria-label={openLabel(p, i)}>
+                <img src={p.thumb} alt='' loading='lazy' decoding='async' class='size-full object-cover' />
+                {p.video && <span class='thumb-play' aria-hidden='true'><Icon svg={playIcon} size={16} /></span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </dialog>
+    <script is:inline type='application/json' data-gallery-photos set:html={JSON.stringify(photos.map(({ src, srcset, sizes, alt, video }) => ({ src, srcset, sizes, alt, video })))} />
+  </section>
+)}
+
+<style>
+  .gallery-grid { grid-auto-rows: 160px; }
+  @media (min-width: 768px) { .gallery-grid { grid-auto-rows: 240px; } }
+  @media (min-width: 1280px) { .gallery-grid { grid-auto-rows: 270px; } }
+  .tile { overflow: clip; border-radius: var(--radius-card); }
+
+  .expand {
+    position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center;
+    width: 40px; height: 40px; border-radius: 999px;
+    background: rgb(16 44 82 / 0.72); color: #fff;
+    opacity: 0; transition: opacity .25s ease;
+  }
+  @media (hover: hover) and (pointer: fine) { .group:hover .expand { opacity: 1; } }
+  .group:focus-visible .expand { opacity: 1; }
+
+  .play-badge {
+    position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center;
+    width: 64px; height: 64px; border-radius: 999px;
+    background: rgb(16 44 82 / 0.72); color: #fff; border: 1px solid rgb(255 255 255 / 0.4);
+    transition: background-color .25s ease, scale .3s var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) { .group:hover .play-badge { background: var(--color-accent); scale: 1.06; } }
+  .thumb-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(16 44 82 / 0.38); color: #fff; }
+
+  .viewer {
+    width: 100%; max-width: none; height: 100%; max-height: none;
+    background: #0d1714; color: #fff; border: 0; overflow: hidden;
+  }
+  .viewer::backdrop { background: #0d1714; }
+  .viewer-inner { display: flex; flex-direction: column; height: 100%; }
+  .stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 16px; }
+  .stage-img { max-width: 100%; max-height: calc(100% - 3.5rem); margin: 0 auto; object-fit: contain; border-radius: 14px; touch-action: pan-y; }
+  video.stage-img { width: 100%; }
+  .stage-img[hidden] { display: none; }
+  @media (min-width: 768px) { .stage { padding: 0 96px; } }
+
+  .round-btn {
+    display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; cursor: pointer;
+    background: rgb(255 255 255 / 0.1); color: #fff; border: 1px solid rgb(255 255 255 / 0.3);
+    transition: background-color .2s ease, transform .16s var(--ease-out);
+  }
+  .round-btn:hover { background: rgb(255 255 255 / 0.2); }
+  .round-btn:active { transform: scale(0.94); }
+  .round-btn:focus-visible, .thumb:focus-visible { outline-color: #fff; }
+  .nav-prev, .nav-next { position: absolute; top: 50%; translate: 0 -50%; }
+  .nav-prev { left: 20px; }
+  .nav-next { right: 20px; }
+  @media (max-width: 767px) {
+    .nav-prev, .nav-next { top: auto; bottom: -4px; translate: none; }
+    .nav-prev { left: calc(50% - 56px); }
+    .nav-next { right: calc(50% - 56px); }
+    .stage { padding-bottom: 64px; }
+  }
+
+  .thumbs { display: flex; gap: 8px; padding: 16px; overflow-x: auto; justify-content: safe center; scrollbar-width: thin; list-style: none; }
+  .thumb { display: block; width: 72px; height: 54px; flex: none; border-radius: 10px; overflow: clip; opacity: 0.5; cursor: pointer; transition: opacity .2s ease; }
+  .thumb:hover { opacity: 0.85; }
+  .thumb[aria-current='true'] { opacity: 1; box-shadow: 0 0 0 2px #fff; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .viewer[open] { animation: viewerIn .3s var(--ease-out); }
+    .stage-img[data-dir='next'] { animation: fromRight .4s var(--ease-out); }
+    .stage-img[data-dir='prev'] { animation: fromLeft .4s var(--ease-out); }
+    .stage-img[data-dir='open'] { animation: photoIn .4s var(--ease-out); }
+  }
+  @keyframes viewerIn { from { opacity: 0; } }
+  @keyframes photoIn { from { opacity: 0; transform: scale(0.96); } }
+  @keyframes fromRight { from { opacity: 0; transform: translateX(40px); } }
+  @keyframes fromLeft { from { opacity: 0; transform: translateX(-40px); } }
+</style>
 
 <script is:inline>
   (function () {
-    const lb = document.getElementById('lightbox');
-    if (!lb) return;
-    const lbi = lb.querySelector('img');
-    const setOpen = open => {
-      lb.dataset.open = open ? 'true' : 'false';
-    };
-    document.querySelectorAll('[data-gallery-item]').forEach(c => {
-      const inner = c.querySelector('img');
-      if (!inner) return;
-      c.addEventListener('click', () => {
-        lbi.src = inner.src;
-        setOpen(true);
+    var dialog = document.querySelector('[data-gallery]');
+    var data = document.querySelector('[data-gallery-photos]');
+    if (!dialog || !data) return;
+    var photos = JSON.parse(data.textContent);
+    var image = dialog.querySelector('[data-gallery-img]');
+    var video = dialog.querySelector('[data-gallery-video]');
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var caption = dialog.querySelector('[data-gallery-caption]');
+    var count = dialog.querySelector('[data-gallery-count]');
+    var thumbs = Array.from(dialog.querySelectorAll('[data-gallery-thumb]'));
+    var current = 0, opener = null;
+
+    function show(i, dir) {
+      current = (i + photos.length) % photos.length;
+      var item = photos[current];
+      var el = item.video ? video : image;
+      video.pause();
+      image.hidden = !!item.video;
+      video.hidden = !item.video;
+      el.removeAttribute('data-dir');
+      void el.offsetWidth;
+      if (item.video) {
+        video.poster = item.src;
+        video.src = item.video.url;
+        if (item.alt) video.setAttribute('aria-label', item.alt);
+        else video.removeAttribute('aria-label');
+        // Lo abrió una interacción, así que puede sonar; con movimiento reducido espera al botón de reproducir.
+        if (!reduce) video.play().catch(function () {});
+      } else {
+        if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
+        if (item.srcset) { image.srcset = item.srcset; image.sizes = item.sizes; } else { image.removeAttribute('srcset'); }
+        image.src = item.src;
+        image.alt = item.alt;
+      }
+      el.setAttribute('data-dir', dir);
+      caption.textContent = item.alt;
+      count.textContent = (current + 1) + ' / ' + photos.length;
+      thumbs.forEach(function (t, j) {
+        if (j === current) { t.setAttribute('aria-current', 'true'); t.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+        else t.removeAttribute('aria-current');
+      });
+      [current + 1, current - 1].forEach(function (k) { new Image().src = photos[(k + photos.length) % photos.length].src; });
+    }
+    document.querySelectorAll('[data-gallery-open]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        opener = btn;
+        dialog.showModal();
+        show(Number(btn.dataset.galleryOpen), 'open');
       });
     });
-    lb.addEventListener('click', () => setOpen(false));
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') setOpen(false);
+    thumbs.forEach(function (t, j) { t.addEventListener('click', function () { show(j, j > current ? 'next' : 'prev'); }); });
+    dialog.querySelector('[data-gallery-close]').addEventListener('click', function () { dialog.close(); });
+    dialog.querySelector('[data-gallery-prev]').addEventListener('click', function () { show(current - 1, 'prev'); });
+    dialog.querySelector('[data-gallery-next]').addEventListener('click', function () { show(current + 1, 'next'); });
+    dialog.addEventListener('keydown', function (e) {
+      if (e.target === video) return;
+      if (e.key === 'ArrowLeft') show(current - 1, 'prev');
+      if (e.key === 'ArrowRight') show(current + 1, 'next');
+    });
+    var startX = null;
+    image.addEventListener('pointerdown', function (e) { startX = e.clientX; });
+    image.addEventListener('pointerup', function (e) {
+      if (startX === null) return;
+      var dx = e.clientX - startX; startX = null;
+      if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1), dx < 0 ? 'next' : 'prev');
+    });
+    dialog.addEventListener('close', function () {
+      video.pause();
+      if (opener) opener.focus();
     });
   })();
 </script>

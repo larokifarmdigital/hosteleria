@@ -1,8 +1,9 @@
 ---
-import Rich from '@hosteleria/ui/components/Rich.astro';
-import { t, withLegacyAccent } from '@hosteleria/i18n-utils';
+import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant } from '../lib/queries';
-import IconChevronDown from '@hosteleria/ui/icons/IconChevronDown.astro';
+import Icon from '../components/Icon.astro';
+import plusIcon from '../assets/icons/plus.svg?raw';
+import { telHref } from '../lib/location';
 
 interface Props {
   restaurant: Restaurant;
@@ -14,146 +15,144 @@ const { restaurant, locale, defaultLocale } = Astro.props;
 
 if (!restaurant.faq?.length) return null;
 
-// Header FAQ del backoffice con fallbacks por locale
-const FALLBACK: Record<string, { eyebrow: string; title: string; titleAccent: string }> = {
-  es: {
-    eyebrow: 'Preguntas frecuentes',
-    title: 'Todo lo que',
-    titleAccent: 'necesitas saber'
-  },
-  en: {
-    eyebrow: 'Frequently asked',
-    title: 'Everything you',
-    titleAccent: 'need to know'
-  },
-  ca: {
-    eyebrow: 'Preguntes freqüents',
-    title: 'Tot el que',
-    titleAccent: 'has de saber'
-  }
-};
-const fb = FALLBACK[locale] ?? FALLBACK.es;
-const tt = {
-  eyebrow: t(restaurant.faqEyebrow, locale, defaultLocale) || fb.eyebrow,
-  title: t(restaurant.faqTitulo, locale, defaultLocale) || fb.title,
-  titleAccent: t(restaurant.faqTitulo, locale, defaultLocale)
-    ? t(restaurant.faqTituloAcento, locale, defaultLocale)
-    : fb.titleAccent
-};
+const eyebrowText = t(restaurant.faqEyebrow, locale, defaultLocale) || (
+  locale === 'en' ? 'Frequently asked questions' :
+  locale === 'ca' ? 'Preguntes freqüents' :
+  'Preguntas frecuentes');
+
+const titleText = t(restaurant.faqTitulo, locale, defaultLocale) || (
+  locale === 'en' ? 'Good to know' :
+  locale === 'ca' ? 'Abans de venir' :
+                    'Antes de venir');
+
+const phone = restaurant.contacto?.telefono ?? '';
+const moreText =
+  locale === 'en' ? 'Something else you want to ask? Call us on' :
+  locale === 'ca' ? 'Tens un altre dubte? Truca’ns al' :
+                    '¿Tienes otra duda? Llámanos al';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { accentTitle } from '../lib/title';
 ---
 
-<!--
-  Pubilla FAQ: estilo "recetario numerado" acorde con Dishes/Wines.
-  Numeración 01. / 02. en italic mostaza + glifo ✦ decorativo cuando abre.
-  Header centrado con eyebrow + título grande split italic.
--->
-<section
-  id='faq'
-  class='mx-auto py-[14vh] px-(--gap) max-w-[900px] border-t border-line max-[700px]:py-[10vh]'
->
-  <div class='reveal text-center mb-[60px] max-[700px]:mb-10'>
-    <span class='block font-sans uppercase text-[11px] tracking-[0.32em] text-accent font-semibold mb-4'>
-      {tt.eyebrow}
-    </span>
-    <h2
-      class='font-serif font-normal leading-[1] tracking-[-0.01em] text-[clamp(34px,4.2vw,58px)]'
-    >
-      <Rich text={withLegacyAccent(tt.title, tt.titleAccent)} em='italic text-accent' />
-    </h2>
-  </div>
+<section id='faq' class='section-y px-(--gap) bg-surface'>
+  <div class='mx-auto max-w-[840px]'>
+    <header class='reveal text-center mb-12 max-[960px]:mb-9'>
+      <p class='eyebrow mb-4'>{eyebrowText}</p>
+      <h2 class='h-section'><Rich text={accentTitle(titleText, t(restaurant.faqTituloAcento, locale, defaultLocale))} /></h2>
+    </header>
 
-  <div class='flex flex-col'>
-    {
-      restaurant.faq.map((item, i) => (
-        <details
-          class='reveal group border-b border-line first:border-t border-line
-                 transition-colors duration-[350ms]
-                 hover:bg-[rgb(47_75_124/0.04)]
-                 open:bg-[rgb(47_75_124/0.06)]'
-        >
+    <div class='stagger border-t border-line-strong'>
+      {restaurant.faq.map((item) => (
+        <details class='reveal faq-item group border-b border-line'>
           <summary
-            class='grid items-baseline grid-cols-[54px_1fr_20px] gap-4 py-[24px] px-[clamp(6px,2vw,20px)] cursor-pointer list-none
-                   [&::-webkit-details-marker]:hidden
-                   transition-colors duration-300 hover:text-accent
-                   max-[700px]:grid-cols-[42px_1fr_16px] max-[700px]:gap-3 max-[700px]:py-[20px]'
+            class='flex items-center justify-between gap-6 py-5 cursor-pointer list-none
+                   [&::-webkit-details-marker]:hidden transition-colors duration-200 hover:text-accent'
           >
-            <span class='flex items-baseline gap-1 font-serif italic text-accent leading-none'>
-              <span
-                aria-hidden='true'
-                class='text-accent-alt text-[16px] leading-none transition-opacity duration-300 group-open:opacity-100 opacity-40'
-              >
-                ✦
-              </span>
-              <span class='text-[18px] tabular-nums max-[700px]:text-[15px]'>
-                {String(i + 1).padStart(2, '0')}.
-              </span>
-            </span>
-            <span
-              class='font-serif text-ink font-normal leading-[1.35] tracking-[-0.005em] text-[clamp(17px,1.8vw,22px)]
-                     transition-colors duration-300 group-open:text-accent'
-            >
+            <span class='font-serif font-semibold leading-[1.25] text-[clamp(22px,2vw,26px)]'>
               {t(item.pregunta, locale, defaultLocale)}
             </span>
             <span
-              aria-hidden='true'
-              class='flex items-center justify-center text-muted
-                     transition-[transform,color] duration-[450ms] ease-[cubic-bezier(.65,0,.35,1)]
-                     group-open:rotate-180 group-open:text-accent
-                     group-hover:text-accent motion-reduce:transition-none'
+              class='flex items-center justify-center w-9 h-9 rounded-full border border-line-strong text-ink shrink-0
+                     transition-transform duration-300 ease-[cubic-bezier(.65,0,.35,1)]
+                     group-open:rotate-45 motion-reduce:transition-none'
             >
-              <IconChevronDown />
+              <Icon svg={plusIcon} size={16} />
             </span>
           </summary>
           <div
-            class='faq-body overflow-hidden opacity-0 -translate-y-1.5 h-0 will-change-[height]
-                   transition-[height,opacity,transform] duration-[420ms] ease-[cubic-bezier(.65,0,.35,1)]
-                   group-open:opacity-100 group-open:translate-y-0
-                   motion-reduce:transition-none'
+            class='faq-body overflow-hidden opacity-0 h-0
+                   transition-[height,opacity] duration-[360ms] ease-[cubic-bezier(.65,0,.35,1)]
+                   group-open:opacity-100 group-open:h-auto motion-reduce:transition-none'
           >
-            <p class='font-sans text-ink-soft text-[15.5px] leading-[1.75] max-w-[62ch] py-0 pb-7 pl-[70px] pr-5 m-0 max-[700px]:pl-14 max-[700px]:pr-0 max-[700px]:pb-5'>
-              <Rich text={t(item.respuesta, locale, defaultLocale)} strong='font-semibold' />
+            <p class='text-muted text-[16px] leading-[1.7] max-w-[62ch] pr-14 pb-6 max-[700px]:pr-2'>
+              <Rich text={t(item.respuesta, locale, defaultLocale)} strong='font-semibold text-ink' />
             </p>
           </div>
         </details>
-      ))
-    }
+      ))}
+    </div>
+
+    {phone && (
+      <p class='reveal mt-10 text-center text-muted text-[16px] leading-[1.6]'>
+        {moreText}{' '}
+        <a
+          href={telHref(phone)}
+          class='font-semibold text-accent tabular-nums whitespace-nowrap underline underline-offset-4 decoration-accent/40 transition-colors duration-200 hover:text-accent-hover hover:decoration-accent'
+        >{phone}</a>
+      </p>
+    )}
   </div>
 </section>
 
 <script is:inline>
   (function () {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.querySelectorAll('details.reveal').forEach(details => {
-      const summary = details.querySelector('summary');
+    const items = Array.from(document.querySelectorAll('details.faq-item'));
+
+    // `transitionend` puede no dispararse: el temporizador evita que la pregunta se quede a medias.
+    function onHeightEnd(body, done) {
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        body.removeEventListener('transitionend', onEnd);
+        done();
+      };
+      const onEnd = (ev) => { if (ev.propertyName === 'height') finish(); };
+      const timer = setTimeout(finish, 480);
+      body.addEventListener('transitionend', onEnd);
+    }
+
+    function close(details) {
       const body = details.querySelector('.faq-body');
-      if (!summary || !body) return;
-      summary.addEventListener('click', e => {
-        if (reduce) return;
+      if (!details.hasAttribute('open')) return;
+      if (details.dataset.animating) { details.dataset.closeAfter = '1'; return; }
+      details.dataset.animating = '1';
+      body.style.height = body.scrollHeight + 'px';
+      void body.offsetHeight; // fija la altura de partida antes de animar
+      body.style.height = '0px';
+      onHeightEnd(body, () => {
+        details.removeAttribute('open');
+        body.style.height = '';
+        delete details.dataset.animating;
+      });
+    }
+
+    function open(details) {
+      const body = details.querySelector('.faq-body');
+      if (details.dataset.animating) return;
+      details.dataset.animating = '1';
+      delete details.dataset.closeAfter;
+      details.setAttribute('open', '');
+      body.style.height = '0px';
+      void body.offsetHeight;
+      body.style.height = body.scrollHeight + 'px';
+      onHeightEnd(body, () => {
+        body.style.height = 'auto';
+        delete details.dataset.animating;
+        if (details.dataset.closeAfter) { delete details.dataset.closeAfter; close(details); }
+      });
+    }
+
+    items.forEach((details) => {
+      const summary = details.querySelector('summary');
+      if (!summary || !details.querySelector('.faq-body')) return;
+
+      if (reduce) {
+        // Sin animación el navegador ya abre/cierra; solo cerramos las demás.
+        details.addEventListener('toggle', () => {
+          if (details.open) items.forEach((other) => { if (other !== details) other.open = false; });
+        });
+        return;
+      }
+
+      summary.addEventListener('click', (e) => {
         e.preventDefault();
-        const isOpen = details.hasAttribute('open');
-        body.style.height = body.scrollHeight + 'px';
-        if (isOpen) {
-          requestAnimationFrame(() => {
-            body.style.height = '0px';
-          });
-          body.addEventListener('transitionend', function once(ev) {
-            if (ev.propertyName !== 'height') return;
-            body.removeEventListener('transitionend', once);
-            details.removeAttribute('open');
-            body.style.height = '';
-          });
-        } else {
-          details.setAttribute('open', '');
-          body.style.height = '0px';
-          requestAnimationFrame(() => {
-            body.style.height = body.scrollHeight + 'px';
-          });
-          body.addEventListener('transitionend', function once(ev) {
-            if (ev.propertyName !== 'height') return;
-            body.removeEventListener('transitionend', once);
-            body.style.height = 'auto';
-          });
-        }
+        if (details.dataset.animating) return;
+        if (details.hasAttribute('open')) return close(details);
+        items.forEach((other) => { if (other !== details) close(other); });
+        open(details);
       });
     });
   })();

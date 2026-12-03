@@ -1,14 +1,14 @@
 ---
+import { brandIcons } from '../lib/brand';
+import { isMultiSpace, spacesOf, spaceHref } from '../lib/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Nav from '../components/Nav.astro';
 import MobileOverlay from '../components/MobileOverlay.astro';
-import Footer from '@hosteleria/ui/components/Footer.astro';
+import Footer from '../components/Footer.astro';
 import WhatsAppFab from '@hosteleria/ui/components/WhatsAppFab.astro';
 import CtaButton from '../components/CtaButton.astro';
 import { fetchRestaurantData, fetchLegalPages } from '../lib/queries';
-import { img } from '../lib/content';
-import { buildWhatsAppHref, resolveBookingAction } from '@hosteleria/utils';
-import { t as tt } from '@hosteleria/i18n-utils';
+import { buildWhatsAppHref } from '@hosteleria/utils';
 
 const data = await fetchRestaurantData();
 const { restaurant } = data;
@@ -25,14 +25,12 @@ const locale = defaultLocale;
 const siteUrl = restaurant.dominio ?? '';
 const canonical = `${siteUrl}/404`;
 
-const faviconUrl = img.url(restaurant.favicon);
-const appleTouchIconUrl = img.pngSquare(restaurant.iconoApp, 180);
+const { favicon: faviconUrl, appleTouch: appleTouchIconUrl } = brandIcons(restaurant);
 
 const bookingEmail = restaurant.contacto?.email ?? '';
 const bookingPhone = restaurant.contacto?.telefono ?? '';
 const whatsappRaw = restaurant.contacto?.whatsapp ?? '';
 const waHref = buildWhatsAppHref(whatsappRaw, restaurant.nombre, locale);
-const bookingAction = resolveBookingAction(restaurant, locale, '/');
 
 const COPY: Record<
   string,
@@ -43,8 +41,8 @@ const COPY: Record<
     book: string;
     sections: string;
     linkAbout: string;
-    linkPlates: string;
-    linkWines: string;
+    linkToday: string;
+    linkVisit: string;
     linkGallery: string;
   }
 > = {
@@ -53,11 +51,11 @@ const COPY: Record<
     message:
       'La página que buscas no existe o ha cambiado de dirección. Vuelve al inicio o pasa por las secciones más visitadas.',
     back: 'Volver al inicio',
-    book: 'Reservar mesa',
+    book: 'Cómo llegar',
     sections: 'O explora',
     linkAbout: 'Historia',
-    linkPlates: 'Carta',
-    linkWines: 'Vinos',
+    linkToday: 'Menús y carta',
+    linkVisit: 'Visítanos',
     linkGallery: 'Galería'
   },
   en: {
@@ -65,11 +63,11 @@ const COPY: Record<
     message:
       'The page you are looking for does not exist or has moved. Head back home or jump straight to the sections people love.',
     back: 'Back to home',
-    book: 'Book a table',
+    book: 'How to get here',
     sections: 'Or explore',
     linkAbout: 'About',
-    linkPlates: 'Menu',
-    linkWines: 'Wines',
+    linkToday: 'Menus',
+    linkVisit: 'Visit us',
     linkGallery: 'Gallery'
   },
   ca: {
@@ -77,15 +75,17 @@ const COPY: Record<
     message:
       'La pàgina que busques no existeix o ha canviat d’adreça. Torna a l’inici o entra directament a les seccions més visitades.',
     back: 'Tornar a l’inici',
-    book: 'Reservar taula',
+    book: 'Com arribar',
     sections: 'O explora',
     linkAbout: 'Història',
-    linkPlates: 'Carta',
-    linkWines: 'Vins',
+    linkToday: 'Menús i carta',
+    linkVisit: 'Visita’ns',
     linkGallery: 'Galeria'
   }
 };
 const t = COPY[locale] ?? COPY.es;
+const navMode = isMultiSpace(restaurant) ? 'home' : 'single';
+const navSpaces = navMode === 'home' ? spacesOf(restaurant).map(e => ({ href: spaceHref(e.slug!.current, locale, defaultLocale), label: e.nombre })) : [];
 ---
 
 <BaseLayout
@@ -94,6 +94,7 @@ const t = COPY[locale] ?? COPY.es;
   description={t.message}
   canonical={canonical}
   hreflangs={[]}
+  noindex
   faviconUrl={faviconUrl}
   appleTouchIconUrl={appleTouchIconUrl}
   cloudflareAnalyticsToken={restaurant.cloudflareAnalyticsToken}
@@ -104,6 +105,8 @@ const t = COPY[locale] ?? COPY.es;
     defaultLocale={defaultLocale}
     activeLocales={activeLocales}
     hrefPrefix='/'
+  mode={navMode}
+  spaces={navSpaces}
     forceScrolled={true}
   />
   <MobileOverlay
@@ -116,18 +119,20 @@ const t = COPY[locale] ?? COPY.es;
     bookingPhone={bookingPhone}
     bookingEmail={bookingEmail}
     hrefPrefix='/'
+  mode={navMode}
+  spaces={navSpaces}
   />
 
   <main id='main' class='min-h-svh flex items-center justify-center px-(--gap) pt-32 pb-24'>
     <div class='max-w-[640px] w-full text-center'>
       <p
-        class='font-serif font-light leading-none tracking-[-0.03em] text-accent text-[clamp(120px,22vw,240px)]'
+        class='font-serif font-semibold leading-none tracking-[-0.01em] text-accent text-[clamp(120px,22vw,240px)]'
       >
-        4<em class='italic'>0</em>4
+        4<em class='not-italic'>0</em>4
       </p>
       <h1
         data-i18n='title'
-        class='font-serif font-light leading-tight tracking-[-0.01em] mt-4 mb-6 text-[clamp(28px,4vw,44px)]'
+        class='font-serif font-semibold leading-tight tracking-[-0.01em] mt-4 mb-6 text-[clamp(28px,4vw,44px)]'
       >
         {t.title}
       </h1>
@@ -144,7 +149,7 @@ const t = COPY[locale] ?? COPY.es;
         </CtaButton>
         <a
           data-i18n-href='book'
-          href='/#book'
+          href='/#visit'
           class='group inline-flex items-center gap-2 font-sans font-medium uppercase text-[13px] tracking-[0.14em] text-accent border-b border-accent py-1 cursor-pointer transition-colors duration-300 hover:text-accent-hover hover:border-accent-hover'
         >
           <span data-i18n='book'>{t.book}</span>
@@ -166,33 +171,37 @@ const t = COPY[locale] ?? COPY.es;
           <a
             data-i18n-href='about'
             href='/#about'
-            class='text-muted hover:text-accent transition-colors duration-300 cursor-pointer'
+            class='inline-flex items-center min-h-[44px] text-muted hover:text-accent transition-colors duration-300 cursor-pointer'
           >
             <span data-i18n='linkAbout'>{t.linkAbout}</span>
           </a>
           <span class='text-dim opacity-40 select-none'>·</span>
+          {navMode === 'single' && (
+            <>
+              <a
+                data-i18n-href='today'
+                href='/#menu'
+                class='inline-flex items-center min-h-[44px] text-muted hover:text-accent transition-colors duration-300 cursor-pointer'
+              >
+                <span data-i18n='linkToday'>{t.linkToday}</span>
+              </a>
+              <span class='text-dim opacity-40 select-none'>·</span>
+              <a
+                data-i18n-href='gallery'
+                href='/#gallery'
+                class='inline-flex items-center min-h-[44px] text-muted hover:text-accent transition-colors duration-300 cursor-pointer'
+              >
+                <span data-i18n='linkGallery'>{t.linkGallery}</span>
+              </a>
+              <span class='text-dim opacity-40 select-none'>·</span>
+            </>
+          )}
           <a
-            data-i18n-href='plates'
-            href='/#plates'
-            class='text-muted hover:text-accent transition-colors duration-300 cursor-pointer'
+            data-i18n-href='visit'
+            href='/#visit'
+            class='inline-flex items-center min-h-[44px] text-muted hover:text-accent transition-colors duration-300 cursor-pointer'
           >
-            <span data-i18n='linkPlates'>{t.linkPlates}</span>
-          </a>
-          <span class='text-dim opacity-40 select-none'>·</span>
-          <a
-            data-i18n-href='wines'
-            href='/#wines'
-            class='text-muted hover:text-accent transition-colors duration-300 cursor-pointer'
-          >
-            <span data-i18n='linkWines'>{t.linkWines}</span>
-          </a>
-          <span class='text-dim opacity-40 select-none'>·</span>
-          <a
-            data-i18n-href='gallery'
-            href='/#gallery'
-            class='text-muted hover:text-accent transition-colors duration-300 cursor-pointer'
-          >
-            <span data-i18n='linkGallery'>{t.linkGallery}</span>
+            <span data-i18n='linkVisit'>{t.linkVisit}</span>
           </a>
         </nav>
       </div>
@@ -208,18 +217,7 @@ const t = COPY[locale] ?? COPY.es;
     whatsappRaw={whatsappRaw}
     bookingPhone={bookingPhone}
     bookingEmail={bookingEmail}
-  >
-    {bookingAction && (
-      <CtaButton
-        slot='cta'
-        href={bookingAction.href}
-        target={bookingAction.external ? '_blank' : undefined}
-        rel={bookingAction.external ? 'noopener' : undefined}
-      >
-        {bookingAction.label ?? tt(restaurant.textosNav?.linkReservar, locale, defaultLocale) ?? 'Reservar'}
-      </CtaButton>
-    )}
-  </Footer>
+  />
 
   <WhatsAppFab href={waHref} locale={locale} />
 </BaseLayout>
@@ -247,10 +245,10 @@ const t = COPY[locale] ?? COPY.es;
     });
 
     const HREF_MAP = {
-      book: prefix + '/#book',
+      book: prefix + '/#visit',
       about: prefix + '/#about',
-      plates: prefix + '/#plates',
-      wines: prefix + '/#wines',
+      today: prefix + '/#menu',
+      visit: prefix + '/#visit',
       gallery: prefix + '/#gallery'
     };
     document.querySelectorAll('[data-i18n-href]').forEach(el => {

@@ -1,0 +1,21 @@
+---
+import SitePage from '../components/SitePage.astro';
+import { fetchRestaurantData, fetchEspacioBySlug } from '../lib/queries';
+import { isMultiSpace, spacesOf } from '../lib/site';
+
+export async function getStaticPaths() {
+  const { restaurant } = await fetchRestaurantData();
+  if (!isMultiSpace(restaurant)) return [];
+  const defaultLocale = restaurant.idiomaPorDefecto?.codigo ?? 'es';
+  return Promise.all(
+    spacesOf(restaurant).map(async (e) => ({
+      params: { espacio: e.slug!.current },
+      props: { data: await fetchEspacioBySlug(e.slug!.current), defaultLocale }
+    }))
+  );
+}
+
+const { data, defaultLocale } = Astro.props;
+---
+
+<SitePage data={data} locale={defaultLocale} defaultLocale={defaultLocale} />

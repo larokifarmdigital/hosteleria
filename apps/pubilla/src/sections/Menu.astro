@@ -1,0 +1,371 @@
+---
+import { fixedWidth, responsive } from '../lib/images';
+import { bookingOf } from '../lib/booking';
+import CtaButton from '../components/CtaButton.astro';
+import Icon from '../components/Icon.astro';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import clockIcon from '../assets/icons/clock.svg?raw';
+import { t } from '@hosteleria/i18n-utils';
+import type { Restaurant, Espacio, Dish, DishCategory, Wine, WineCategory } from '../lib/queries';
+import type { CartaParte, Drink, DrinkCategory } from '@hosteleria/content-client';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { img } from '../lib/content';
+import { copyFor, formatPrice } from '../lib/copy';
+import { altOf } from '../lib/media';
+
+interface Props {
+  restaurant: Restaurant;
+  espacio: Espacio;
+  dishCategories: DishCategory[];
+  dishes: Dish[];
+  drinkCategories: DrinkCategory[];
+  drinks: Drink[];
+  wineCategories?: WineCategory[];
+  wines?: Wine[];
+  parts?: CartaParte[];
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, espacio, dishCategories, dishes, drinkCategories, drinks, wineCategories = [], wines = [], parts = [], locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const sec = restaurant.textosSecciones ?? {};
+
+type Row = { name: string; note: string; price?: number; thumb?: string; alt: string };
+const byOrder = (a: { orden?: number }, b: { orden?: number }) => (a.orden ?? 0) - (b.orden ?? 0);
+const rowsOf = async (items: Dish[]): Promise<Row[]> => Promise.all(items.map(async d => ({
+  name: tt(d.nombre),
+  note: tt(d.nota),
+  price: d.precio ?? undefined,
+  thumb: d.imagen ? await fixedWidth(img.url(d.imagen), 200) : undefined,
+  alt: altOf(d.imagen, locale, defaultLocale) || tt(d.nombre)
+})));
+
+const groups = await Promise.all([...dishCategories].sort(byOrder)
+  .map(cat => ({ cat, items: dishes.filter(d => d.categoria?._id === cat._id && d.activo !== false).sort(byOrder) }))
+  .filter(g => g.items.length > 0)
+  .map(async g => ({ id: g.cat._id, name: tt(g.cat.nombre), rows: await rowsOf(g.items) })));
+
+const isMenus = (g: (typeof groups)[number]) => /men[uú]/i.test(g.name) && g.rows.length > 1 && g.rows.every(r => r.price != null);
+const menus = groups[0] && isMenus(groups[0]) ? groups[0] : null;
+const [featured, ...otherMenus] = menus?.rows ?? [];
+const carta = menus ? groups.slice(1) : groups;
+
+const drinkGroups = [...drinkCategories].sort(byOrder)
+  .map(cat => ({ name: tt(cat.nombre), items: drinks.filter(d => d.categoria?._id === cat._id && d.activo !== false).sort(byOrder) }))
+  .filter(g => g.items.length > 0);
+
+const wineGroups = [...wineCategories].sort(byOrder)
+  .map(cat => ({ name: tt(cat.nombre), items: wines.filter(w => w.categoria?._id === cat._id && w.activo !== false).sort(byOrder) }))
+  .filter(g => g.items.length > 0);
+
+const extraParts = await Promise.all([...parts].sort(byOrder)
+  .map(part => ({
+    name: tt(part.nombre),
+    groups: [...part.categorias].sort(byOrder)
+      .map(cat => ({ name: tt(cat.nombre), items: part.platos.filter(d => d.categoria?._id === cat._id && d.activo !== false).sort(byOrder) }))
+      .filter(g => g.items.length > 0)
+  }))
+  .filter(part => part.groups.length > 0)
+  .map(async part => ({ name: part.name, groups: await Promise.all(part.groups.map(async g => ({ name: g.name, rows: await rowsOf(g.items) }))) })));
+
+const sectionEyebrow = tt(sec.platosEyebrow) || c.todayEyebrow;
+const sectionTitle = tt(sec.platosTitulo) || (menus ? c.menuSectionTitle : c.cartaTitle);
+const drinksTitle = tt(sec.bebidasTitulo) || c.drinks;
+const drinksEyebrow = tt(sec.bebidasEyebrow);
+
+const booking = bookingOf(restaurant, locale);
+
+// El turno más repetido que incluye las 14:00.
+const toMin = (h: string) => { const [a, b] = h.split(':').map(Number); return a * 60 + (b || 0); };
+const lunchCounts = new Map<string, number>();
+for (const day of espacio.horariosSemana ?? []) {
+  for (const s of day.turnos ?? []) {
+    if (s.apertura && s.cierre && toMin(s.apertura) <= 840 && toMin(s.cierre) > 840) {
+      const k = `${s.apertura}–${s.cierre}`;
+      lunchCounts.set(k, (lunchCounts.get(k) ?? 0) + 1);
+    }
+  }
+}
+const lunchShift = [...lunchCounts].sort((a, b) => b[1] - a[1])[0]?.[0];
+const alsoMenus = otherMenus.slice(0, 2);
+const heroUrl = img.url(espacio.heroImagen);
+const galleryPhotos = (espacio.galeria ?? []).filter(g => img.url(g) && img.url(g) !== heroUrl);
+const photos = await Promise.all(galleryPhotos.slice(2, 5).map(async (p, i) => ({
+  img: await responsive(img.url(p), i === 0 ? '(min-width: 1061px) 34vw, 100vw' : '(min-width: 1061px) 17vw, 50vw'),
+  alt: altOf(p, locale, defaultLocale)
+}))).then(list => list.filter(p => p.img));
+
+type Part = { key: string; label: string; eyebrow?: string; kind: 'rows' | 'wine'; cats: { id: string; name: string; rows: Row[]; wines?: Wine[] }[] };
+const partsList: Part[] = [];
+if (otherMenus.length) partsList.push({ key: 'menus', label: c.otherMenusLabel, kind: 'rows', cats: [{ id: 'cat-menus', name: c.otherMenusLabel, rows: otherMenus }] });
+if (carta.length) partsList.push({ key: 'carta', label: c.cartaLabel, kind: 'rows', cats: carta.map(g => ({ id: `cat-${g.id}`, name: g.name, rows: g.rows })) });
+extraParts.forEach((part, i) => partsList.push({ key: `parte-${i}`, label: part.name, kind: 'rows', cats: part.groups.map((g, j) => ({ id: `cat-parte-${i}-${j}`, name: g.name, rows: g.rows })) }));
+if (wineGroups.length) partsList.push({ key: 'vinos', label: c.wines, kind: 'wine', cats: wineGroups.map((g, j) => ({ id: `cat-vinos-${j}`, name: g.name, rows: [], wines: g.items })) });
+if (drinkGroups.length) partsList.push({ key: 'bebidas', label: drinksTitle, eyebrow: drinksEyebrow, kind: 'rows', cats: drinkGroups.map((g, j) => ({ id: `cat-bebidas-${j}`, name: g.name, rows: g.items.map(d => ({ name: tt(d.nombre), note: tt(d.nota), price: d.precio ?? undefined, alt: '' })) })) });
+
+---
+{(featured || partsList.length > 0) && (
+<section id='menu' aria-labelledby='menu-title' class='section-y px-(--gap) tiles-blue'>
+  <div class='mx-auto max-w-[var(--max)]'>
+    <header class='reveal mb-[clamp(40px,6vw,72px)]'>
+      <p class='eyebrow mb-4'>{sectionEyebrow}</p>
+      <h2 id='menu-title' class='h-section'><Rich text={sectionTitle} /></h2>
+    </header>
+
+    {featured && (
+      <div class:list={['grid gap-6 items-stretch', photos.length > 0 && 'min-[1061px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]']}>
+        <article class='moulding moulding-light flex flex-col rounded-[var(--radius-card)] bg-surface text-ink shadow-[0_30px_60px_-30px_rgb(0_0_0/0.55)] p-[clamp(28px,3.8vw,52px)]'>
+          <p class='pill self-start bg-warm-soft text-accent'>{c.menuToday}</p>
+          <h3 class='mt-5 font-serif font-semibold text-ink text-[clamp(34px,3.4vw,48px)] leading-[1.06]'>{featured.name}</h3>
+          <div class='mt-6 pt-6 border-t border-line-strong flex flex-wrap items-end justify-between gap-x-8 gap-y-4'>
+            <p class='max-w-[40ch] text-ink-soft text-[16.5px] leading-[1.6]'>{featured.note || c.menuChanges}</p>
+            <p class='flex items-baseline gap-2'>
+              <span class='font-accent text-accent tabular-nums leading-none text-[clamp(52px,6vw,80px)]'>{formatPrice(featured.price!, locale)}</span>
+              <span class='text-muted text-[14px]'>{c.perPerson}</span>
+            </p>
+          </div>
+          {(lunchShift || alsoMenus.length > 0) && (
+            <dl class='mt-7 grid gap-x-8 gap-y-5 sm:grid-cols-2'>
+              {lunchShift && (
+                <div>
+                  <dt class='flex items-center gap-2 font-accent text-[11px] uppercase tracking-[0.14em] text-rotulo'><Icon svg={clockIcon} size={16} />{c.menuLunch}</dt>
+                  <dd class='mt-1.5 font-semibold text-ink tabular-nums text-[20px]'>{lunchShift}</dd>
+                </div>
+              )}
+              {alsoMenus.length > 0 && (
+                <div>
+                  <dt class='font-accent text-[11px] uppercase tracking-[0.14em] text-rotulo'>{c.menuAlso}</dt>
+                  <dd class='mt-1.5'>
+                    <ul class='grid gap-1.5'>
+                      {alsoMenus.map(m => (
+                        <li class='flex items-baseline justify-between gap-4 text-[15px]'>
+                          <span class='text-ink-soft'>{m.name}</span>
+                          <span class='price shrink-0'>{formatPrice(m.price!, locale)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
+          <div class='mt-auto pt-8 flex flex-wrap gap-3'>
+            {booking && (
+              <CtaButton href={booking.href} target={booking.external ? '_blank' : undefined} rel={booking.external ? 'noopener' : undefined} class='max-[480px]:w-full'>
+                {c.bookTable}
+                {booking.external && <span class='sr-only'> {c.newTab}</span>}
+              </CtaButton>
+            )}
+            {partsList.length > 0 && (
+              <a href='#carta' class='inline-flex items-center gap-2 min-h-[48px] px-5 rounded-full border border-line-strong text-ink font-semibold text-[15px] cursor-pointer transition-[border-color,color,transform] duration-200 hover:border-accent hover:text-accent active:scale-[0.97] max-[480px]:w-full max-[480px]:justify-center'>
+                {otherMenus.length ? c.seeAllMenus : c.seeCarta}
+                <Icon svg={arrowRightIcon} size={18} />
+              </a>
+            )}
+          </div>
+        </article>
+
+        {photos.length > 0 && (
+          <div class:list={['grid gap-3 min-[1061px]:h-full', photos.length > 1 && 'grid-cols-2', photos.length === 3 && 'min-[1061px]:grid-rows-[1.15fr_1fr]']}>
+            {photos.map((p, i) => (
+              <figure class:list={['reveal moulding relative overflow-clip rounded-[var(--radius-card)] bg-blau', i === 0 && photos.length === 3 && 'col-span-2']} data-reveal='img' style={`--d:${i * 90}ms`}>
+                <img src={p.img!.src} srcset={p.img!.srcset} sizes={p.img!.sizes} width={p.img!.width} height={p.img!.height} alt={p.alt} loading='lazy' decoding='async' class:list={['w-full object-cover min-[1061px]:absolute min-[1061px]:inset-0 min-[1061px]:h-full', i === 0 && photos.length === 3 ? 'aspect-[16/10] min-[1061px]:aspect-auto' : 'aspect-[4/5] min-[1061px]:aspect-auto']} />
+              </figure>
+            ))}
+          </div>
+        )}
+      </div>
+    )}
+
+    {partsList.length > 0 && (
+      <div id='carta' data-scroll-anchor class:list={['scroll-mt-[calc(var(--nav-h)+16px)] moulding moulding-light rounded-[var(--radius-lg)] bg-surface text-ink p-[clamp(24px,4vw,56px)] [--mould-inset:14px]', featured && 'mt-[clamp(48px,7vw,88px)]']}>
+        <div class='flex flex-wrap items-end justify-between gap-x-10 gap-y-6'>
+          <h3 class='font-serif font-semibold text-ink text-[clamp(32px,3.2vw,44px)] leading-[1.06]'>{c.navMenu}</h3>
+          {partsList.length > 1 && (
+            <div role='tablist' aria-label={c.menuParts} hidden data-tabs class='inline-flex flex-wrap gap-1 rounded-full border border-line bg-surface p-1.5'>
+              {partsList.map((p, i) => (
+                <button
+                  type='button'
+                  role='tab'
+                  id={`tab-${p.key}`}
+                  aria-controls={`panel-${p.key}`}
+                  aria-selected={i === 0 ? 'true' : 'false'}
+                  tabindex={i === 0 ? 0 : -1}
+                  class='min-h-11 rounded-full px-5 text-[15.5px] font-semibold text-ink-soft cursor-pointer transition-[background-color,color] duration-200 hover:text-ink aria-selected:bg-accent aria-selected:text-white'
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {partsList.map(p => (
+          <div
+            id={`panel-${p.key}`}
+            role={partsList.length > 1 ? 'tabpanel' : undefined}
+            aria-labelledby={partsList.length > 1 ? `tab-${p.key}` : undefined}
+            class='menu-part mt-8'
+          >
+            {p.eyebrow && <p class='mb-3 eyebrow'>{p.eyebrow}</p>}
+            {p.cats.length > 1 && (
+              <div class='cat-scroller'>
+                <div role='tablist' aria-label={`${c.menuCategories}: ${p.label}`} hidden data-tabs class='cat-tabs flex gap-2 py-1 min-[1061px]:flex-wrap'>
+                  {p.cats.map((cat, i) => (
+                    <button
+                      type='button'
+                      role='tab'
+                      id={`tab-${cat.id}`}
+                      aria-controls={`${cat.id}-panel`}
+                      aria-selected={i === 0 ? 'true' : 'false'}
+                      tabindex={i === 0 ? 0 : -1}
+                      class='cat-tab'
+                    >
+                      {cat.name}
+                      <span class='cat-count' aria-hidden='true'>{cat.wines?.length ?? cat.rows.length}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div class='mt-6'>
+              {p.cats.map(cat => (
+                <section
+                  id={`${cat.id}-panel`}
+                  role={p.cats.length > 1 ? 'tabpanel' : undefined}
+                  aria-labelledby={cat.id}
+                  class='menu-cat'
+                >
+                  <h4 id={cat.id} class:list={['cat-title font-serif font-semibold text-accent text-[28px] leading-tight border-b border-line-strong pb-3', p.cats.length === 1 && partsList.length > 1 && 'sr-only']}>{cat.name}</h4>
+                  {p.kind === 'wine' ? (
+                    <table class='mt-2 w-full border-collapse text-left'>
+                      <thead>
+                        <tr class='text-[13px] text-muted'>
+                          <th scope='col' class='py-3 font-semibold'><span class='sr-only'>{c.wines}</span></th>
+                          <th scope='col' class='w-20 py-3 text-right font-semibold'>{c.wineGlass}</th>
+                          <th scope='col' class='w-24 py-3 text-right font-semibold'>{c.wineBottle}</th>
+                        </tr>
+                      </thead>
+                      <tbody class='divide-y divide-line'>
+                        {(cat.wines ?? []).map(w => (
+                          <tr class='align-top'>
+                            <th scope='row' class='py-4 pr-4 font-normal'>
+                              <span class='block font-medium text-ink'>{w.nombre}</span>
+                              {w.region && <span class='block text-[14px] text-muted'>{w.region}</span>}
+                              {tt(w.nota) && <span class='mt-1 block text-[14.5px] leading-snug text-ink-soft'>{tt(w.nota)}</span>}
+                            </th>
+                            <td class='py-4 text-right price text-[15px]'>{w.precioCopa != null ? formatPrice(w.precioCopa, locale) : ''}</td>
+                            <td class='py-4 text-right price text-[15px]'>{w.precioBotella != null ? formatPrice(w.precioBotella, locale) : ''}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <ul class='list-none gap-x-[clamp(32px,5vw,72px)] min-[861px]:columns-2'>
+                      {cat.rows.map(r => (
+                        <li class='break-inside-avoid flex items-start gap-4 py-4 border-b border-line'>
+                          {r.thumb && <img src={r.thumb} alt={r.alt} width='64' height='64' loading='lazy' decoding='async' class='size-16 shrink-0 rounded-[12px] object-cover bg-surface-2' />}
+                          <div class='min-w-0 flex-1'>
+                            <div class='flex items-baseline justify-between gap-4'>
+                              <span class='text-ink text-[16.5px] leading-snug font-medium'>{r.name}</span>
+                              {r.price != null && <span class='price text-[16px]'>{formatPrice(r.price, locale)}</span>}
+                            </div>
+                            {r.note && <p class='text-muted text-[14px] leading-snug mt-1'>{r.note}</p>}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              ))}
+            </div>
+          </div>
+        ))}
+        <p class='mt-10 text-muted text-[14px]'>{c.allergens}</p>
+      </div>
+    )}
+  </div>
+</section>
+)}
+
+<style>
+  .cat-scroller { position: relative; overflow-x: auto; scrollbar-width: thin; scroll-padding-inline: var(--gap); }
+  .cat-tab {
+    display: inline-flex; align-items: center; gap: 8px; flex: none;
+    min-height: 44px; padding: 0 8px 0 18px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--color-line-strong); background: var(--color-surface);
+    font-size: 15px; color: var(--color-ink-soft); white-space: nowrap;
+    transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+  }
+  .cat-tab:hover { border-color: var(--color-accent); color: var(--color-ink); }
+  .cat-tab[aria-selected='true'] { background: var(--color-blau); border-color: var(--color-blau); color: #fff; font-weight: 600; }
+  .cat-count {
+    display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+  .menu-cat + .menu-cat { margin-top: 48px; }
+  :global(html.js) .menu-cat[role='tabpanel'] + .menu-cat { margin-top: 0; }
+  /* Con pestañas el nombre ya lo dice la pestaña: el título queda para lectores de pantalla. */
+  :global(html.js) .menu-cat[role='tabpanel'] .cat-title {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-cat[role='tabpanel']:not([hidden]), .menu-part[role='tabpanel']:not([hidden]) { animation: panelIn .35s cubic-bezier(0.23, 1, 0.32, 1); }
+  }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(8px); } }
+</style>
+
+<script is:inline>
+  (function () {
+    var root = document.getElementById('carta');
+    if (!root) return;
+    var lists = Array.from(root.querySelectorAll('[data-tabs]'));
+    var groups = lists.map(function (list) {
+      var tabs = Array.from(list.querySelectorAll(':scope > [role="tab"]'));
+      var panels = tabs.map(function (tab) { return document.getElementById(tab.getAttribute('aria-controls')); });
+      list.hidden = false;
+      function select(i, focus, user) {
+        tabs.forEach(function (tab, j) {
+          var on = i === j;
+          tab.setAttribute('aria-selected', on ? 'true' : 'false');
+          tab.tabIndex = on ? 0 : -1;
+          panels[j].hidden = !on;
+        });
+        if (focus) tabs[i].focus();
+        // Solo la fila de categorías se desplaza para dejar visible la elegida; la página no.
+        if (user && list.classList.contains('cat-tabs')) {
+          var row = list.parentElement, tab = tabs[i];
+          row.scrollTo({ left: tab.offsetLeft - row.clientWidth / 2 + tab.clientWidth / 2, behavior: 'smooth' });
+        }
+      }
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener('click', function () { select(i, false, true); });
+        tab.addEventListener('keydown', function (e) {
+          var n = tabs.length;
+          var to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+          if (to === undefined) return;
+          e.preventDefault();
+          select(to, true, true);
+        });
+      });
+      select(0, false);
+      return { panels: panels, select: select };
+    });
+
+    // Un enlace a una categoría abre su pestaña y la de su parte.
+    function fromHash() {
+      var id = location.hash.slice(1);
+      var target = id && document.getElementById(id);
+      if (!target || !root.contains(target) || target === root) return;
+      groups.forEach(function (g) {
+        var idx = g.panels.findIndex(function (p) { return p.contains(target); });
+        if (idx >= 0) g.select(idx, false);
+      });
+    }
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+  })();
+</script>

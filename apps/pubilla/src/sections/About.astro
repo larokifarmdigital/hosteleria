@@ -1,103 +1,119 @@
 ---
-import Rich from '@hosteleria/ui/components/Rich.astro';
-import { t, stripEmphasis } from '@hosteleria/i18n-utils';
+import { responsive } from '../lib/images';
+import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant } from '../lib/queries';
 import { extractI18nParagraphs } from '@hosteleria/utils';
-import Eyebrow from '@hosteleria/ui/components/Eyebrow.astro';
+import { copyFor, fill, formatPrice, serviceLabel } from '../lib/copy';
+import Icon from '../components/Icon.astro';
+import sunIcon from '../assets/icons/sun.svg?raw';
+import wheelchairIcon from '../assets/icons/wheelchair.svg?raw';
+import forkKnifeIcon from '../assets/icons/fork-knife.svg?raw';
+import usersIcon from '../assets/icons/users.svg?raw';
+import leafIcon from '../assets/icons/leaf.svg?raw';
+import wineIcon from '../assets/icons/wine.svg?raw';
+import martiniIcon from '../assets/icons/martini.svg?raw';
+import babyIcon from '../assets/icons/baby.svg?raw';
+import dogIcon from '../assets/icons/dog.svg?raw';
+import carIcon from '../assets/icons/car.svg?raw';
+import musicIcon from '../assets/icons/music-notes.svg?raw';
+import chefHatIcon from '../assets/icons/chef-hat.svg?raw';
+import calendarIcon from '../assets/icons/calendar-blank.svg?raw';
+import starIcon from '../assets/icons/star.svg?raw';
+import checkIcon from '../assets/icons/check.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
   locale: string;
   defaultLocale: string;
+  menuPrice?: number;
 }
 
-const { restaurant, locale, defaultLocale } = Astro.props;
+const { restaurant, locale, defaultLocale, menuPrice } = Astro.props;
+const c = copyFor(locale);
 
-// Hasta 3 imágenes (schema limita a 3). Placeholders locales si el backoffice aún
-// no tiene ninguna subida.
-const imagesInput = (restaurant.sobreImagenes ?? [])
-  .slice(0, 3)
-  .map(i => img.url(i))
-  .filter((u): u is string => Boolean(u));
-const images = imagesInput.length > 0 ? imagesInput : ['/img/gal-room.jpg'];
+const images = (await Promise.all((restaurant.sobreImagenes ?? [])
+  .slice(0, 2)
+  .map((i, n) => responsive(img.url(i), n === 0 ? '(min-width: 961px) 40vw, 100vw' : '(min-width: 961px) 18vw, 46vw'))))
+  .filter((u): u is NonNullable<typeof u> => Boolean(u));
+const alts = (restaurant.sobreImagenes ?? []).slice(0, 2).map(i => t((i as { alt?: Parameters<typeof t>[0] }).alt, locale, defaultLocale));
+
+const SERVICE_ICON: Record<string, string> = {
+  terraza: sunIcon, accesible: wheelchairIcon, grupos: usersIcon, sala_privada: usersIcon, vegetariano: leafIcon,
+  vegano: leafIcon, sin_gluten: leafIcon, menu_dia: forkKnifeIcon, menu_degustacion: chefHatIcon, carta_vinos: wineIcon,
+  bar: martiniIcon, coctel: martiniIcon, familiar: babyIcon, pet_friendly: dogIcon, aparcamiento: carIcon, live_music: musicIcon
+};
+const services = restaurant.serviciosExtras ?? [];
+const facts = [
+  restaurant.anyoFundacion && { icon: calendarIcon, text: fill(c.since, { y: restaurant.anyoFundacion }) },
+  restaurant.precioMedio != null && { icon: starIcon, text: fill(c.pricePerPerson, { p: formatPrice(restaurant.precioMedio, locale) }) },
+  // Con precio, el hecho sustituye al servicio «menú del día» (se filtra abajo).
+  menuPrice != null && { icon: forkKnifeIcon, text: fill(c.factPrice, { p: formatPrice(menuPrice, locale) }) },
+  ...services
+    .filter(key => !(key === 'menu_dia' && menuPrice != null))
+    .map(key => ({ icon: SERVICE_ICON[key] ?? checkIcon, text: serviceLabel(key, locale) }))
+].filter((f): f is { icon: string; text: string } => Boolean(f));
 
 const eyebrow = t(restaurant.sobreEyebrow, locale, defaultLocale);
 const titulo = t(restaurant.sobreTitulo, locale, defaultLocale);
-const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale).map(stripEmphasis);
+const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale);
 
-// Sombra de imagen consistente con el fondo dark warm honey de casabella
-const imgShadow = 'shadow-[0_20px_50px_-20px_rgb(0_0_0/0.5)]';
+
+const figureCls = 'overflow-clip bg-surface-2 rounded-[var(--radius-card)] shadow-[var(--shadow-card-lift)]';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { accentTitle } from '../lib/title';
 ---
 
-<!--
-  About: stack vertical secuencial. Header centrado, texto en columna
-  estrecha con drop-cap, y bloque de imágenes abajo en fila horizontal
-  que se adapta al número de imágenes (1/2/3). Sin full-bleed panorámico
-  para respetar la resolución original de las fotos subidas.
--->
-<section
-  id='about'
-  class='mx-auto pt-[8vh] pb-[14vh] px-(--gap) max-w-[var(--max)] max-[960px]:pt-[4vh] max-[960px]:pb-[10vh]'
->
-  <!-- Header centrado -->
-  <div class='reveal text-center mb-[9vh] max-[960px]:mb-10'>
-    <Eyebrow class='block mb-5'>{eyebrow}</Eyebrow>
-    <h2
-      class='font-serif font-light leading-[1] tracking-[-0.01em] text-[clamp(38px,5vw,72px)] max-w-[20ch] mx-auto'
-    >
-      <Rich text={titulo} em='italic font-normal text-accent' />
-    </h2>
-  </div>
-
-  <!-- Texto centrado — columna de lectura editorial estrecha -->
-  {paragraphs.length > 0 && (
-    <div class='reveal mx-auto max-w-[680px]'>
-      {paragraphs.map((p, i) => (
-        <p
-          class:list={[
-            'text-ink-soft text-[17px] leading-[1.85]',
-            i === 0 ? '' : 'mt-6'
-          ]}
-        >
-          {i === 0 && (
-            <span class='float-left font-serif italic text-accent leading-none text-[76px] mr-3 mt-2 max-[700px]:text-[62px]'>
-              {p.charAt(0)}
-            </span>
-          )}
-          {i === 0 ? p.slice(1) : p}
-        </p>
-      ))}
-    </div>
-  )}
-
-  <!-- Bloque de imágenes · fila horizontal centrada. Composición se adapta
-       al conteo (1/2/3) manteniendo el mismo aspect 4/5 en todos los casos. -->
+<section id='about' class='section-y px-(--gap)'>
   <div
-    class='reveal mx-auto mt-[9vh] max-[960px]:mt-12'
-    class:list={[
-      images.length === 1 && 'max-w-[560px]',
-      images.length === 2 && 'max-w-[900px]',
-      images.length === 3 && 'max-w-[1080px]'
-    ]}
+    class='mx-auto max-w-[var(--max)] grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] items-center gap-[clamp(40px,7vw,120px)] max-[960px]:grid-cols-1 max-[960px]:gap-10'
   >
-    <div
-      class:list={[
-        'grid gap-[clamp(20px,3vw,32px)] max-[700px]:grid-cols-1 max-[700px]:gap-5',
-        images.length === 1 && 'grid-cols-1',
-        images.length === 2 && 'grid-cols-2',
-        images.length === 3 && 'grid-cols-3'
-      ]}
-    >
-      {images.map(src => (
-        <div class:list={['group aspect-[4/5] overflow-hidden bg-surface', imgShadow]}>
-          <img
-            src={src}
-            alt=''
-            class='w-full h-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.03]'
-          />
-        </div>
-      ))}
+    <div class='reveal flex flex-col min-[961px]:order-2' data-reveal='right'>
+      {eyebrow && <p class='eyebrow mb-5'>{eyebrow}</p>}
+
+      <h2 class='h-section mb-8 max-[960px]:mb-6'>
+        <Rich text={accentTitle(titulo)} />
+      </h2>
+
+      {
+        paragraphs.length > 0 && (
+          <div class='flex flex-col gap-5 max-w-[58ch]'>
+            {paragraphs.map((p, i) => (
+              <p
+                class:list={[
+                  'leading-[1.75]',
+                  i === 0 ? 'text-ink-soft text-[18px]' : 'text-muted text-[16.5px]'
+                ]}
+              >
+                <Rich text={p} strong='font-semibold text-ink' />
+              </p>
+            ))}
+          </div>
+        )
+      }
+
+      {facts.length > 0 && (
+        <ul aria-label={c.factsLabel} class='mt-9 flex flex-wrap gap-2.5 list-none'>
+          {facts.map(f => (
+            <li class='inline-flex items-center gap-2.5 min-h-[44px] pl-3 pr-4 rounded-[var(--radius-sm)] border border-line-strong bg-surface text-ink text-[15px] font-medium'>
+              <Icon svg={f.icon} size={19} class='text-accent' />{f.text}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
+
+    {images.length > 0 && (
+    <div class:list={['relative min-[961px]:order-1', images.length > 1 && 'pb-[14%] pl-[12%]']}>
+      <figure data-reveal='img' class:list={['reveal moulding', figureCls, 'aspect-[4/5]']}>
+        <img src={images[0].src} srcset={images[0].srcset} sizes={images[0].sizes} width={images[0].width} height={images[0].height} alt={alts[0] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
+      </figure>
+      {images.length > 1 && (
+        <figure data-reveal='img' style='--d:250ms' class:list={['reveal z-[2]', figureCls, 'absolute bottom-0 left-0 w-[46%] aspect-square border-[6px] border-bg']}>
+          <img src={images[1].src} srcset={images[1].srcset} sizes={images[1].sizes} width={images[1].width} height={images[1].height} alt={alts[1] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
+        </figure>
+      )}
+    </div>
+    )}
   </div>
 </section>
