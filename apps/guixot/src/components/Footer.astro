@@ -3,6 +3,20 @@ import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant, LegalPageDoc } from '../lib/queries';
 import { getLocation, telHref } from '../lib/location';
 import Icon from './Icon.astro';
+import mapPinIcon from '../assets/icons/map-pin.svg?raw';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+import whatsappIcon from '../assets/icons/whatsapp.svg?raw';
+import envelopeIcon from '../assets/icons/envelope.svg?raw';
+import facebookIcon from '../assets/icons/facebooks.svg?raw';
+import instagramIcon from '../assets/icons/instagram.svg?raw';
+import linkedinIcon from '../assets/icons/linkedin.svg?raw';
+import pinterestIcon from '../assets/icons/pinterest.svg?raw';
+import telegramIcon from '../assets/icons/telegram.svg?raw';
+import threadsIcon from '../assets/icons/threads.svg?raw';
+import tiktokIcon from '../assets/icons/tiktok.svg?raw';
+import twitterIcon from '../assets/icons/twitter.svg?raw';
+import youtubeIcon from '../assets/icons/youtube.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -29,53 +43,73 @@ const {
 const { dir, mapsUrl } = getLocation(restaurant, locale);
 const byline = t(restaurant.seoDescripcion, locale, defaultLocale);
 
-const social = restaurant.mostrarRedes === true
-  ? [
-      { label: 'Instagram', icon: 'instagram', href: restaurant.redes?.instagram },
-      { label: 'Facebook', icon: 'facebook', href: restaurant.redes?.facebook },
-      { label: 'TikTok', icon: 'tiktok', href: restaurant.redes?.tiktok }
-    ].filter((s) => s.href)
-  : [];
+const NETWORKS: Array<{ key: keyof NonNullable<Restaurant['redes']>; label: string; icon: string }> = [
+  { key: 'instagram', label: 'Instagram', icon: instagramIcon },
+  { key: 'facebook', label: 'Facebook', icon: facebookIcon },
+  { key: 'tiktok', label: 'TikTok', icon: tiktokIcon },
+  { key: 'youtube', label: 'YouTube', icon: youtubeIcon },
+  { key: 'twitter', label: 'X', icon: twitterIcon },
+  { key: 'threads', label: 'Threads', icon: threadsIcon },
+  { key: 'linkedin', label: 'LinkedIn', icon: linkedinIcon },
+  { key: 'pinterest', label: 'Pinterest', icon: pinterestIcon },
+  { key: 'telegram', label: 'Telegram', icon: telegramIcon },
+  { key: 'whatsapp', label: 'WhatsApp', icon: whatsappIcon }
+];
+const social = restaurant.mostrarRedes === false
+  ? []
+  : NETWORKS.map(n => ({ ...n, href: restaurant.redes?.[n.key] })).filter(s => s.href);
 
 const legalPath = (slug: string) =>
   locale === defaultLocale ? `/legal/${slug}` : `/${locale}/legal/${slug}`;
 
 const T = {
-  es: { footer: 'Datos del restaurante', visit: 'Visítanos', directions: 'Cómo llegar', contact: 'Contacto', legal: 'Legal', on: 'en' },
-  ca: { footer: 'Dades del restaurant', visit: 'Visita’ns', directions: 'Com arribar', contact: 'Contacte', legal: 'Legal', on: 'a' },
-  en: { footer: 'Restaurant details', visit: 'Visit us', directions: 'Get directions', contact: 'Contact', legal: 'Legal', on: 'on' }
+  es: { footer: 'Datos del local', visit: 'Dónde estamos', directions: 'Cómo llegar', contact: 'Contacto', social: 'Síguenos', legal: 'Legal', on: 'en' },
+  ca: { footer: 'Dades del local', visit: 'On som', directions: 'Com arribar', contact: 'Contacte', social: 'Segueix-nos', legal: 'Legal', on: 'a' },
+  en: { footer: 'Venue details', visit: 'Where we are', directions: 'Get directions', contact: 'Contact', social: 'Follow us', legal: 'Legal', on: 'on' }
 };
 const tt = T[locale as keyof typeof T] ?? T.es;
 
+const parts = restaurant.nombre.match(/^(Casa|La|El)?\s?(.*)$/);
+const brandStart = parts?.[1] ? `${parts[1]} ` : '';
+const brandRest = parts?.[2] ?? restaurant.nombre;
+
 const headingCls = 'label mb-4';
-const linkCls =
-  'group inline-flex items-center gap-3 min-h-[40px] text-ink-soft text-[15.5px] cursor-pointer transition-colors duration-200 hover:text-accent';
-const iconCls = 'text-accent transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none';
+const contactCls =
+  'group inline-flex items-center gap-3 min-h-[40px] text-cream/85 text-[15.5px] cursor-pointer transition-colors duration-200 hover:text-white';
+const contactIconCls = 'text-[#ffb48a] transition-transform duration-200 group-hover:scale-110';
+const legalCls =
+  'inline-flex items-center min-h-[32px] cursor-pointer underline decoration-cream/40 underline-offset-4 transition-colors duration-200 hover:text-white hover:decoration-accent';
 ---
 
-<!-- Footer de Guixot: marca · Visítanos · Contacto (con redes) · Legal. -->
-<footer class='px-(--gap) pt-[clamp(56px,9vh,96px)] pb-8 bg-surface border-t border-line'>
+<footer class='px-(--gap) pt-[clamp(56px,9vh,96px)] pb-8 night'>
   <div class='mx-auto max-w-[var(--max)]'>
     <h2 class='sr-only'>{tt.footer}</h2>
 
-    <div class='grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-x-[clamp(32px,5vw,80px)] gap-y-10 mb-12 max-[960px]:grid-cols-2 max-[600px]:grid-cols-1'>
+    <div class='flex flex-wrap justify-between gap-x-[clamp(40px,6vw,96px)] gap-y-10 mb-12'>
       <div class='max-w-[340px]'>
-        <p class='font-serif text-ink text-[36px] leading-none tracking-[-0.01em]'>{restaurant.nombre}</p>
-        <span aria-hidden='true' class='brass-rule my-5'></span>
-        {byline && <p class='text-muted text-[15.5px] leading-[1.6]'>{byline}</p>}
+        <p class='font-serif font-extrabold uppercase text-cream text-[44px] leading-none mb-4'>
+          {brandStart ? <>{brandStart}{' '}<em class='not-italic text-[#ffb48a]'>{brandRest}</em></> : restaurant.nombre}
+        </p>
+        {byline && <p class='text-cream/70 text-[15.5px] leading-[1.6]'>{byline}</p>}
       </div>
 
       <div>
         <h3 class={headingCls}>{tt.visit}</h3>
-        <p class='text-ink-soft text-[15.5px] leading-[1.65]'>
+        <p class='text-cream/85 text-[15.5px] leading-[1.6]'>
           {dir.calle}<br />
           {[dir.codigoPostal, dir.ciudad].filter(Boolean).join(' ')}
           {dir.barrio && <><br />{dir.barrio}</>}
         </p>
         {mapsUrl && (
-          <a href={mapsUrl} target='_blank' rel='noopener' class:list={[linkCls, 'mt-2 font-semibold text-accent']}>
-            <Icon name='pin' size={18} class={iconCls} />
-            <span class='underline decoration-accent/40 underline-offset-4 group-hover:decoration-accent'>{tt.directions}</span>
+          <a
+            href={mapsUrl}
+            target='_blank'
+            rel='noopener'
+            class='group mt-4 inline-flex items-center gap-2 min-h-[42px] pl-3.5 pr-4 rounded-full border border-cream/30 text-cream text-[14.5px] font-semibold cursor-pointer transition-colors duration-200 hover:border-cream hover:text-white'
+          >
+            <Icon svg={mapPinIcon} size={17} class='text-cream' />
+            {tt.directions}
+            <Icon svg={arrowRightIcon} size={15} class='transition-transform duration-200 group-hover:translate-x-1' />
           </a>
         )}
       </div>
@@ -85,28 +119,32 @@ const iconCls = 'text-accent transition-transform duration-200 group-hover:scale
         <ul class='list-none flex flex-col'>
           {bookingPhone && (
             <li>
-              <a href={telHref(bookingPhone)} class:list={[linkCls, 'tabular-nums']}>
-                <Icon name='phone' size={18} class={iconCls} />{bookingPhone}
+              <a href={telHref(bookingPhone)} class:list={[contactCls, 'tabular-nums']}>
+                <Icon svg={phoneIcon} size={18} class={contactIconCls} />{bookingPhone}
               </a>
             </li>
           )}
           {waHref && whatsappRaw && (
             <li>
-              <a href={waHref} target='_blank' rel='noopener' class={linkCls}>
-                <Icon name='chat' size={18} class={iconCls} />WhatsApp · {whatsappRaw}
+              <a href={waHref} target='_blank' rel='noopener' class={contactCls}>
+                <Icon svg={whatsappIcon} size={18} class={contactIconCls} />WhatsApp · {whatsappRaw}
               </a>
             </li>
           )}
           {bookingEmail && (
             <li>
-              <a href={`mailto:${bookingEmail}`} class:list={[linkCls, 'break-all']}>
-                <Icon name='mail' size={18} class={iconCls} />{bookingEmail}
+              <a href={`mailto:${bookingEmail}`} class:list={[contactCls, 'break-all']}>
+                <Icon svg={envelopeIcon} size={18} class={contactIconCls} />{bookingEmail}
               </a>
             </li>
           )}
         </ul>
-        {social.length > 0 && (
-          <ul class='list-none flex gap-2.5 mt-4'>
+      </div>
+
+      {social.length > 0 && (
+        <div>
+          <h3 class={headingCls}>{tt.social}</h3>
+          <ul class='list-none flex gap-2.5'>
             {social.map((s) => (
               <li>
                 <a
@@ -115,28 +153,26 @@ const iconCls = 'text-accent transition-transform duration-200 group-hover:scale
                   rel='noopener'
                   aria-label={`${restaurant.nombre} ${tt.on} ${s.label}`}
                   title={s.label}
-                  class='flex items-center justify-center w-11 h-11 rounded-full border border-line-strong text-accent cursor-pointer transition-[background-color,border-color,color,transform] duration-200 hover:bg-accent hover:border-accent hover:text-bg hover:-translate-y-0.5 motion-reduce:hover:translate-y-0'
+                  class='flex items-center justify-center w-11 h-11 rounded-full border border-cream/30 text-cream cursor-pointer transition-[background-color,border-color,color,transform] duration-200 hover:bg-accent hover:border-cream hover:text-white hover:-translate-y-0.5 motion-reduce:hover:translate-y-0'
                 >
-                  <Icon name={s.icon} size={20} />
+                  <Icon svg={s.icon} size={20} />
                 </a>
               </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {legalPages.length > 0 && (
-        <div>
-          <h3 class={headingCls}>{tt.legal}</h3>
-          <ul class='list-none flex flex-col'>
-            {legalPages.map((p) => (
-              <li><a href={legalPath(p.tipo)} class={linkCls}>{t(p.titulo, locale, defaultLocale)}</a></li>
             ))}
           </ul>
         </div>
       )}
     </div>
 
-    <p class='border-t border-line pt-6 text-muted text-[14px]'>© {new Date().getFullYear()} {restaurant.nombre}</p>
+    <div class='border-t border-cream/15 pt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-cream/70 text-[14px]'>
+      <span>© {new Date().getFullYear()} {restaurant.nombre}</span>
+      {legalPages.length > 0 && (
+        <ul aria-label={tt.legal} class='list-none flex flex-wrap gap-x-6 gap-y-1'>
+          {legalPages.map((p) => (
+            <li><a href={legalPath(p.tipo)} class={legalCls}>{t(p.titulo, locale, defaultLocale)}</a></li>
+          ))}
+        </ul>
+      )}
+    </div>
   </div>
 </footer>

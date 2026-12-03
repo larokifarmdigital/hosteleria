@@ -1,0 +1,185 @@
+---
+import { t } from '@hosteleria/i18n-utils';
+import type { Espacio, Restaurant } from '../lib/queries';
+import type { HoursUi } from '../lib/hours';
+import { getLocation, telHref } from '../lib/location';
+import { copyFor, paymentLabel } from '../lib/copy';
+import CtaButton from '../components/CtaButton.astro';
+import Icon from '../components/Icon.astro';
+import mapPinIcon from '../assets/icons/map-pin.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+import { img } from '../lib/content';
+import { responsive } from '../lib/images';
+
+interface Props {
+  restaurant: Restaurant;
+  hours: HoursUi;
+  locale: string;
+  defaultLocale: string;
+  espacio?: Espacio;
+  hoursLabel?: string;
+  schedules?: { key: string; name: string; hours: HoursUi; espacio: Espacio }[];
+}
+
+const { restaurant, hours, locale, defaultLocale, espacio, hoursLabel, schedules } = Astro.props;
+const c = copyFor(locale);
+const factsOf = (e: Espacio | undefined) => [t(e?.heroMetaIzq, locale, defaultLocale), t(e?.heroMetaDer, locale, defaultLocale)].filter(Boolean);
+const blocks = schedules?.length
+  ? schedules.filter(s => s.hours.hasHours).map(s => ({ key: s.key, label: s.name, hours: s.hours, facts: factsOf(s.espacio) }))
+  : hours.hasHours ? [{ key: undefined, label: hoursLabel, hours, facts: factsOf(espacio) }] : [];
+const { dir, mapSrc, mapsUrl, area } = getLocation(restaurant, locale);
+const phone = restaurant.contacto?.telefono ?? '';
+const noBookings = restaurant.aceptaReservas === false;
+const payments = (restaurant.formasPago ?? []).map(p => paymentLabel(p, locale));
+
+if (!mapSrc && blocks.length === 0 && !dir.calle) return null;
+
+// La línea del día va de las 6:00 a las 6:00 del día siguiente: así caben los cierres de madrugada.
+const START = 6 * 60;
+const SPAN = 24 * 60;
+const ORDER = [1, 2, 3, 4, 5, 6, 0];
+const hhmm = (m: number) => `${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const rowsOf = (h: HoursUi) => ORDER.map(day => {
+  const shifts = h.config.days[day] ?? [];
+  return {
+    day,
+    name: h.config.dayNames[day],
+    text: shifts.length ? shifts.map(([s, e]) => `${hhmm(s)}–${hhmm(e)}`).join(' · ') : h.strings.closedDay,
+    segments: shifts.map(([s, e]) => {
+      const from = Math.max(0, s - START);
+      const to = Math.min(SPAN, e - START);
+      return { left: (from / SPAN) * 100, width: (Math.max(0, to - from) / SPAN) * 100 };
+    })
+  };
+});
+const ticks = [6, 12, 18, 24, 30].map(h => ({ label: `${String(h % 24).padStart(2, '0')}h`, left: ((h * 60 - START) / SPAN) * 100 }));
+
+const coverImage = restaurant.sobreImagenes?.[0] ?? espacio?.galeria?.[0];
+const cover = coverImage ? await responsive(img.url(coverImage), '100vw') : undefined;
+const title = dir.barrio ? `${c.visitTitle} ${c.visitIn.replace('{area}', dir.barrio)}` : c.visitTitle;
+---
+
+<section id='visit' aria-labelledby='visit-title' class='section-y px-(--gap)'>
+  <div class='mx-auto max-w-[var(--max)]'>
+    <header class='reveal mb-[clamp(32px,5vw,56px)]'>
+      <p class='eyebrow mb-4'>{c.visitEyebrow}</p>
+      <h2 id='visit-title' class='h-section'>{title}</h2>
+    </header>
+
+    <div class='grid gap-6 min-[1061px]:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]'>
+      {blocks.length > 0 && (
+        <div class='flex flex-col gap-6'>
+          {blocks.map(block => (
+            <div class='card p-[clamp(20px,3vw,36px)]' data-hours-key={block.key} data-timeline>
+              <div class='flex flex-wrap items-center justify-between gap-3 mb-6'>
+                <h3 class='font-serif font-extrabold uppercase text-[28px] leading-none text-ink'>{block.label ? `${c.hoursTitle} · ${block.label}` : c.weekTitle}</h3>
+                <p data-open-status class='status-badge'>
+                  <span class='status-dot' aria-hidden='true'></span>
+                  <span class='font-semibold' data-status-label></span>
+                  <span data-status-detail></span>
+                </p>
+              </div>
+              <ul class='list-none flex flex-col gap-2.5'>
+                {rowsOf(block.hours).map(row => (
+                  <li class='tl-row grid items-center gap-x-4 gap-y-1 grid-cols-[6.5em_minmax(0,1fr)] min-[640px]:grid-cols-[7em_minmax(0,1fr)_10.5em]' data-tl-day={row.day}>
+                    <span class='font-semibold text-ink text-[15.5px]'><span class='capitalize'>{row.name}</span><span class='tl-today' data-today-tag> · {block.hours.strings.today}</span></span>
+                    <span class='relative h-7 rounded-[6px] bg-surface-2 overflow-clip max-[639px]:col-span-2 max-[639px]:row-start-2' aria-hidden='true'>
+                      {row.segments.map(seg => (
+                        <span class='tl-seg absolute inset-y-1 rounded-[4px] bg-ink' style={`left:${seg.left}%;width:${seg.width}%`}></span>
+                      ))}
+                      <span class='tl-now absolute inset-y-0 w-0.5 bg-accent hidden' data-tl-now></span>
+                    </span>
+                    <span class='text-[15px] tabular-nums text-ink-soft min-[640px]:text-right max-[639px]:col-start-2 max-[639px]:row-start-1 max-[639px]:text-right'>{row.text}</span>
+                  </li>
+                ))}
+              </ul>
+              <div class='relative mt-2 h-5 ml-[6.5em] min-[640px]:ml-[calc(7em+16px)] min-[640px]:mr-[calc(10.5em+16px)] max-[639px]:ml-0' aria-hidden='true'>
+                {ticks.map(tk => <span class='absolute -translate-x-1/2 text-[12px] tabular-nums text-muted' style={`left:${tk.left}%`}>{tk.label}</span>)}
+              </div>
+              {block.facts.length > 0 && (
+                <ul class='mt-5 flex flex-wrap gap-2 list-none'>
+                  {block.facts.map(f => <li class='inline-flex items-center min-h-[36px] px-3.5 rounded-[6px] bg-warm-soft text-ink text-[14.5px] font-medium'>{f}</li>)}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div class='night rounded-[var(--radius-card)] p-[clamp(22px,3vw,36px)] flex flex-col gap-5'>
+        {dir.calle && (
+          <p class='flex items-start gap-3 text-[18px] leading-[1.5]'>
+            <Icon svg={mapPinIcon} size={22} class='text-[#ffb48a] mt-0.5 shrink-0' />
+            <span>
+              <span class='sr-only'>{c.addressTitle}: </span>
+              <span class='block font-semibold text-cream'>{dir.calle}</span>
+              <span class='block text-cream/75'>{[dir.codigoPostal, dir.ciudad].filter(Boolean).join(' ')}{dir.barrio && ` · ${dir.barrio}`}</span>
+            </span>
+          </p>
+        )}
+        {phone && (
+          <a href={telHref(phone)} class='group inline-flex items-center gap-3 text-[18px] font-semibold tabular-nums text-cream cursor-pointer w-fit'>
+            <Icon svg={phoneIcon} size={22} class='text-[#ffb48a]' />
+            <span class='sr-only'>{c.phoneTitle}: </span>
+            <span class='underline decoration-cream/30 underline-offset-4 group-hover:decoration-cream'>{phone}</span>
+          </a>
+        )}
+        <div class='flex flex-wrap gap-3'>
+          {mapsUrl && (
+            <CtaButton href={mapsUrl} target='_blank' rel='noopener' variant='onDark' class='max-[480px]:w-full'>
+              {c.directions}
+              <span class='sr-only'> {c.newTab}</span>
+            </CtaButton>
+          )}
+          {phone && <CtaButton href={telHref(phone)} variant='ghostOnDark' class='max-[480px]:w-full'>{c.call}</CtaButton>}
+        </div>
+        {(payments.length > 0 || noBookings) && (
+          <div class='mt-auto border-t border-cream/15 pt-5 text-[15px] leading-[1.55] text-cream/80'>
+            {payments.length > 0 && <p><span class='font-semibold text-cream'>{c.payLabel}:</span> {payments.join(' · ')}</p>}
+            {noBookings && <p class='mt-1'>{c.noBookings}</p>}
+          </div>
+        )}
+      </div>
+    </div>
+
+    {mapSrc && (
+      <!-- El mapa de Google pesa ~450 KB de JS: se carga solo al pedirlo. -->
+      <div class='relative mt-6 h-[clamp(280px,42vh,420px)] overflow-clip rounded-[var(--radius-card)] bg-surface-2' data-map-wrap>
+        <div class='absolute inset-0 grid place-items-center' data-map-placeholder>
+          {cover && <img src={cover.src} srcset={cover.srcset} sizes={cover.sizes} width={cover.width} height={cover.height} alt='' loading='lazy' decoding='async' class='absolute inset-0 h-full w-full object-cover' />}
+          <span aria-hidden='true' class='absolute inset-0 bg-night/70'></span>
+          <button type='button' class='relative inline-flex min-h-12 items-center gap-2 rounded-[6px] bg-cream px-6 font-semibold uppercase tracking-[0.12em] text-[14px] text-night cursor-pointer transition-[background-color,scale] duration-200 hover:bg-white active:scale-[0.97]' data-map-load>
+            <Icon svg={mapPinIcon} size={20} />
+            {c.showMap}
+          </button>
+        </div>
+        <template data-map-template>
+          <iframe src={mapSrc} title={`${c.mapTitle}${area ? `, ${area}` : ''}`} tabindex='-1' referrerpolicy='no-referrer-when-downgrade' class='block h-full w-full border-0'></iframe>
+        </template>
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .tl-row[data-today] { position: relative; }
+  .tl-row[data-today] > span:first-child { color: var(--color-accent); font-weight: 700; }
+  .tl-row:not([data-today]) .tl-today { display: none; }
+  .tl-row[data-today] .tl-seg { background: var(--color-accent); }
+  .tl-row[data-today] [data-tl-now] { display: block; }
+  .tl-seg { transform-origin: left; animation: tl-grow .9s var(--ease-out) both; }
+  @keyframes tl-grow { from { scale: 0 1; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-map-wrap]').forEach(wrap => {
+    const button = wrap.querySelector<HTMLButtonElement>('[data-map-load]');
+    const template = wrap.querySelector<HTMLTemplateElement>('[data-map-template]');
+    button?.addEventListener('click', () => {
+      if (!template) return;
+      wrap.querySelector('[data-map-placeholder]')?.remove();
+      wrap.append(template.content.cloneNode(true));
+      wrap.querySelector<HTMLIFrameElement>('iframe')?.focus();
+    });
+  });
+</script>

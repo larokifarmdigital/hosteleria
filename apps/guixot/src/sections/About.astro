@@ -1,75 +1,105 @@
 ---
-import { t, stripEmphasis } from '@hosteleria/i18n-utils';
+import { responsive } from '../lib/images';
+import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant } from '../lib/queries';
 import { extractI18nParagraphs } from '@hosteleria/utils';
-import SectionHeading from '../components/SectionHeading.astro';
+import { copyFor, fill, formatPrice, serviceLabel } from '../lib/copy';
+import Icon from '../components/Icon.astro';
+import sunIcon from '../assets/icons/sun.svg?raw';
+import wheelchairIcon from '../assets/icons/wheelchair.svg?raw';
+import forkKnifeIcon from '../assets/icons/fork-knife.svg?raw';
+import usersIcon from '../assets/icons/users.svg?raw';
+import leafIcon from '../assets/icons/leaf.svg?raw';
+import wineIcon from '../assets/icons/wine.svg?raw';
+import martiniIcon from '../assets/icons/martini.svg?raw';
+import babyIcon from '../assets/icons/baby.svg?raw';
+import dogIcon from '../assets/icons/dog.svg?raw';
+import carIcon from '../assets/icons/car.svg?raw';
+import musicIcon from '../assets/icons/music-notes.svg?raw';
+import chefHatIcon from '../assets/icons/chef-hat.svg?raw';
+import calendarIcon from '../assets/icons/calendar-blank.svg?raw';
+import starIcon from '../assets/icons/star.svg?raw';
+import checkIcon from '../assets/icons/check.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
   locale: string;
   defaultLocale: string;
+  menuPrice?: number;
 }
 
-const { restaurant, locale, defaultLocale } = Astro.props;
+const { restaurant, locale, defaultLocale, menuPrice } = Astro.props;
+const c = copyFor(locale);
 
-// Hasta 3 imágenes (el schema limita a 3). Placeholder local si no hay ninguna.
-const imagesInput = (restaurant.sobreImagenes ?? [])
-  .slice(0, 3)
-  .map(i => img.url(i))
-  .filter((u): u is string => Boolean(u));
-const images = imagesInput.length > 0 ? imagesInput : ['/img/gal-room.jpg'];
+const images = (await Promise.all((restaurant.sobreImagenes ?? [])
+  .slice(0, 2)
+  .map((i, n) => responsive(img.url(i), n === 0 ? '(min-width: 961px) 40vw, 100vw' : '(min-width: 961px) 18vw, 46vw'))))
+  .filter((u): u is NonNullable<typeof u> => Boolean(u));
+const alts = (restaurant.sobreImagenes ?? []).slice(0, 2).map(i => t((i as { alt?: Parameters<typeof t>[0] }).alt, locale, defaultLocale));
+
+const SERVICE_ICON: Record<string, string> = {
+  terraza: sunIcon, accesible: wheelchairIcon, grupos: usersIcon, sala_privada: usersIcon, vegetariano: leafIcon,
+  vegano: leafIcon, sin_gluten: leafIcon, menu_dia: forkKnifeIcon, menu_degustacion: chefHatIcon, carta_vinos: wineIcon,
+  bar: martiniIcon, coctel: martiniIcon, familiar: babyIcon, pet_friendly: dogIcon, aparcamiento: carIcon, live_music: musicIcon
+};
+const services = restaurant.serviciosExtras ?? [];
+const facts = [
+  restaurant.anyoFundacion && { icon: calendarIcon, text: fill(c.since, { y: restaurant.anyoFundacion }) },
+  restaurant.precioMedio != null && { icon: starIcon, text: fill(c.pricePerPerson, { p: formatPrice(restaurant.precioMedio, locale) }) },
+  // Con precio, el hecho sustituye al servicio «menú del día» (se filtra abajo).
+  menuPrice != null && { icon: forkKnifeIcon, text: fill(c.factPrice, { p: formatPrice(menuPrice, locale) }) },
+  ...services
+    .filter(key => !(key === 'menu_dia' && menuPrice != null))
+    .map(key => ({ icon: SERVICE_ICON[key] ?? checkIcon, text: serviceLabel(key, locale) }))
+].filter((f): f is { icon: string; text: string } => Boolean(f));
 
 const eyebrow = t(restaurant.sobreEyebrow, locale, defaultLocale);
-const title = t(restaurant.sobreTitulo, locale, defaultLocale);
-// Capitular: se quita el formato para no partir los asteriscos.
-const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale).map(stripEmphasis);
+const titulo = t(restaurant.sobreTitulo, locale, defaultLocale);
+const paragraphs = extractI18nParagraphs(restaurant.sobreCuerpo, locale, defaultLocale);
+
+
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { accentTitle } from '../lib/title';
+const place = [restaurant.direccion?.barrio, restaurant.direccion?.ciudad].filter(Boolean).join(', ');
 ---
 
-<!--
-  About de Guixot: apilado. Cabecera centrada, texto en columna estrecha con
-  capitular navy y fila de fotos debajo (1, 2 o 3).
--->
-<section id='about' class='section-y px-(--gap)'>
-  <div class='mx-auto max-w-[var(--max)]'>
-    <SectionHeading eyebrow={eyebrow} title={title} split='half' class='mb-[clamp(40px,7vh,72px)]' />
+<section id='about' aria-labelledby='about-title' class='night section-y px-(--gap) overflow-x-clip'>
+  <div class='mx-auto max-w-[var(--max)] grid items-start gap-[clamp(40px,7vw,110px)] min-[961px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
+    <div class='reveal'>
+      {eyebrow && <p class='eyebrow mb-5'>{eyebrow}</p>}
+      {titulo && <h2 id='about-title' class='h-section'><Rich text={accentTitle(titulo)} /></h2>}
+      <div class='mt-8 flex flex-col gap-5 max-w-[56ch] text-cream/85 text-[18px] leading-[1.7]'>
+        {paragraphs.map(p => <p><Rich text={p} strong='font-semibold text-cream' em='text-[#ffb48a]' /></p>)}
+      </div>
+      {facts.length > 0 && (
+        <ul class='mt-10 grid gap-x-6 gap-y-3 min-[520px]:grid-cols-2 list-none border-t border-cream/15 pt-6'>
+          {facts.map(f => (
+            <li class='flex items-center gap-3 text-[15.5px] text-cream/90'>
+              <Icon svg={f.icon} size={20} class='text-[#ffb48a] shrink-0' />
+              {f.text}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
 
-    {paragraphs.length > 0 && (
-      <div class='stagger mx-auto max-w-[680px]'>
-        {paragraphs.map((p, i) => (
-          <p class:list={['reveal leading-[1.8]', i === 0 ? 'text-ink text-[18px]' : 'text-ink-soft text-[17px] mt-6']}>
-            {i === 0 ? (
-              <>
-                {/* La capitular es decorativa: el lector de pantalla lee la palabra entera. */}
-                <span aria-hidden='true' class='float-left font-serif font-medium text-accent leading-[0.85] text-[76px] mr-3 mt-1.5 max-[700px]:text-[62px]'>{p.charAt(0)}</span>
-                <span class='sr-only'>{p.charAt(0)}</span>{p.slice(1)}
-              </>
-            ) : p}
-          </p>
+    {images.length > 0 && (
+      <div class='grid gap-10 stagger'>
+        {images.map((im, n) => (
+          <figure class:list={['reveal', n === 1 && 'min-[961px]:w-[72%] min-[961px]:ml-auto']} style={`--d:${n * 120}ms`}>
+            <div class:list={['bg-cream p-[clamp(12px,1.6vw,20px)] shadow-[0_30px_60px_-24px_rgb(0_0_0/0.7)]', n === 0 ? 'rotate-[-0.6deg]' : 'rotate-[0.8deg]']}>
+              <img src={im.src} srcset={im.srcset} sizes={im.sizes} width={im.width} height={im.height} alt='' loading='lazy' decoding='async' class='w-full aspect-[4/3] object-cover' />
+            </div>
+            {(alts[n] || place) && (
+              <figcaption class='mt-4 inline-block border-l-2 border-[#ffb48a] pl-3 text-[14px] leading-snug text-cream/75'>
+                {alts[n] && <span class='block text-cream font-medium'>{alts[n]}</span>}
+                <span class='block'>{[restaurant.nombre, place, restaurant.anyoFundacion].filter(Boolean).join(' · ')}</span>
+              </figcaption>
+            )}
+          </figure>
         ))}
       </div>
     )}
-
-    <div
-      class:list={[
-        'stagger mx-auto mt-[clamp(48px,9vh,88px)] grid gap-[clamp(16px,2.6vw,32px)] max-[700px]:grid-cols-1',
-        images.length === 1 && 'max-w-[560px] grid-cols-1',
-        images.length === 2 && 'max-w-[900px] grid-cols-2',
-        images.length === 3 && 'max-w-[1080px] grid-cols-3'
-      ]}
-    >
-      {images.map((src, i) => (
-        <figure
-          data-reveal='img'
-          class:list={[
-            'reveal aspect-[4/5] overflow-hidden bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card-lift)] max-[700px]:aspect-[4/3]',
-            /* Con tres fotos, la del centro baja: rompe la fila sin cambiar la estructura. */
-            images.length === 3 && i === 1 && 'min-[701px]:translate-y-8'
-          ]}
-        >
-          <img src={src} alt='' class='w-full h-full object-cover' loading='lazy' decoding='async' />
-        </figure>
-      ))}
-    </div>
   </div>
 </section>

@@ -1,38 +1,50 @@
 ---
-/**
- * CTA de Guixot: rectangular, navy lleno. `outline` para la acción secundaria.
- */
 interface Props {
   target?: '_blank' | '_self';
   rel?: string;
   href?: string;
   type?: 'submit' | 'button';
-  variant?: 'solid' | 'outline';
+  variant?: 'primary' | 'ghost' | 'onDark' | 'ghostOnDark' | 'link';
   class?: string;
 }
-const { href, type = 'button', target, rel, variant = 'solid', class: cls = '' } = Astro.props;
+const {
+  href,
+  type = 'button',
+  target,
+  rel,
+  variant = 'primary',
+  class: cls = ''
+} = Astro.props;
 
 const base = [
-  'group/cta inline-flex items-center justify-center gap-3 min-h-[50px] py-3 px-7',
-  'rounded-md border font-sans font-semibold uppercase text-[12.5px] tracking-[0.2em]',
-  'cursor-pointer whitespace-nowrap',
-  'transition-[background-color,border-color,color,transform,box-shadow] duration-300 ease-out',
-  'hover:-translate-y-0.5 active:translate-y-0 motion-reduce:hover:translate-y-0',
-  variant === 'solid'
-    ? 'bg-accent text-bg border-accent shadow-[0_6px_20px_-6px_rgb(30_58_95/0.4)] hover:bg-accent-hover hover:border-accent-hover hover:shadow-[0_12px_28px_-6px_rgb(30_58_95/0.55)]'
-    : 'bg-transparent text-accent border-accent/60 hover:border-accent hover:bg-accent hover:text-bg'
+  'inline-flex items-center justify-center gap-2.5',
+  'font-sans font-semibold text-[14px] leading-none uppercase tracking-[0.14em]',
+  'cursor-pointer select-none',
+  'transition-[background-color,color,border-color,transform,box-shadow] duration-200 ease-out',
+  'hover:-translate-y-0.5 hover:shadow-[0_12px_26px_-14px_rgb(22_1_0/0.5)] motion-reduce:hover:translate-y-0',
+  'active:scale-[0.98] motion-reduce:active:scale-100',
+  '[&>.arrow]:transition-transform [&>.arrow]:duration-200 hover:[&>.arrow]:translate-x-1'
 ];
-const arrowCls = 'transition-transform duration-300 group-hover/cta:translate-x-1 motion-reduce:transition-none';
+
+const pill = 'min-h-[52px] py-3.5 px-7 rounded-[6px] border-[1.5px]';
+
+const variants = {
+  primary: [pill, 'bg-accent text-white border-accent hover:bg-accent-hover hover:border-accent-hover'],
+  ghost: [pill, 'bg-transparent text-ink border-ink/70 hover:bg-ink hover:text-bg hover:border-ink'],
+  onDark: [pill, 'bg-cream text-night border-cream hover:bg-white hover:border-white'],
+  ghostOnDark: [pill, 'bg-transparent text-cream border-cream/60 hover:bg-cream/10 hover:border-cream'],
+  link: ['hover:!translate-y-0 hover:!shadow-none py-2 border-b border-accent text-accent hover:text-accent-hover hover:border-accent-hover']
+} as const;
 ---
 
 {href ? (
-  <a href={href} target={target} rel={rel} class:list={[...base, cls]}>
+  <a href={href} target={target} rel={rel} class:list={[...base, ...variants[variant], cls]}>
     <slot />
-    <span aria-hidden='true' class={arrowCls}>→</span>
+    <span class="arrow" aria-hidden="true">→</span>
   </a>
 ) : (
-  <button type={type} class:list={[...base, cls]}>
+  <button type={type} class:list={[...base, ...variants[variant], cls]}>
     <slot />
-    <span aria-hidden='true' class={arrowCls}>→</span>
+    <span class="arrow" aria-hidden="true">→</span>
   </button>
 )}

@@ -1,0 +1,63 @@
+---
+import { responsive } from '../lib/images';
+import { t } from '@hosteleria/i18n-utils';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import type { Espacio } from '../lib/queries';
+import { img } from '../lib/content';
+import { copyFor, spaceTypeLabel } from '../lib/copy';
+import { spaceHref } from '../lib/site';
+import Icon from '../components/Icon.astro';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+
+interface Props {
+  spaces: Espacio[];
+  locale: string;
+  defaultLocale: string;
+  variant?: 'home' | 'others';
+}
+
+const { spaces, locale, defaultLocale, variant = 'home' } = Astro.props;
+const c = copyFor(locale);
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const cards = await Promise.all(spaces.map(async e => ({
+  href: spaceHref(e.slug!.current, locale, defaultLocale),
+  name: e.nombre,
+  type: spaceTypeLabel(e.tipo, locale),
+  sub: tt(e.heroSubtitulo),
+  photo: await responsive(img.url(e.heroImagen ?? e.galeria?.[0]), '(min-width: 961px) 45vw, 100vw')
+})));
+const titleId = variant === 'home' ? 'spaces-title' : 'other-spaces-title';
+---
+
+{cards.length > 0 && (
+  <section id={variant === 'home' ? 'spaces' : 'other-spaces'} aria-labelledby={titleId} class:list={['section-y px-(--gap)', variant === 'home' ? 'bg-surface' : 'bg-surface-2']}>
+    <div class='mx-auto max-w-[var(--max)]'>
+      <header class='reveal mb-[clamp(32px,5vw,56px)]'>
+        {variant === 'home' && <p class='eyebrow mb-4'>{c.spacesEyebrow}</p>}
+        <h2 id={titleId} class='h-section'><Rich text={variant === 'home' ? c.spacesTitle : c.otherSpaces} /></h2>
+      </header>
+      <ul class='grid list-none gap-6 min-[700px]:grid-cols-2'>
+        {cards.map(card => (
+          <li>
+            <a href={card.href} class='group block rounded-[var(--radius-card)] bg-bg border border-line overflow-clip transition-[border-color,box-shadow] duration-300 hover:border-line-strong hover:shadow-[var(--shadow-card-lift)]'>
+              <div class='aspect-[16/10] bg-surface-2 overflow-clip'>
+                {card.photo && <img src={card.photo.src} srcset={card.photo.srcset} sizes={card.photo.sizes} width={card.photo.width} height={card.photo.height} alt='' loading='lazy' decoding='async' class='w-full h-full object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.03]' />}
+              </div>
+              <div class='flex items-end justify-between gap-4 p-[clamp(20px,2.4vw,28px)]'>
+                <div>
+                  {card.type && <p class='mb-1.5 text-[12px] font-bold uppercase tracking-[0.14em] text-accent'>{card.type}</p>}
+                  <h3 class='font-serif text-ink text-[clamp(30px,2.9vw,38px)] leading-[1.1]'>{card.name}</h3>
+                  {card.sub && <p class='mt-1 text-muted text-[15.5px] leading-snug'><Rich text={card.sub} /></p>}
+                </div>
+                <span class='inline-flex items-center gap-2 shrink-0 text-accent font-semibold text-[15px]'>
+                  {c.seeSpace}
+                  <Icon svg={arrowRightIcon} size={18} class='transition-transform duration-200 group-hover:translate-x-1' />
+                </span>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+)}

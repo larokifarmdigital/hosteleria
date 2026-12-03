@@ -1,159 +1,167 @@
 ---
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
 import { buildHoursByDay, showsBookingForm } from '@hosteleria/utils';
 import { bookingStrings } from '@hosteleria/booking-form';
-import SectionHeading from '../components/SectionHeading.astro';
+import { copyFor } from '../lib/copy';
 import CtaButton from '../components/CtaButton.astro';
 import Icon from '../components/Icon.astro';
+import calendarIcon from '../assets/icons/calendar-blank.svg?raw';
+import clockIcon from '../assets/icons/clock.svg?raw';
+import checkIcon from '../assets/icons/check.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
   espacio: Espacio;
   locale: string;
   defaultLocale: string;
-  bookingEmail: string;
 }
 
-const { restaurant, espacio, locale, defaultLocale, bookingEmail } = Astro.props;
+const { restaurant, espacio, locale, defaultLocale } = Astro.props;
 
-// Si en el CMS no se aceptan reservas, la sección no existe y el botón
-// "Reservar" pasa a WhatsApp o teléfono.
 if (!showsBookingForm(restaurant)) return null;
 
-const nav = restaurant.textosNav ?? {};
+const c = copyFor(locale);
 const form = restaurant.textosForm ?? {};
-
-const hoursByDay = buildHoursByDay(espacio.horariosSemana);
-const pickerStrings = bookingStrings(locale);
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const strings = bookingStrings(locale);
 const bookingConfig = {
-  hoursByDay,
-  strings: pickerStrings,
-  bookingEmail,
+  hoursByDay: buildHoursByDay(espacio.horariosSemana),
+  strings,
+  bookingEmail: restaurant.contacto?.email ?? '',
   restaurantName: restaurant.nombre,
   web3formsKey: import.meta.env.PUBLIC_WEB3FORMS_KEY || undefined,
     spaceName: (restaurant.espacios?.length ?? 0) > 1 ? espacio.nombre : undefined,
   phone: restaurant.contacto?.telefono,
   locale
 };
+const GUEST_CHIPS = [1, 2, 3, 4, 5, 6, 7, 8];
 
-// Campos de Guixot: sin caja, solo línea inferior (ficha de reserva). 16px:
-// por debajo, iOS hace zoom al enfocar.
-const fieldCls =
-  'w-full min-h-[48px] bg-transparent border-0 border-b border-field-line rounded-none py-2.5 px-1 font-sans text-ink text-[16px] font-normal normal-case tracking-normal transition-[border-color,box-shadow] duration-200 hover:border-ink/60 focus:outline-2 focus:outline-transparent focus:outline-offset-2 focus:border-accent focus:shadow-[0_2px_0_0_var(--color-accent)] placeholder:font-sans placeholder:text-dim';
-const pickerBtnCls = `${fieldCls} text-left flex items-center justify-between gap-3 cursor-pointer`;
-const labelCls = 'flex flex-col gap-1.5 font-sans text-accent font-bold text-[12px] uppercase tracking-[0.16em]';
-// empty:hidden y no display:none fijo: role=alert anuncia el aviso al rellenarse.
-const errorCls = 'text-[14px] font-medium normal-case tracking-normal text-[color:var(--color-error)] empty:hidden';
-const popCls =
-  'hidden absolute z-50 left-0 top-[calc(100%+8px)] max-w-full bg-bg border border-line-strong rounded-[var(--radius-card)] shadow-[var(--shadow-card-lift)] p-4 font-normal normal-case tracking-normal';
-
-const T = {
-  es: { optional: 'opcional', errName: 'Dinos a nombre de quién va la reserva' },
-  ca: { optional: 'opcional', errName: 'Digue’ns a nom de qui va la reserva' },
-  en: { optional: 'optional', errName: 'Tell us the name for the booking' }
-};
-const tt = T[locale as keyof typeof T] ?? T.es;
+const inputCls =
+  'w-full rounded-[12px] border border-line-strong bg-bg px-4 py-3 font-sans text-ink text-[16px] transition-colors duration-200 hover:border-ink/40 focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent placeholder:font-sans placeholder:text-dim aria-[invalid=true]:border-error';
+const labelCls = 'flex flex-col gap-2 font-sans text-ink-soft font-semibold text-[14px]';
+const errorCls = 'text-[13px] font-medium text-error hidden data-[error]:block';
+const pickerBtnCls = `${inputCls} text-left flex items-center justify-between gap-3 cursor-pointer`;
+// Ancho del campo: si no, calendario y horas se salen en móvil.
+const popCls = 'hidden absolute z-50 inset-x-0 top-[calc(100%+8px)] bg-surface border border-line rounded-[var(--radius-card)] shadow-[var(--shadow-card-lift)] p-4 max-[420px]:p-3';
+const legendCls = 'font-serif text-ink text-[26px] leading-tight mb-5';
 ---
 
-<section id='book' class='section-y px-(--gap) bg-bg-2 border-y border-line'>
-  <div class='mx-auto max-w-[900px]'>
-    <SectionHeading
-      eyebrow={t(nav.linkReservar, locale, defaultLocale) || 'Reserva'}
-      title={t(form.titulo, locale, defaultLocale) || 'Reserva tu mesa'}
-      split='first'
-      class='mb-5'
-    />
-    <p class='reveal text-muted text-[16.5px] leading-[1.7] text-center mx-auto max-w-[52ch] mb-12'>
-      {t(form.intro, locale, defaultLocale)}
-    </p>
+<section id='book' aria-labelledby='book-title' class='section-y px-(--gap) bg-surface'>
+  <div class='mx-auto max-w-[920px]'>
+    <header class='reveal text-center mb-[clamp(32px,4.5vw,52px)]'>
+      <p class='eyebrow mb-4'>{c.book}</p>
+      <h2 id='book-title' class='h-section'><Rich text={tt(form.titulo) || c.bookTitle} /></h2>
+      {tt(form.intro) && <p class='mt-4 text-muted text-[17px] leading-[1.7] mx-auto max-w-[52ch]'>{tt(form.intro)}</p>}
+    </header>
 
-    <form
-      id='reservaForm'
-      novalidate
-      data-err-name={tt.errName}
-      class='bg-bg border border-line-strong rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-12 grid grid-cols-2 gap-y-8 gap-x-12 max-[900px]:grid-cols-1 max-[900px]:gap-7 max-[600px]:p-6'
-    >
-      <div class='flex flex-col gap-1.5'>
-        <label class={labelCls}>
-          <span>{t(form.labelNombre, locale, defaultLocale) || 'Nombre'}</span>
-          <input type='text' name='nombre' required autocomplete='name' aria-describedby='err-nombre' class={fieldCls} />
-        </label>
-        <span class={errorCls} id='err-nombre' role='alert' data-error-for='nombre'></span>
-      </div>
+    <form id='reservaForm' novalidate class='rounded-[var(--radius-card)] border border-line bg-bg p-[clamp(20px,4vw,44px)] shadow-[var(--shadow-card)] grid gap-9'>
+      <fieldset class='m-0 min-w-0 border-0 p-0'>
+        <legend class={legendCls}>{c.bookWhen}</legend>
+        <div class='grid grid-cols-2 gap-5 max-[640px]:grid-cols-1'>
+          <div class={labelCls}>
+            <span id='book-date-label'>{tt(form.labelFecha)}</span>
+            <div class='relative'>
+              <button type='button' class={pickerBtnCls} aria-labelledby='book-date-label book-date-value' data-datepicker-btn>
+                <span id='book-date-value' data-datepicker-label class='text-dim not-italic'>{strings.pickDate}</span>
+                <Icon svg={calendarIcon} size={18} class='text-accent shrink-0' />
+              </button>
+              <input type='hidden' name='fecha' required data-datepicker-input />
+              <div data-datepicker-pop class={popCls}></div>
+            </div>
+            <span class={errorCls} data-error-for='fecha'></span>
+          </div>
 
-      <div class='flex flex-col gap-1.5'>
-        <label class={labelCls}>
-          <span>{t(form.labelTelefono, locale, defaultLocale) || 'Teléfono'}</span>
-          <input
-            type='tel' name='telefono' required autocomplete='tel' inputmode='tel'
-            placeholder='612 345 678' maxlength='17'
-            aria-describedby='err-telefono' class={fieldCls} data-input-phone
-          />
-        </label>
-        <span class={errorCls} id='err-telefono' role='alert' data-error-for='telefono'></span>
-      </div>
-
-      <div class='flex flex-col gap-1.5'>
-        <label class={labelCls}>
-          <span>
-            {t(form.labelEmail, locale, defaultLocale) || 'Email'}
-            <span class='font-medium text-muted'> ({tt.optional})</span>
-          </span>
-          <input type='email' name='email' autocomplete='email' aria-describedby='err-email' class={fieldCls} data-input-email />
-        </label>
-        <span class={errorCls} id='err-email' role='alert' data-error-for='email'></span>
-      </div>
-
-      <div class='flex flex-col gap-1.5'>
-        <label class={labelCls}>
-          <span>{t(form.labelComensales, locale, defaultLocale) || 'Comensales'}</span>
-          <input
-            type='text' name='personas' required inputmode='numeric' pattern='[0-9]{1,2}'
-            maxlength='2' value='2'
-            aria-describedby='err-personas' class={fieldCls} data-input-guests
-          />
-        </label>
-        <span class={errorCls} id='err-personas' role='alert' data-error-for='personas'></span>
-      </div>
-
-      <div class={labelCls}>
-        <span id='bookDateLabel'>{t(form.labelFecha, locale, defaultLocale) || 'Fecha'}</span>
-        <div class='relative'>
-          <button type='button' class={pickerBtnCls} data-datepicker-btn aria-haspopup='dialog' aria-labelledby='bookDateLabel bookDateValue' aria-describedby='err-fecha'>
-            <span id='bookDateValue' data-datepicker-label class='text-dim'>{pickerStrings.pickDate}</span>
-            <Icon name='calendar' size={18} class='text-accent' />
-          </button>
-          <input type='hidden' name='fecha' required data-datepicker-input />
-          <div data-datepicker-pop class:list={[popCls, 'w-[300px]']}></div>
+          <div class={labelCls}>
+            <span id='book-time-label'>{tt(form.labelHora)}</span>
+            <div class='relative'>
+              <button type='button' class={pickerBtnCls} aria-labelledby='book-time-label book-time-value' data-timepicker-btn>
+                <span id='book-time-value' data-timepicker-label class='text-dim not-italic'>{strings.pickTime}</span>
+                <Icon svg={clockIcon} size={18} class='text-accent shrink-0' />
+              </button>
+              <input type='hidden' name='hora' required data-timepicker-input />
+              <div data-timepicker-pop class:list={[popCls, 'max-h-[min(360px,60vh)] overflow-y-auto overscroll-contain']}></div>
+            </div>
+            <span class={errorCls} data-error-for='hora'></span>
+          </div>
         </div>
-        <span class={errorCls} id='err-fecha' role='alert' data-error-for='fecha'></span>
-      </div>
 
-      <div class={labelCls}>
-        <span id='bookTimeLabel'>{t(form.labelHora, locale, defaultLocale) || 'Hora'}</span>
-        <div class='relative'>
-          <button type='button' class={pickerBtnCls} data-timepicker-btn aria-haspopup='dialog' aria-labelledby='bookTimeLabel bookTimeValue' aria-describedby='err-hora'>
-            <span id='bookTimeValue' data-timepicker-label class='text-dim'>{pickerStrings.pickTime}</span>
-            <Icon name='clock' size={18} class='text-accent' />
-          </button>
-          <input type='hidden' name='hora' required data-timepicker-input />
-          <div data-timepicker-pop class:list={[popCls, 'w-[320px]']}></div>
+        <div role='group' aria-labelledby='book-guests-label' class='mt-6'>
+          <p id='book-guests-label' class='font-sans text-ink-soft font-semibold text-[14px] mb-2.5'>{tt(form.labelComensales) || c.bookGuests}</p>
+          <div class='grid grid-cols-4 gap-2 min-[560px]:grid-cols-8'>
+            {GUEST_CHIPS.map(n => (
+              <button
+                type='button'
+                data-guest-chip={String(n)}
+                aria-pressed={n === 2 ? 'true' : 'false'}
+                class='h-12 w-full rounded-[12px] border border-line-strong bg-bg font-sans text-[16px] font-semibold tabular-nums text-ink transition-colors duration-200 hover:border-accent cursor-pointer aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <input type='hidden' name='personas' value='2' data-input-guests />
+          <label class='mt-3 flex items-center justify-between gap-3 rounded-[12px] border border-dashed border-line-strong px-4 py-2 font-sans text-[14px] text-ink-soft'>
+            <span>{c.bookMoreGuests}</span>
+            <input type='text' inputmode='numeric' pattern='[0-9]{1,2}' maxlength='2' placeholder='9+' class={`${inputCls.replace('w-full ', '')} w-[88px] shrink-0 py-2 text-center tabular-nums`} data-input-guests-more />
+          </label>
+          <span class={`${errorCls} mt-2`} data-error-for='personas'></span>
         </div>
-        <span class={errorCls} id='err-hora' role='alert' data-error-for='hora'></span>
-      </div>
+      </fieldset>
 
-      <label class:list={[labelCls, 'col-span-full']}>
-        <span>{t(form.labelNotas, locale, defaultLocale) || 'Notas'}</span>
-        <textarea name='notas' rows='3' class:list={[fieldCls, 'resize-y min-h-[104px] leading-normal']}></textarea>
-      </label>
+      <fieldset class='m-0 min-w-0 border-0 p-0 border-t border-line pt-8'>
+        <legend class={`${legendCls} float-left w-full`}>{c.bookDetails}</legend>
+        <div class='clear-both grid grid-cols-2 gap-5 max-[640px]:grid-cols-1'>
+          <label class:list={[labelCls, 'col-span-full']}>
+            <span>{tt(form.labelNombre)}</span>
+            <input type='text' name='nombre' required autocomplete='name' class={inputCls} />
+            <span class={errorCls} data-error-for='nombre'></span>
+          </label>
 
-      <div class='col-span-full flex flex-col items-center gap-4 mt-2'>
-        <CtaButton type='submit' class='max-[600px]:w-full'>
-          {t(form.submit, locale, defaultLocale) || 'Enviar'}
+          <label class={labelCls}>
+            <span>{tt(form.labelTelefono)}</span>
+            <input type='tel' name='telefono' autocomplete='tel' inputmode='tel' placeholder='612 345 678' maxlength='20' class={inputCls} data-input-phone />
+            <span class={errorCls} data-error-for='telefono'></span>
+          </label>
+
+          <label class={labelCls}>
+            <span>{tt(form.labelEmail)}</span>
+            <input type='email' name='email' autocomplete='email' placeholder='hola@ejemplo.com' class={inputCls} data-input-email />
+            <span class={errorCls} data-error-for='email'></span>
+          </label>
+          <p class='col-span-full -mt-2 text-[13px] text-muted'>{c.bookContactHint}</p>
+
+          <label class:list={[labelCls, 'col-span-full']}>
+            <span>{tt(form.labelNotas)}</span>
+            <textarea name='notas' rows='3' class:list={[inputCls, 'resize-y min-h-[96px] leading-normal']}></textarea>
+          </label>
+        </div>
+      </fieldset>
+
+      <p
+        data-booking-summary
+        data-label={`${c.bookYours} · `}
+        hidden
+        class='rounded-[12px] bg-warm-soft px-4 py-3 font-sans text-[15px] text-ink before:content-[attr(data-label)] before:font-semibold before:text-accent'
+      ></p>
+
+      <div class='flex flex-wrap items-center justify-between gap-4 max-[640px]:flex-col-reverse max-[640px]:items-stretch'>
+        <p class='flex max-w-[46ch] items-start gap-2 text-[14px] leading-snug text-muted'>
+          <Icon svg={checkIcon} size={18} class='mt-0.5 shrink-0 text-accent' />
+          {c.bookConfirm}
+        </p>
+        <CtaButton type='submit' class='max-[640px]:w-full max-[640px]:justify-center'>
+          {tt(form.submit)}
         </CtaButton>
-        <p id='reservaMsg' role='status' aria-live='polite' class='text-center text-[15px] text-ink-soft empty:hidden'></p>
       </div>
+
+      <p
+        id='reservaMsg'
+        role='status'
+        aria-live='polite'
+        class='min-h-[1.4em] text-center text-[15px] text-muted empty:hidden data-[tone=error]:text-error data-[tone=ok]:rounded-[12px] data-[tone=ok]:bg-warm-soft data-[tone=ok]:px-5 data-[tone=ok]:py-6 data-[tone=ok]:font-serif data-[tone=ok]:text-[23px] data-[tone=ok]:text-ink'
+      ></p>
     </form>
   </div>
 </section>
@@ -163,38 +171,4 @@ const tt = T[locale as keyof typeof T] ?? T.es;
 <script>
   import { initBookingForm } from '@hosteleria/booking-form';
   initBookingForm();
-
-  // El paquete compartido bloquea el envío sin nombre pero no avisa, y no lleva
-  // el foco al primer error. Se completa aquí sin tocar el paquete.
-  const form = document.querySelector<HTMLFormElement>('#reservaForm');
-  const nameInput = form?.querySelector<HTMLInputElement>('input[name="nombre"]');
-  const nameError = form?.querySelector<HTMLElement>('[data-error-for="nombre"]');
-  if (form && nameInput && nameError) {
-    const errors = () => Array.from(form.querySelectorAll<HTMLElement>('[data-error-for]'));
-    const controlOf = (error: HTMLElement) =>
-      form.querySelector<HTMLElement>(`[aria-describedby~="${error.id}"]`);
-    // aria-invalid sigue al texto del aviso: lo pone o lo quita quien lo escriba.
-    const syncInvalid = () => {
-      errors().forEach((error) => {
-        const control = controlOf(error);
-        if (!control) return;
-        if (error.textContent?.trim()) control.setAttribute('aria-invalid', 'true');
-        else control.removeAttribute('aria-invalid');
-      });
-    };
-    const observer = new MutationObserver(syncInvalid);
-    errors().forEach((error) => observer.observe(error, { childList: true, characterData: true, subtree: true }));
-
-    nameInput.addEventListener('input', () => {
-      if (nameInput.value.trim()) nameError.textContent = '';
-    });
-    form.addEventListener('submit', () => {
-      nameError.textContent = nameInput.value.trim() ? '' : (form.dataset.errName ?? '');
-      // Tras la validación del paquete (mismo evento), foco al primer campo con error.
-      queueMicrotask(() => {
-        const firstError = errors().find((el) => el.textContent?.trim());
-        if (firstError) controlOf(firstError)?.focus();
-      });
-    });
-  }
 </script>

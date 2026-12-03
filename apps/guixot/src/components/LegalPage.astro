@@ -1,4 +1,5 @@
 ---
+import { isMultiSpace, spacesOf, spaceHref } from '../lib/site';
 import { localizedPath, t } from '@hosteleria/i18n-utils';
 import type { RestaurantData, LocaleRef, LegalPageDoc } from '../lib/queries';
 import { buildWhatsAppHref } from '@hosteleria/utils';
@@ -6,6 +7,7 @@ import Nav from './Nav.astro';
 import MobileOverlay from './MobileOverlay.astro';
 import Footer from './Footer.astro';
 import Icon from './Icon.astro';
+import arrowLeftIcon from '../assets/icons/arrow-left.svg?raw';
 import WhatsAppFab from '@hosteleria/ui/components/WhatsAppFab.astro';
 
 interface Props {
@@ -37,7 +39,6 @@ const waHref = buildWhatsAppHref(whatsappRaw, restaurant.nombre, locale);
 
 const homePath = localizedPath('/', locale, defaultLocale);
 const slug = Astro.params.slug as string;
-// El language switcher debe apuntar a la misma página legal en el otro locale
 const langSwitcherPath = `/legal/${slug}`;
 
 const STRINGS = {
@@ -54,6 +55,8 @@ const formattedDate = lastUpdated
       day: 'numeric', month: 'long', year: 'numeric',
     })
   : '';
+const navMode = isMultiSpace(restaurant) ? 'home' : 'single';
+const navSpaces = navMode === 'home' ? spacesOf(restaurant).map(e => ({ href: spaceHref(e.slug!.current, locale, defaultLocale), label: e.nombre })) : [];
 ---
 
 <Nav
@@ -62,6 +65,8 @@ const formattedDate = lastUpdated
   defaultLocale={defaultLocale}
   activeLocales={activeLocales}
   hrefPrefix={homePath}
+  mode={navMode}
+  spaces={navSpaces}
   langSwitcherPath={langSwitcherPath}
   forceScrolled={true}
 />
@@ -76,21 +81,22 @@ const formattedDate = lastUpdated
   bookingPhone={bookingPhone}
   bookingEmail={bookingEmail}
   hrefPrefix={homePath}
+  mode={navMode}
+  spaces={navSpaces}
   langSwitcherPath={langSwitcherPath}
 />
 
-<main id="main" class="pt-[calc(var(--nav-h)+56px)] pb-[12vh] px-(--gap) min-h-[70vh] max-[700px]:pt-[calc(var(--nav-h)+32px)] max-[700px]:pb-[8vh]">
+<main id="main" class="pt-[140px] pb-[12vh] px-(--gap) min-h-[70vh] max-[700px]:pt-[110px] max-[700px]:pb-[8vh]">
   <div class="max-w-[780px] mx-auto">
     <a
       href={homePath}
       style="--i:0"
-      class="hero-in group inline-flex items-center gap-2 min-h-[42px] pl-3.5 pr-4.5 mb-9 rounded-md border border-line-strong font-sans font-semibold text-ink-soft text-[14.5px] cursor-pointer transition-colors duration-200 hover:border-accent hover:text-accent"
+      class="hero-in group inline-flex items-center gap-2 min-h-[42px] pl-3.5 pr-4.5 mb-9 rounded-full border border-line-strong font-sans font-semibold text-ink-soft text-[14.5px] cursor-pointer transition-colors duration-200 hover:border-accent hover:text-accent"
     >
-      <Icon name="arrow-left" size={16} class="transition-transform duration-200 group-hover:-translate-x-1" />
+      <Icon svg={arrowLeftIcon} size={16} class="transition-transform duration-200 group-hover:-translate-x-1" />
       {T.back}
     </a>
 
-    <!-- Para pasar de un documento legal a otro sin bajar al pie. -->
     {legalPages.length > 1 && (
       <nav aria-label={T.docs} style="--i:1" class="hero-in mb-8">
         <ul class="flex flex-wrap gap-2 list-none">
@@ -99,9 +105,9 @@ const formattedDate = lastUpdated
               <a
                 href={legalPath(p.tipo)}
                 aria-current={p.tipo === slug ? 'page' : undefined}
-                class="inline-flex items-center min-h-[40px] px-4 rounded-md font-sans font-semibold text-[14.5px] text-muted cursor-pointer
-                       transition-colors duration-200 hover:text-ink hover:bg-surface
-                       aria-[current=page]:bg-accent aria-[current=page]:text-bg"
+                class="inline-flex items-center min-h-[40px] px-4 rounded-full font-sans font-semibold text-[14.5px] text-muted cursor-pointer
+                       transition-colors duration-200 hover:text-ink hover:bg-surface-2
+                       aria-[current=page]:bg-ink aria-[current=page]:text-bg"
               >
                 {t(p.titulo, locale, defaultLocale)}
               </a>
@@ -111,18 +117,16 @@ const formattedDate = lastUpdated
       </nav>
     )}
 
-    <h1 style="--i:2" class="hero-in font-serif font-light leading-none tracking-[-0.015em] mb-[clamp(40px,5vw,60px)] pb-[clamp(24px,3vw,36px)] border-b border-line text-[clamp(40px,5.4vw,68px)] max-[700px]:text-[clamp(32px,8vw,44px)]">
+    <h1 style="--i:2" class="hero-in font-serif font-semibold leading-none tracking-[-0.015em] mb-[clamp(40px,5vw,60px)] pb-[clamp(24px,3vw,36px)] border-b border-line text-[clamp(40px,5.4vw,68px)] max-[700px]:text-[clamp(32px,8vw,44px)]">
       {title}
     </h1>
-    <!-- Portable Text renderiza HTML crudo (h2, h3, p, a, strong, ul, ol, li).
-         Estilos aplicados via arbitrary child variants [&_h2]:, [&_a]:, etc. -->
     <article
       style="--i:3"
       class="hero-in text-ink-soft leading-[1.75] text-base max-[700px]:text-[15.5px]
-             [&_h2]:font-serif [&_h2]:text-ink [&_h2]:font-normal [&_h2]:leading-[1.25]
-             [&_h2]:text-[clamp(22px,2.4vw,28px)] [&_h2]:mt-[2.2em] [&_h2]:mb-[0.6em]
+             [&_h2]:font-serif [&_h2]:text-ink [&_h2]:font-semibold [&_h2]:leading-[1.2]
+             [&_h2]:text-[clamp(25px,2.6vw,32px)] [&_h2]:mt-[2.2em] [&_h2]:mb-[0.6em]
              [&_h2:first-child]:mt-0
-             [&_h3]:font-serif [&_h3]:text-ink [&_h3]:font-normal [&_h3]:text-[20px]
+             [&_h3]:font-serif [&_h3]:text-ink [&_h3]:font-semibold [&_h3]:text-[23px]
              [&_h3]:mt-[1.8em] [&_h3]:mb-[0.4em]
              [&_p]:mb-4 [&_p]:max-w-[65ch]
              [&_a]:text-accent [&_a]:border-b [&_a]:border-accent [&_a]:transition-colors [&_a]:duration-300 [&_a]:cursor-pointer
@@ -133,7 +137,7 @@ const formattedDate = lastUpdated
       set:html={contentHtml}
     />
     {formattedDate && (
-      <p class="text-muted italic mt-[clamp(50px,6vw,80px)] pt-[clamp(20px,3vw,30px)] border-t border-line text-[14px]">
+      <p class="text-muted not-italic mt-[clamp(50px,6vw,80px)] pt-[clamp(20px,3vw,30px)] border-t border-line text-[13px] tracking-[0.02em]">
         {T.updated}: {formattedDate}
       </p>
     )}

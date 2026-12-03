@@ -1,8 +1,7 @@
 ---
-import HomeBlocks from '@hosteleria/ui/components/HomeBlocks.astro';
-import { t } from '@hosteleria/i18n-utils';
 import type { RestaurantData, LocaleRef, LegalPageDoc } from '../lib/queries';
 import { buildWhatsAppHref } from '@hosteleria/utils';
+import { t } from '@hosteleria/i18n-utils';
 
 import Nav from './Nav.astro';
 import MobileOverlay from './MobileOverlay.astro';
@@ -12,23 +11,31 @@ import HoursScript from './HoursScript.astro';
 import { buildHoursUi } from '../lib/hours';
 import WhatsAppFab from '@hosteleria/ui/components/WhatsAppFab.astro';
 import RevealScript from '@hosteleria/ui/components/RevealScript.astro';
+import CarouselScript from './CarouselScript.astro';
+import TimelineScript from './TimelineScript.astro';
 
 import Hero from '../sections/Hero.astro';
-import Manifesto from '../sections/Manifesto.astro';
+import Menu from '../sections/Menu.astro';
 import About from '../sections/About.astro';
-import Dishes from '../sections/Dishes.astro';
-import Wines from '../sections/Wines.astro';
 import Gallery from '../sections/Gallery.astro';
 import Groups from '../sections/Groups.astro';
 import Faq from '../sections/Faq.astro';
+import Visit from '../sections/Visit.astro';
+import Spaces from '../sections/Spaces.astro';
+import Intro from '../sections/Intro.astro';
+import Blocks from '../sections/Blocks.astro';
 import Booking from '../sections/Booking.astro';
-import Map from '../sections/Map.astro';
+import { copyFor } from '../lib/copy';
+import { homeHref, spaceHref, spacesOf } from '../lib/site';
+import type { Espacio } from '../lib/queries';
 
 interface Props extends RestaurantData {
   locale: string;
   defaultLocale: string;
   activeLocales: LocaleRef[];
   legalPages?: LegalPageDoc[];
+  mode?: 'single' | 'home' | 'space';
+  espacio?: Espacio;
 }
 
 const {
@@ -36,22 +43,41 @@ const {
   defaultLocale,
   activeLocales,
   restaurant,
-  wineCategories,
-  wines,
   dishCategories,
   dishes,
+  drinkCategories = [],
+  drinks = [],
+  wineCategories = [],
+  wines = [],
   legalPages = [],
   cartaPartes = [],
+  mode = 'single',
+  espacio: pageSpace
 } = Astro.props;
 
-const espacio = restaurant.espacios?.[0];
+const espacio = pageSpace ?? restaurant.espacios?.[0];
 if (!espacio) throw new Error('Restaurante sin espacios[]');
+const c = copyFor(locale);
+const allSpaces = spacesOf(restaurant);
+const spaceLinks = mode === 'single' ? [] : allSpaces.map(e => ({ href: spaceHref(e.slug!.current, locale, defaultLocale), label: e.nombre, current: e._id === espacio._id && mode === 'space' }));
+const home = homeHref(locale, defaultLocale);
+
+const hours = buildHoursUi(espacio.horariosSemana, locale);
+const schedules = mode === 'home'
+  ? allSpaces.map(e => ({ key: e._id, name: e.nombre, hours: buildHoursUi(e.horariosSemana, locale), espacio: e }))
+  : [{ key: espacio._id, name: espacio.nombre, hours, espacio }];
+const hoursScripts = schedules.filter(s => s.hours.hasHours).map(s => ({ key: s.key, config: s.hours.config }));
+
+const firstCategory = [...dishCategories].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))[0];
+const firstItems = dishes.filter(d => d.categoria?._id === firstCategory?._id && d.activo !== false).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
+// El primero es el menú del día.
+const firstName = t(firstCategory?.nombre, locale, defaultLocale);
+const menuPrice = /men[uú]/i.test(firstName) ? firstItems[0]?.precio ?? undefined : firstItems.length === 1 ? firstItems[0].precio : undefined;
 
 const bookingEmail = restaurant.contacto?.email ?? '';
 const bookingPhone = restaurant.contacto?.telefono ?? '';
 const whatsappRaw = restaurant.contacto?.whatsapp ?? '';
 const waHref = buildWhatsAppHref(whatsappRaw, restaurant.nombre, locale);
-const hours = buildHoursUi(espacio.horariosSemana, locale);
 ---
 
 <Nav
@@ -59,6 +85,10 @@ const hours = buildHoursUi(espacio.horariosSemana, locale);
   locale={locale}
   defaultLocale={defaultLocale}
   activeLocales={activeLocales}
+  mode={mode}
+  spaces={spaceLinks}
+  homeHref={home}
+  langSwitcherPath={mode === 'space' ? `/${espacio.slug!.current}` : '/'}
 />
 
 <MobileOverlay
@@ -70,54 +100,49 @@ const hours = buildHoursUi(espacio.horariosSemana, locale);
   whatsappRaw={whatsappRaw}
   bookingPhone={bookingPhone}
   bookingEmail={bookingEmail}
+  mode={mode}
+  spaces={spaceLinks}
+  homeHref={home}
+  langSwitcherPath={mode === 'space' ? `/${espacio.slug!.current}` : '/'}
 />
 
 <main id="main">
-  <Hero restaurant={restaurant} espacio={espacio} hours={hours} locale={locale} defaultLocale={defaultLocale} />
-  <Manifesto restaurant={restaurant} espacio={espacio} locale={locale} defaultLocale={defaultLocale} />
-  <HomeBlocks
-    blocks={restaurant.bloquesHome}
-    locale={locale}
-    defaultLocale={defaultLocale}
-    anchors={{ menu: 'plates', gallery: 'gallery', groups: 'groups', faq: 'faq', visit: 'map', about: 'about', hours: 'hours' }}
-  />
-  <About restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
-  <Dishes
-    restaurant={restaurant}
-    dishCategories={dishCategories}
-    dishes={dishes}
-    locale={locale}
-    defaultLocale={defaultLocale}
-  />
-  {cartaPartes.map((part, i) => (
-    <Dishes
-      restaurant={restaurant}
-      dishCategories={part.categorias}
-      dishes={part.platos}
-      locale={locale}
-      defaultLocale={defaultLocale}
-      heading={t(part.nombre, locale, defaultLocale)}
-      sectionId={`carta-${i + 1}`}
-    />
-  ))}
-  <Wines
-    restaurant={restaurant}
-    wineCategories={wineCategories}
-    wines={wines}
-    locale={locale}
-    defaultLocale={defaultLocale}
-  />
-  <Gallery restaurant={restaurant} espacio={espacio} locale={locale} defaultLocale={defaultLocale} />
-  <Groups restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
-  <Faq restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
-  <Booking
+  <Hero
     restaurant={restaurant}
     espacio={espacio}
+    hours={hours}
     locale={locale}
     defaultLocale={defaultLocale}
-    bookingEmail={bookingEmail}
+    secondary={mode === 'home' ? { href: '#spaces', label: c.navSpaces } : undefined}
+    home={mode === 'home'}
+    menuPrice={mode === 'home' ? undefined : menuPrice}
   />
-  <Map restaurant={restaurant} hours={hours} locale={locale} espacio={espacio} defaultLocale={defaultLocale} />
+  {mode === 'home' && <Spaces spaces={allSpaces} locale={locale} defaultLocale={defaultLocale} />}
+  {mode === 'home' && <Blocks restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />}
+  {mode !== 'home' && <Intro restaurant={restaurant} espacio={espacio} locale={locale} defaultLocale={defaultLocale} />}
+  {mode === 'single' && <Blocks restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} single />}
+  {mode !== 'home' && (
+    <Menu
+      restaurant={restaurant}
+      espacio={espacio}
+      dishCategories={dishCategories}
+      dishes={dishes}
+      drinkCategories={drinkCategories}
+      drinks={drinks}
+      wineCategories={wineCategories}
+      wines={wines}
+      parts={cartaPartes}
+      locale={locale}
+      defaultLocale={defaultLocale}
+    />
+  )}
+  {mode !== 'home' && <Gallery restaurant={restaurant} espacio={espacio} locale={locale} defaultLocale={defaultLocale} />}
+  {mode !== 'space' && <About restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} menuPrice={mode === 'single' ? menuPrice : undefined} />}
+  {mode !== 'space' && <Groups restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />}
+  {mode !== 'space' && <Faq restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />}
+  {mode === 'space' && <Spaces spaces={allSpaces.filter(e => e._id !== espacio._id)} locale={locale} defaultLocale={defaultLocale} variant='others' />}
+  <Booking restaurant={restaurant} espacio={espacio} locale={locale} defaultLocale={defaultLocale} />
+  <Visit restaurant={restaurant} hours={hours} locale={locale} defaultLocale={defaultLocale} espacio={espacio} hoursLabel={mode === 'single' ? undefined : espacio.nombre} schedules={mode === 'home' ? schedules : undefined} />
 </main>
 
 <Footer
@@ -135,5 +160,7 @@ const hours = buildHoursUi(espacio.horariosSemana, locale);
 
 <MobileActionBar restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
 
-{hours.hasHours && <HoursScript config={hours.config} />}
+{hoursScripts.length > 0 && <HoursScript schedules={hoursScripts} />}
+{hoursScripts.length > 0 && <TimelineScript />}
+<CarouselScript />
 <RevealScript />

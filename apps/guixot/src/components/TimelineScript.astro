@@ -1,0 +1,41 @@
+<script>
+  // La web es estática: «hoy», «ahora» y lo que queda del turno se calculan en el navegador con la hora del local.
+  const raw = document.getElementById('hoursConfig')?.textContent;
+  if (raw) {
+    const schedules = JSON.parse(raw) as { key: string; config: { timeZone: string; days: Record<string, [number, number][]> } }[];
+    if (schedules.length) {
+      const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: schedules[0].config.timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      const START = 6 * 60;
+      const DAY = 24 * 60;
+
+      const tick = () => {
+        const parts = Object.fromEntries(fmt.formatToParts(new Date()).map((p) => [p.type, p.value]));
+        const weekday = WEEKDAYS.indexOf(parts.weekday);
+        const minutes = Number(parts.hour) * 60 + Number(parts.minute);
+        // Antes de las 6:00 todavía cuenta como la noche del día anterior.
+        const lineDay = minutes < START ? (weekday + 6) % 7 : weekday;
+        const lineMinutes = minutes < START ? minutes + DAY : minutes;
+
+        document.querySelectorAll<HTMLElement>('[data-timeline]').forEach((tl) => {
+          tl.querySelectorAll<HTMLElement>('[data-tl-day]').forEach((row) => {
+            const today = Number(row.dataset.tlDay) === lineDay;
+            row.toggleAttribute('data-today', today);
+            if (today) row.setAttribute('aria-current', 'date'); else row.removeAttribute('aria-current');
+            const marker = row.querySelector<HTMLElement>('[data-tl-now]');
+            if (marker && today) marker.style.left = `${((lineMinutes - START) / DAY) * 100}%`;
+          });
+        });
+
+        const days = schedules[0].config.days;
+        const open = (days[lineDay] ?? []).find(([s, e]) => lineMinutes >= s && lineMinutes < e);
+        document.querySelectorAll<HTMLElement>('[data-shift-progress]').forEach((bar) => {
+          const fill = bar.querySelector<HTMLElement>('[data-shift-fill]');
+          if (fill) fill.style.width = open ? `${Math.round(((lineMinutes - open[0]) / (open[1] - open[0])) * 100)}%` : '0%';
+        });
+      };
+      tick();
+      setInterval(tick, 60_000);
+    }
+  }
+</script>

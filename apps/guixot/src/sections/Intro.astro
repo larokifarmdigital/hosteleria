@@ -1,0 +1,49 @@
+---
+import { t, stripEmphasis } from '@hosteleria/i18n-utils';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import type { Espacio, Restaurant } from '../lib/queries';
+import { copyFor } from '../lib/copy';
+
+interface Props {
+  restaurant: Restaurant;
+  espacio: Espacio;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, espacio, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const eyebrow = t(espacio.manifiestoEyebrow, locale, defaultLocale);
+const paragraphs = t(espacio.manifiestoTexto, locale, defaultLocale)
+  .split(/\n\s*\n/)
+  .map(p => p.trim())
+  .filter(Boolean);
+const year = restaurant.anyoFundacion;
+---
+
+{paragraphs.length > 0 && (
+  <section aria-label={stripEmphasis(eyebrow) || undefined} class='px-(--gap) py-[clamp(64px,10vw,128px)] overflow-x-clip'>
+    <div class='mx-auto max-w-[var(--max)] grid gap-10 items-center min-[900px]:grid-cols-[auto_minmax(0,1fr)]'>
+      {year && (
+        <div class='reveal relative grid place-items-center size-[clamp(150px,16vw,200px)] shrink-0' data-reveal='zoom' aria-hidden='true'>
+          <span class='scroll-spin absolute inset-0 rounded-full border-[2px] border-dashed border-accent/70'></span>
+          <span class='absolute inset-[10px] rounded-full bg-night'></span>
+          <span class='relative text-center leading-none text-cream'>
+            <span class='block label text-cream/80 text-[11px]'>{c.since.replace(' {y}', '').replace('{y}', '')}</span>
+            <span class='block font-serif font-extrabold text-[clamp(44px,4.6vw,60px)]'>{year}</span>
+          </span>
+        </div>
+      )}
+      <div class='reveal'>
+        {eyebrow && <p class='eyebrow mb-5'>{eyebrow}</p>}
+        <div class='flex flex-col gap-5 max-w-[60ch]'>
+          {paragraphs.map((p, i) => (
+            <p class:list={[i === 0 ? 'font-serif font-bold uppercase text-ink text-[clamp(28px,3.2vw,44px)] leading-[1.02]' : 'text-ink-soft text-[18px] leading-[1.65]']}>
+              <Rich text={p} strong='font-semibold text-ink' em='text-accent' />
+            </p>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+)}

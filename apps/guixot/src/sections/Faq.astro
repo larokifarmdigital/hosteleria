@@ -1,9 +1,10 @@
 ---
-import Rich from '@hosteleria/ui/components/Rich.astro';
 import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant } from '../lib/queries';
-import SectionHeading from '../components/SectionHeading.astro';
+
+import { telHref } from '../lib/location';
 import Icon from '../components/Icon.astro';
+import phoneIcon from '../assets/icons/phone.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -15,134 +16,79 @@ const { restaurant, locale, defaultLocale } = Astro.props;
 
 if (!restaurant.faq?.length) return null;
 
-const T: Record<string, { eyebrow: string; title: string }> = {
-  es: { eyebrow: 'Preguntas frecuentes', title: 'Todo lo que necesitas saber' },
-  en: { eyebrow: 'Frequently asked', title: 'Everything you need to know' },
-  ca: { eyebrow: 'Preguntes freqüents', title: 'Tot el que necessites saber' }
-};
-const fb = T[locale] ?? T.es;
-const ownTitle = t(restaurant.faqTitulo, locale, defaultLocale);
-const tt = {
-  eyebrow: t(restaurant.faqEyebrow, locale, defaultLocale) || fb.eyebrow,
-  title: ownTitle || fb.title,
-  accent: ownTitle ? t(restaurant.faqTituloAcento, locale, defaultLocale) : ''
-};
+const eyebrowText = t(restaurant.faqEyebrow, locale, defaultLocale) || (
+  locale === 'en' ? 'Frequently asked questions' :
+  locale === 'ca' ? 'Preguntes freqüents' :
+  'Preguntas frecuentes');
+
+const titleText = t(restaurant.faqTitulo, locale, defaultLocale) || (
+  locale === 'en' ? 'Good to know' :
+  locale === 'ca' ? 'Abans de venir' :
+                    'Antes de venir');
+
+const phone = restaurant.contacto?.telefono ?? '';
+const items = restaurant.faq.map((item, i) => ({ id: `faq-${i}`, q: t(item.pregunta, locale, defaultLocale), a: t(item.respuesta, locale, defaultLocale) })).filter(it => it.q && it.a);
+const moreTitle =
+  locale === 'en' ? 'Anything else?' :
+  locale === 'ca' ? 'Un altre dubte?' :
+                    '¿Otra duda?';
+const moreText =
+  locale === 'en' ? 'Give us a call and we will sort it out.' :
+  locale === 'ca' ? 'Truca’ns i t’ho resolem.' :
+                    'Llámanos y te lo resolvemos.';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { accentTitle } from '../lib/title';
 ---
 
-<section id='faq' class='section-y px-(--gap)'>
-  <div class='mx-auto max-w-[900px]'>
-    <SectionHeading eyebrow={tt.eyebrow} title={tt.title} accent={tt.accent || undefined} class='mb-14 max-[700px]:mb-10' />
+{items.length > 0 && (
+<section id='faq' aria-labelledby='faq-title' class='section-y px-(--gap) bg-surface-2/60'>
+  <div class='mx-auto max-w-[var(--max)]'>
+    <header class='reveal mb-[clamp(32px,5vw,56px)]'>
+      <p class='eyebrow mb-4'>{eyebrowText}</p>
+      <h2 id='faq-title' class='h-section'><Rich text={accentTitle(titleText)} /></h2>
+    </header>
 
-    <div class='stagger border-t border-line-strong/70'>
-      {restaurant.faq.map((item, i) => (
-        <details class='reveal faq-item group border-b border-line'>
-          <summary
-            class='grid items-center grid-cols-[44px_1fr_auto] gap-5 py-5.5 cursor-pointer list-none
-                   [&::-webkit-details-marker]:hidden transition-colors duration-200 hover:text-accent
-                   max-[700px]:grid-cols-[32px_1fr_auto] max-[700px]:gap-3.5'
-          >
-            <span aria-hidden='true' class='font-serif italic font-medium text-accent-alt leading-none text-[22px] max-[700px]:text-[18px]'>
-              {String(i + 1).padStart(2, '0')}
-            </span>
-            <span class='font-serif font-medium leading-[1.35] text-[clamp(18px,1.8vw,22px)] transition-colors duration-200 group-open:text-accent'>
-              {t(item.pregunta, locale, defaultLocale)}
-            </span>
-            <span
-              class='flex items-center justify-center w-9 h-9 rounded-full border border-line-strong text-ink shrink-0
-                     transition-[transform,background-color,color,border-color] duration-300 ease-[cubic-bezier(.65,0,.35,1)]
-                     group-open:rotate-45 group-open:bg-accent group-open:border-accent group-open:text-bg motion-reduce:transition-none'
-            >
-              <Icon name='plus' size={16} />
-            </span>
-          </summary>
-          <div
-            class='faq-body overflow-hidden opacity-0 h-0
-                   transition-[height,opacity] duration-[360ms] ease-[cubic-bezier(.65,0,.35,1)]
-                   group-open:opacity-100 group-open:h-auto motion-reduce:transition-none'
-          >
-            <p class='text-ink-soft text-[16px] leading-[1.75] max-w-[62ch] pl-16 pr-14 pb-6 max-[700px]:pl-[46px] max-[700px]:pr-2'>
-              <Rich text={t(item.respuesta, locale, defaultLocale)} strong='font-semibold' />
-            </p>
-          </div>
-        </details>
+    <ol class='faq-grid list-none'>
+      {items.map((it, i) => (
+        <li class='faq-card'>
+          <span class='faq-n' aria-hidden='true'>{String(i + 1).padStart(2, '0')}</span>
+          <h3 class='mt-3 font-semibold text-ink text-[19px] leading-snug'>{it.q}</h3>
+          <p class='mt-2.5 text-ink-soft text-[16.5px] leading-[1.65]'><Rich text={it.a} strong='font-semibold text-ink' /></p>
+        </li>
       ))}
-    </div>
+      {phone && (
+        <li class='faq-card night'>
+          <h3 class='font-serif font-extrabold uppercase text-cream text-[34px] leading-[0.95]'>{moreTitle}</h3>
+          <p class='mt-3 text-cream/85 text-[16.5px] leading-[1.6]'>{moreText}</p>
+          <a href={telHref(phone)} class='mt-5 inline-flex min-h-[48px] items-center gap-3 rounded-[4px] bg-cream px-5 font-semibold tracking-[0.06em] text-night tabular-nums transition-[background-color,scale] duration-200 hover:bg-white active:scale-[0.97]'>
+            <Icon svg={phoneIcon} size={18} />{phone}
+          </a>
+        </li>
+      )}
+    </ol>
   </div>
 </section>
+)}
 
-<script is:inline>
-  // Acordeón: solo una pregunta abierta a la vez; al abrir otra, la anterior se cierra.
-  (function () {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const items = Array.from(document.querySelectorAll('details.faq-item'));
-
-    // Si la transición no llega a arrancar, `transitionend` no se dispara: el
-    // temporizador garantiza que la pregunta nunca se quede bloqueada a medias.
-    function onHeightEnd(body, done) {
-      let finished = false;
-      const finish = () => {
-        if (finished) return;
-        finished = true;
-        clearTimeout(timer);
-        body.removeEventListener('transitionend', onEnd);
-        done();
-      };
-      const onEnd = (ev) => { if (ev.propertyName === 'height') finish(); };
-      const timer = setTimeout(finish, 480);
-      body.addEventListener('transitionend', onEnd);
-    }
-
-    function close(details) {
-      const body = details.querySelector('.faq-body');
-      if (!details.hasAttribute('open')) return;
-      // Aún se está abriendo: se cerrará en cuanto termine.
-      if (details.dataset.animating) { details.dataset.closeAfter = '1'; return; }
-      details.dataset.animating = '1';
-      body.style.height = body.scrollHeight + 'px';
-      void body.offsetHeight; // fija la altura de partida antes de animar
-      body.style.height = '0px';
-      onHeightEnd(body, () => {
-        details.removeAttribute('open');
-        body.style.height = '';
-        delete details.dataset.animating;
-      });
-    }
-
-    function open(details) {
-      const body = details.querySelector('.faq-body');
-      if (details.dataset.animating) return;
-      details.dataset.animating = '1';
-      delete details.dataset.closeAfter;
-      details.setAttribute('open', '');
-      body.style.height = '0px';
-      void body.offsetHeight;
-      body.style.height = body.scrollHeight + 'px';
-      onHeightEnd(body, () => {
-        body.style.height = 'auto';
-        delete details.dataset.animating;
-        if (details.dataset.closeAfter) { delete details.dataset.closeAfter; close(details); }
-      });
-    }
-
-    items.forEach((details) => {
-      const summary = details.querySelector('summary');
-      if (!summary || !details.querySelector('.faq-body')) return;
-
-      if (reduce) {
-        // Sin animación: el navegador abre y cierra; aquí solo se cierran las demás.
-        details.addEventListener('toggle', () => {
-          if (details.open) items.forEach((other) => { if (other !== details) other.open = false; });
-        });
-        return;
-      }
-
-      summary.addEventListener('click', (e) => {
-        e.preventDefault();
-        if (details.dataset.animating) return;
-        if (details.hasAttribute('open')) return close(details);
-        items.forEach((other) => { if (other !== details) close(other); });
-        open(details);
-      });
-    });
-  })();
-</script>
+<style>
+  .faq-grid { columns: 1; column-gap: 24px; }
+  @media (min-width: 860px) { .faq-grid { columns: 2; } }
+  @media (min-width: 1200px) { .faq-grid { columns: 3; } }
+  .faq-card {
+    break-inside: avoid;
+    margin-bottom: 24px;
+    padding: clamp(22px, 2.6vw, 30px);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    border-top: 4px solid var(--color-accent);
+  }
+  .faq-card.night { background: var(--color-night); border-top-color: #ffb48a; }
+  .faq-n {
+    font-family: var(--font-serif);
+    font-weight: 800;
+    font-size: 30px;
+    line-height: 1;
+    color: var(--color-accent);
+    font-variant-numeric: tabular-nums;
+  }
+</style>

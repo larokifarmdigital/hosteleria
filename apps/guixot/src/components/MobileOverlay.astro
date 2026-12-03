@@ -1,9 +1,14 @@
 ---
-import { t, localizedPath } from '@hosteleria/i18n-utils';
-import { splitLastWord } from '@hosteleria/utils';
+import { localizedPath } from '@hosteleria/i18n-utils';
 import type { LocaleRef, Restaurant } from '@hosteleria/content-client';
-import IconClose from '@hosteleria/ui/icons/IconClose.astro';
-import { resolveBookingAction } from '@hosteleria/utils';
+import { copyFor } from '../lib/copy';
+import { telHref } from '../lib/location';
+import Icon from './Icon.astro';
+import xIcon from '../assets/icons/x.svg?raw';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+import whatsappIcon from '../assets/icons/whatsapp.svg?raw';
+import envelopeIcon from '../assets/icons/envelope.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -16,6 +21,9 @@ interface Props {
   bookingEmail: string;
   hrefPrefix?: string;
   langSwitcherPath?: string;
+  mode?: 'single' | 'home' | 'space';
+  spaces?: { href: string; label: string; current?: boolean }[];
+  homeHref?: string;
 }
 
 const {
@@ -28,48 +36,43 @@ const {
   bookingPhone,
   bookingEmail,
   hrefPrefix = '',
-  langSwitcherPath = '/'
+  langSwitcherPath = '/',
+  mode = 'single',
+  spaces = [],
+  homeHref
 } = Astro.props;
 
-const nav = restaurant.textosNav ?? {};
-
-const A11Y: Record<string, { close: string; menu: string; language: string }> = {
-  es: { close: 'Cerrar menú', menu: 'Menú', language: 'Idioma' },
-  en: { close: 'Close menu', menu: 'Menu', language: 'Language' },
-  ca: { close: 'Tancar menú', menu: 'Menú', language: 'Idioma' }
-};
-const a11y = A11Y[locale] ?? A11Y.es;
+const c = copyFor(locale);
+const CONTACT: Record<string, string> = { es: 'Contacto', ca: 'Contacte', en: 'Contact' };
+const a11y = { close: c.closeMenu, menu: c.sections, nav: c.sections, contact: CONTACT[locale] ?? CONTACT.es, language: c.language };
 
 const localesUi = activeLocales.length
   ? activeLocales
   : [{ codigo: defaultLocale, nombre: defaultLocale }];
 
 const partes = restaurant.nombre.match(/^(Casa|La|El)?\s?(.*)$/);
-const brandStart = partes?.[1] ?? '';
+const brandStart = partes?.[1] ? `${partes[1]} ` : '';
 const brandRest = partes?.[2] ?? restaurant.nombre;
 
+const groupsOn = restaurant.gruposActivo !== false && Boolean(restaurant.gruposTitulo?.length);
+const sectionLinks = mode === 'home'
+  ? [{ href: `${hrefPrefix}#about`, label: c.navPlace }, ...(groupsOn ? [{ href: `${hrefPrefix}#groups`, label: c.navGroups }] : []), { href: `${hrefPrefix}#visit`, label: c.navVisit }]
+  : mode === 'space'
+    ? [{ href: `${hrefPrefix}#menu`, label: c.navToday }, { href: `${hrefPrefix}#gallery`, label: c.navGallery }, { href: `${hrefPrefix}#visit`, label: c.navVisit }]
+    : [
+        { href: `${hrefPrefix}#menu`, label: c.navToday },
+        { href: `${hrefPrefix}#about`, label: c.navPlace },
+        { href: `${hrefPrefix}#gallery`, label: c.navGallery },
+        ...(groupsOn ? [{ href: `${hrefPrefix}#groups`, label: c.navGroups }] : []),
+        { href: `${hrefPrefix}#visit`, label: c.navVisit }
+      ];
 const links = [
-  { href: `${hrefPrefix}#about`, label: t(nav.linkLocal, locale, defaultLocale) || 'Historia' },
-  { href: `${hrefPrefix}#plates`, label: t(nav.linkCocina, locale, defaultLocale) || 'Carta' },
-  { href: `${hrefPrefix}#wines`, label: t(nav.linkVinos, locale, defaultLocale) || 'Vinos' },
-  { href: `${hrefPrefix}#gallery`, label: t(nav.linkGaleria, locale, defaultLocale) || 'Galería' }
+  ...(mode === 'space' && homeHref ? [{ href: homeHref, label: c.homeLink }] : []),
+  ...sectionLinks,
+  ...spaces.filter(sp => !sp.current).map(sp => ({ href: sp.href, label: sp.label }))
 ];
-const bookingAction = resolveBookingAction(restaurant, locale, hrefPrefix);
-const reservarLabel = t(nav.linkReservar, locale, defaultLocale) || 'Reservar';
 ---
 
-<!--
-  Guixot MobileOverlay v3: brasserie parisina editorial. Rediseño con más
-  jerarquía visual y aire, manteniendo cream + navy.
-
-  Layout:
-    · Header eyebrow + brand + X, hairline sutil
-    · Nav como "carta": cada link con número serif brass a la izq + label
-      serif ink (última palabra italic accent), flecha en hover
-    · CTA outline navy con flecha
-    · Footer: eyebrow "Contacto" + links serif alineados, idiomas
-      con underline sutil en el activo
--->
 <div
   id='mobileOverlay'
   role='dialog'
@@ -79,150 +82,156 @@ const reservarLabel = t(nav.linkReservar, locale, defaultLocale) || 'Reservar';
   data-open='false'
   class="fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-bg
          py-6 px-(--gap) pb-10
-         opacity-0 pointer-events-none
-         transition-opacity duration-[220ms] ease-out
-         data-[open='true']:opacity-100 data-[open='true']:pointer-events-auto
+         opacity-0 pointer-events-none -translate-y-3
+         transition-[opacity,transform] duration-[260ms] ease-out
+         data-[open='true']:opacity-100 data-[open='true']:pointer-events-auto data-[open='true']:translate-y-0
          motion-reduce:transition-none motion-reduce:duration-0"
 >
-  <!-- Header: brand centrado + close en corner -->
-  <div class='flex justify-between items-center pb-5'>
-    <span class='font-serif text-ink font-medium text-[22px] leading-none tracking-tight'>
+  <div class='flex justify-between items-center gap-4'>
+    <span class='font-serif text-ink font-semibold text-[28px] leading-none'>
       {
         brandStart ? (
           <>
             {brandStart}{' '}
-            <em class='italic text-accent font-normal'>{brandRest}</em>
+            <em class='not-italic text-warm font-normal'>{brandRest}</em>
           </>
         ) : (
           restaurant.nombre
         )
       }
     </span>
-    <button
-      id='mobileCloseBtn'
-      aria-label={a11y.close}
-      class='flex items-center justify-center w-11 h-11 -mr-2.5 bg-transparent border border-line-strong/50 rounded-full text-ink cursor-pointer transition-[color,border-color,transform] duration-300 hover:text-accent hover:border-accent hover:rotate-90'
-    >
-      <IconClose />
-    </button>
+
+    <div class='flex items-center gap-3'>
+      <button
+        id='mobileCloseBtn'
+        type='button'
+        aria-label={a11y.close}
+        class='flex items-center justify-center w-11 h-11 -mr-2 rounded-[6px] bg-transparent border border-line-strong text-ink cursor-pointer transition-colors duration-200 hover:bg-surface-2'
+      >
+        <Icon svg={xIcon} size={20} />
+      </button>
+    </div>
   </div>
 
-  <!-- Nav: links serif centrados con hairline entre secciones. Sin números,
-       sin flechas — más editorial y limpio. Toda la lista respira en el
-       centro del viewport. -->
-  <nav aria-label={a11y.menu} class='flex-1 flex flex-col justify-center'>
-    <ul class='flex flex-col text-center border-y border-line-strong/25 divide-y divide-line-strong/20'>
-      {
-        links.map(link => {
-          const { head, tail } = splitLastWord(link.label);
-          return (
-            <li>
-              <a
-                href={link.href}
-                class='group block py-5 cursor-pointer'
-              >
-                <span class='font-serif text-ink font-medium text-[clamp(32px,7.5vw,44px)] leading-[1.1] tracking-tight transition-colors duration-300 group-hover:text-accent'>
-                  {tail ? (
-                    <>
-                      {head}{' '}
-                      <em class='italic text-accent font-normal transition-colors duration-300 group-hover:text-accent-hover'>
-                        {tail}
-                      </em>
-                    </>
-                  ) : (
-                    link.label
-                  )}
-                </span>
-              </a>
-            </li>
-          );
-        })
-      }
-    </ul>
+  <nav aria-label={a11y.nav} class='flex-1 flex flex-col justify-center py-4'>
+    {
+      links.map((link, i) => (
+        <a
+          href={link.href}
+          style={`--d: ${0.05 + i * 0.05}s`}
+          class="group flex items-center justify-between gap-3 py-3.5 border-b border-line last:border-b-0
+                 opacity-0 translate-y-3
+                 transition-[opacity,transform] duration-[220ms] ease-out
+                 cursor-pointer
+                 group-data-[open='true']/overlay:opacity-100 group-data-[open='true']/overlay:translate-y-0 group-data-[open='true']/overlay:[transition-delay:var(--d)] group-data-[open='true']/overlay:duration-[420ms]
+                 motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0"
+        >
+          <span class='font-serif font-semibold text-ink text-[clamp(28px,7.4vw,40px)] leading-[1.1] tracking-[-0.015em] transition-colors duration-200 group-hover:text-accent'>
+            {link.label}
+          </span>
+          <Icon svg={arrowRightIcon} size={22} class='text-accent transition-transform duration-200 group-hover:translate-x-1' />
+        </a>
+      ))
+    }
   </nav>
 
-  <!-- CTA outline navy, texto+flecha centrados juntos -->
-  {bookingAction && (
-    <div class='pt-8'>
+  {bookingPhone && (
+    <div
+      class="pt-2 pb-6
+             opacity-0 translate-y-3
+             transition-[opacity,transform] duration-[220ms] ease-out
+             group-data-[open='true']/overlay:opacity-100 group-data-[open='true']/overlay:translate-y-0
+             group-data-[open='true']/overlay:[transition-delay:0.28s] group-data-[open='true']/overlay:duration-[420ms]
+             motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0"
+    >
       <a
-        href={bookingAction.href}
-        target={bookingAction.external ? '_blank' : undefined}
-        rel={bookingAction.external ? 'noopener' : undefined}
-        class='group flex items-center justify-center gap-3 py-4 px-6 bg-transparent border border-accent rounded-md font-sans font-semibold uppercase text-[13px] tracking-[0.22em] cursor-pointer transition-[background-color,color] duration-300 text-accent hover:bg-accent hover:text-bg'
+        href={telHref(bookingPhone)}
+        class='w-full flex items-center justify-center gap-3 py-4 px-6 bg-accent text-white rounded-[6px] font-sans font-semibold text-[16px] min-h-[52px] transition-[background-color] duration-200 hover:bg-accent-hover cursor-pointer'
       >
-        <span>{bookingAction.label ?? reservarLabel}</span>
-        <span aria-hidden='true' class='transition-transform duration-300 group-hover:translate-x-1'>→</span>
+        <Icon svg={phoneIcon} size={19} />
+        <span>{c.call}</span>
       </a>
     </div>
   )}
 
-  <!-- Footer: contacto centrado + idiomas discretos -->
-  <div class='flex flex-col items-center gap-5 pt-8 mt-6 border-t border-line-strong/25 text-center'>
-    <div class='flex flex-col'>
-      {
-        bookingPhone && (
+  <div class='pt-6 border-t border-line/70'>
+    <p class='label mb-3'>{a11y.contact}</p>
+
+    <ul class='flex flex-col gap-3'>
+      {bookingPhone && (
+        <li>
           <a
-            href={`tel:${bookingPhone}`}
-            class='inline-flex items-center justify-center min-h-[40px] font-serif text-ink text-[17px] leading-[1.4] transition-colors duration-300 hover:text-accent cursor-pointer'
+            href={telHref(bookingPhone)}
+            class='flex items-center gap-3.5 min-h-[44px] group cursor-pointer'
           >
-            {bookingPhone}
+            <span class='shrink-0 flex items-center justify-center w-9 h-9 rounded-[6px] bg-surface border border-line text-accent transition-colors duration-200 group-hover:bg-warm-soft'>
+              <Icon svg={phoneIcon} size={16} />
+            </span>
+            <span class='font-sans text-ink-soft text-[16px] transition-colors duration-200 group-hover:text-ink'>
+              {bookingPhone}
+            </span>
           </a>
-        )
-      }
-      {
-        waHref && (
+        </li>
+      )}
+      {waHref && whatsappRaw && (
+        <li>
           <a
             href={waHref}
             target='_blank'
             rel='noopener'
-            class='inline-flex items-center justify-center min-h-[40px] font-serif text-ink text-[17px] leading-[1.4] transition-colors duration-300 hover:text-accent cursor-pointer'
+            class='flex items-center gap-3.5 min-h-[44px] group cursor-pointer'
           >
-            WhatsApp <span class='text-dim mx-1'>·</span> {whatsappRaw}
+            <span class='shrink-0 flex items-center justify-center w-9 h-9 rounded-[6px] bg-surface border border-line text-accent transition-colors duration-200 group-hover:bg-warm-soft'>
+              <Icon svg={whatsappIcon} size={16} />
+            </span>
+            <span class='font-sans text-ink-soft text-[16px] transition-colors duration-200 group-hover:text-ink'>
+              {whatsappRaw}
+            </span>
           </a>
-        )
-      }
-      {
-        bookingEmail && (
+        </li>
+      )}
+      {bookingEmail && (
+        <li>
           <a
             href={`mailto:${bookingEmail}`}
-            class='inline-flex items-center justify-center min-h-[40px] font-serif text-ink text-[17px] leading-[1.4] transition-colors duration-300 hover:text-accent cursor-pointer'
+            class='flex items-center gap-3.5 min-h-[44px] group cursor-pointer'
           >
-            {bookingEmail}
+            <span class='shrink-0 flex items-center justify-center w-9 h-9 rounded-[6px] bg-surface border border-line text-accent transition-colors duration-200 group-hover:bg-warm-soft'>
+              <Icon svg={envelopeIcon} size={16} />
+            </span>
+            <span class='font-sans text-ink-soft text-[16px] transition-colors duration-200 group-hover:text-ink break-all'>
+              {bookingEmail}
+            </span>
           </a>
-        )
-      }
-    </div>
+        </li>
+      )}
+    </ul>
 
-    {
-      localesUi.length > 1 && (
-        <div
-          aria-label={a11y.language}
-          class='flex items-center gap-3 font-sans font-semibold uppercase text-[12.5px] tracking-[0.24em] pt-2'
-        >
-          {localesUi.map((l, i) => (
-            <>
-              {i > 0 && <span class='text-line-strong opacity-70 select-none'>·</span>}
-              <a
-                href={
-                  l.codigo === locale
-                    ? '#'
-                    : localizedPath(langSwitcherPath, l.codigo, defaultLocale)
-                }
-                class:list={[
-                  'inline-flex items-center min-h-[44px] px-2 transition-colors duration-300',
-                  l.codigo === locale
-                    ? 'text-accent underline underline-offset-8 pointer-events-none'
-                    : 'text-ink-soft hover:text-ink cursor-pointer'
-                ]}
-                aria-current={l.codigo === locale ? 'true' : undefined}
-              >
-                {l.codigo.toUpperCase()}
-              </a>
-            </>
+    {localesUi.length > 1 && (
+      <div class='mt-6 pt-5 border-t border-line'>
+        <p class='label mb-3'>{a11y.language}</p>
+        <ul class='flex flex-wrap gap-2 list-none'>
+          {localesUi.map((l) => (
+            <li>
+              {l.codigo === locale ? (
+                <span aria-current='true' class='inline-flex items-center min-h-[44px] px-4 rounded-[6px] bg-ink text-bg font-sans font-semibold text-[15px]'>
+                  {l.nombre || l.codigo.toUpperCase()}
+                </span>
+              ) : (
+                <a
+                  href={localizedPath(langSwitcherPath, l.codigo, defaultLocale)}
+                  lang={l.codigo}
+                  hreflang={l.codigo}
+                  class='inline-flex items-center min-h-[44px] px-4 rounded-[6px] border border-line-strong text-ink font-sans font-semibold text-[15px] cursor-pointer transition-colors duration-200 hover:bg-surface-2'
+                >
+                  {l.nombre || l.codigo.toUpperCase()}
+                </a>
+              )}
+            </li>
           ))}
-        </div>
-      )
-    }
+        </ul>
+      </div>
+    )}
   </div>
 </div>
 
@@ -235,9 +244,7 @@ const reservarLabel = t(nav.linkReservar, locale, defaultLocale) || 'Reservar';
 
     overlay.classList.add('group/overlay');
 
-    // aria-modal no retiene el Tab: mientras el menú está abierto, el resto de
-    // la página queda inerte. La barra de acciones gestiona su propio inert y
-    // queda tapada por el menú.
+    // aria-modal no retiene el Tab: el resto de la página queda inerte (la barra de acciones gestiona su propio inert).
     const background = () =>
       Array.from(document.body.children).filter(
         el => el !== overlay && el.id !== 'actionBar' && !/^(SCRIPT|STYLE|ASTRO-DEV-TOOLBAR)$/.test(el.tagName)

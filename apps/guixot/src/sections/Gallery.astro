@@ -1,9 +1,17 @@
 ---
-import { t } from '@hosteleria/i18n-utils';
-import { img } from '../lib/content';
+import { responsive } from '../lib/images';
+import { t, stripEmphasis } from '@hosteleria/i18n-utils';
+import type { CampoI18n } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
-import SectionHeading from '../components/SectionHeading.astro';
+import { copyFor, fill } from '../lib/copy';
+import { img } from '../lib/content';
+import { videoOf } from '../lib/media';
+import Rich from '@hosteleria/ui/components/Rich.astro';
 import Icon from '../components/Icon.astro';
+import arrowLeftIcon from '../assets/icons/arrow-left.svg?raw';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import playIcon from '../assets/icons/play.svg?raw';
+import xIcon from '../assets/icons/x.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -13,153 +21,204 @@ interface Props {
 }
 
 const { restaurant, espacio, locale, defaultLocale } = Astro.props;
-
+const c = copyFor(locale);
 const sec = restaurant.textosSecciones ?? {};
-const title = t(sec.galeriaTitulo, locale, defaultLocale) || 'El local';
+const eyebrow = t(sec.galeriaEyebrow, locale, defaultLocale) || c.galleryEyebrow;
+const title = t(sec.galeriaTitulo, locale, defaultLocale) || c.galleryTitle;
 
-const galleryFallback = [
-  '/img/gal-table.jpg', '/img/gal-room.jpg', '/img/gal-soup.jpg',
-  '/img/gal-martini.jpg', '/img/cellar.jpg', '/img/pass.jpg',
-  '/img/glass.jpg', '/img/hire.jpg', '/img/kitchen.jpg'
-];
-const images = espacio.galeria?.length
-  ? espacio.galeria.map((g) => img.url(g) ?? '/img/gal-room.jpg')
-  : galleryFallback;
-
-// Rejilla de 4 columnas: la 1.ª foto ocupa 2×2 y la 5.ª dos filas. Según cuántas
-// fotos haya, la última fila puede quedar coja: la última foto se ensancha lo
-// justo para cerrarla.
-const cellsOf = (i: number) => (i === 0 ? 4 : i === 4 ? 2 : 1);
-const cells = images.reduce((sum, _, i) => sum + cellsOf(i), 0);
-const gap = (4 - (cells % 4)) % 4;
-const lastSpan = images.length > 5 ? ['', 'min-[901px]:col-span-2', 'min-[901px]:col-span-3', 'min-[901px]:col-span-4'][gap] : '';
-// En dos columnas (tablet) la 1.ª ocupa la fila entera: con un número par de fotos sobra un hueco.
-const lastSpanTablet = images.length > 1 && images.length % 2 === 0 ? 'max-[900px]:col-span-2 max-[600px]:col-span-1' : '';
-
-const T = {
-  es: { photo: 'Foto {n} de {total}', open: 'Ampliar foto {n} de {total}', viewer: 'Galería de fotos', close: 'Cerrar', prev: 'Foto anterior', next: 'Foto siguiente' },
-  ca: { photo: 'Foto {n} de {total}', open: 'Ampliar foto {n} de {total}', viewer: 'Galeria de fotos', close: 'Tancar', prev: 'Foto anterior', next: 'Foto següent' },
-  en: { photo: 'Photo {n} of {total}', open: 'Enlarge photo {n} of {total}', viewer: 'Photo gallery', close: 'Close', prev: 'Previous photo', next: 'Next photo' }
-};
-const tt = T[locale as keyof typeof T] ?? T.es;
-const fill = (template: string, n: number) =>
-  template.replace('{n}', String(n)).replace('{total}', String(images.length));
-
-const viewerBtnCls =
-  'flex items-center justify-center w-12 h-12 rounded-full bg-white/10 text-white border border-white/25 cursor-pointer transition-colors duration-200 hover:bg-white/25 focus-visible:outline-white';
+// Alto fijo y ancho según la foto: la tira alterna verticales y horizontales sin recortar de más.
+const photos = (await Promise.all((espacio.galeria ?? []).map(async (image) => {
+  const url = img.url(image);
+  if (!url) return null;
+  const [tile, full] = await Promise.all([responsive(url, '(min-width: 768px) 34vw, 82vw', [400, 800, 1200]), responsive(url, '92vw')]);
+  if (!tile || !full) return null;
+  const ratio = tile.width && tile.height ? tile.width / tile.height : 1;
+  return {
+    tile,
+    full,
+    wide: ratio >= 1.15,
+    alt: t((image as { alt?: CampoI18n }).alt, locale, defaultLocale),
+    video: videoOf(image)
+  };
+}))).filter((p): p is NonNullable<typeof p> => Boolean(p));
+const total = photos.length;
+const label = (n: number) => c.slideOf.replace('{n}', String(n)).replace('{total}', String(total));
 ---
 
-<!-- Galería de Guixot: rejilla asimétrica; cada foto se amplía en un visor. -->
-<section id='gallery' class='section-y px-(--gap)'>
-  <div class='mx-auto max-w-[var(--max)]'>
-    <SectionHeading eyebrow={t(sec.galeriaEyebrow, locale, defaultLocale)} title={title} class='mb-14 max-[900px]:mb-10' />
+{total > 0 && (
+<section id='gallery' aria-labelledby='gallery-title' class='section-y overflow-x-clip'>
+  <div class='px-(--gap)'>
+    <div class='mx-auto max-w-[var(--max)] flex flex-wrap items-end justify-between gap-6 mb-8 reveal'>
+      <div>
+        <p class='eyebrow mb-4'>{eyebrow}</p>
+        <h2 id='gallery-title' class='h-section'><Rich text={title} /></h2>
+      </div>
+    </div>
+  </div>
 
-    <ul class='stagger list-none grid grid-cols-4 gap-3 auto-rows-[190px] max-[900px]:grid-cols-2 max-[900px]:auto-rows-[170px] max-[600px]:grid-cols-1 max-[600px]:auto-rows-[240px]'>
-      {images.map((src, i) => (
-        <li
-          data-reveal='zoom'
-          class:list={[
-            'reveal',
-            i === 0 && 'col-span-2 row-span-2 max-[900px]:row-span-1 max-[600px]:col-span-1',
-            i === 4 && 'row-span-2 max-[900px]:row-span-1',
-            i === images.length - 1 && i !== 0 && [lastSpan, lastSpanTablet]
-          ]}
-        >
+  <div role='region' aria-roledescription={c.carousel} aria-label={c.viewer} data-carousel data-loop>
+    <ul class='rail px-(--gap) scroll-px-(--gap) list-none [--rail-gap:14px] pb-2' data-rail tabindex='0' aria-label={stripEmphasis(title)}>
+      {photos.map((p, i) => (
+        <li class:list={['h-[clamp(280px,46vh,480px)]', p.wide ? 'aspect-[4/3]' : 'aspect-[3/4]']} aria-roledescription={c.slide} aria-label={label(i + 1)}>
           <button
             type='button'
-            data-gallery-item={i}
-            aria-label={fill(tt.open, i + 1)}
-            class='group block w-full h-full overflow-hidden bg-surface cursor-pointer rounded-[var(--radius-card)] focus-visible:outline-[3px] focus-visible:outline-white focus-visible:-outline-offset-[5px] focus-visible:ring-2 focus-visible:ring-accent'
+            class='group relative block h-full w-full overflow-clip rounded-[var(--radius-card)] bg-surface-2 cursor-pointer'
+            data-open={i}
+            aria-label={p.video ? fill(c.watchVideo, { alt: p.alt || label(i + 1) }) : fill(c.zoomPhoto, { alt: p.alt || label(i + 1) })}
+            aria-haspopup='dialog'
           >
-            <img
-              src={src} alt='' loading='lazy' decoding='async'
-              class='w-full h-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(.2,.6,.2,1)] group-hover:scale-[1.05] motion-reduce:transition-none motion-reduce:group-hover:scale-100'
-            />
+            <img src={p.tile.src} srcset={p.tile.srcset} sizes={p.tile.sizes} width={p.tile.width} height={p.tile.height} alt='' loading='lazy' decoding='async' class='h-full w-full object-cover transition-[scale,filter] duration-700 ease-out group-hover:scale-[1.04]' />
+            {p.video && (
+              <span class='absolute inset-0 grid place-items-center' aria-hidden='true'>
+                <span class='grid place-items-center size-16 rounded-full bg-night/80 text-cream'><Icon svg={playIcon} size={26} /></span>
+              </span>
+            )}
           </button>
         </li>
       ))}
     </ul>
+    <div class='px-(--gap) mt-5'>
+      <div class='mx-auto max-w-[var(--max)] flex items-center justify-end gap-3 text-ink'>
+        <span class='text-[14px] tabular-nums text-muted' data-count data-template={c.slideOf} aria-live='polite' aria-atomic='true'>{label(1)}</span>
+        <button type='button' class='round-btn' data-prev aria-label={c.prev}><Icon svg={arrowLeftIcon} size={20} /></button>
+        <button type='button' class='round-btn' data-next aria-label={c.next}><Icon svg={arrowRightIcon} size={20} /></button>
+      </div>
+    </div>
   </div>
+
+  <dialog class='viewer night' aria-label={c.viewer} data-viewer>
+    <div class='viewer-frame'>
+      <div class='flex items-center justify-between gap-4 px-5 py-3'>
+        <span class='text-[14px] tabular-nums text-cream/80' data-viewer-count aria-live='polite'></span>
+        <button type='button' class='round-btn text-cream' data-viewer-close aria-label={c.close}><Icon svg={xIcon} size={20} /></button>
+      </div>
+      <figure class='viewer-stage'>
+        <img alt='' class='viewer-media' data-viewer-img />
+        <video controls playsinline class='viewer-media hidden' data-viewer-video></video>
+        <figcaption class='viewer-caption' data-viewer-caption></figcaption>
+      </figure>
+      <div class='flex items-center justify-center gap-4 py-3'>
+        <button type='button' class='round-btn text-cream' data-viewer-prev aria-label={c.prev}><Icon svg={arrowLeftIcon} size={20} /></button>
+        <button type='button' class='round-btn text-cream' data-viewer-next aria-label={c.next}><Icon svg={arrowRightIcon} size={20} /></button>
+      </div>
+    </div>
+    <script type='application/json' data-viewer-items set:html={JSON.stringify(photos.map(p => ({ src: p.full.src, srcset: p.full.srcset, alt: p.alt, video: p.video?.url, poster: p.full.src })))} />
+  </dialog>
 </section>
+)}
 
-<dialog
-  id='lightbox'
-  aria-label={tt.viewer}
-  data-photo-label={tt.photo}
-  class='fixed inset-0 m-0 w-screen h-dvh max-w-none max-h-none p-0 bg-[rgb(18_22_30/0.95)] text-white backdrop:bg-transparent
-         open:grid grid-rows-[auto_1fr_auto]'
->
-  <div class='flex items-center justify-between gap-4 p-4'>
-    <p data-lightbox-count aria-live='polite' class='font-sans text-[15px] text-white/85 tabular-nums pl-2'></p>
-    <button type='button' data-lightbox-close aria-label={tt.close} class={viewerBtnCls}>
-      <Icon name='close' />
-    </button>
-  </div>
-  <div class='min-h-0 flex items-center justify-center px-4' data-lightbox-stage>
-    <img src='' alt='' class='max-w-full max-h-full object-contain rounded-[8px]' />
-  </div>
-  <div class='flex items-center justify-center gap-4 p-4'>
-    <button type='button' data-lightbox-prev aria-label={tt.prev} class={viewerBtnCls}>
-      <Icon name='arrow-left' />
-    </button>
-    <button type='button' data-lightbox-next aria-label={tt.next} class={viewerBtnCls}>
-      <Icon name='arrow' />
-    </button>
-  </div>
-</dialog>
+<style>
+  .viewer {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .viewer-frame {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100%;
+  }
+  .viewer-stage {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 0 clamp(12px, 5vw, 72px);
+  }
+  /* Alto en dvh: un max-height en % dentro de la rejilla no limitaba la foto y el visor hacía scroll. */
+  .viewer-media {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: min(100%, 1400px);
+    max-height: calc(100dvh - 190px);
+    object-fit: contain;
+    border-radius: 8px;
+  }
+  .viewer-media.hidden { display: none; }
+  .viewer-caption {
+    max-width: 60ch;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.4;
+    color: rgb(249 243 189 / 0.9);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .viewer-caption:empty { display: none; }
+  :global(html.viewer-open) { overflow: hidden; }
+  .viewer[open] { animation: viewer-in .28s var(--ease-out); }
+  .viewer::backdrop { background: rgb(22 1 0 / 0.85); }
+  @keyframes viewer-in { from { opacity: 0; scale: 0.98; } }
+</style>
 
-<script is:inline>
-  (function () {
-    const lb = document.getElementById('lightbox');
-    const items = Array.from(document.querySelectorAll('[data-gallery-item]'));
-    if (!lb || !items.length || typeof lb.showModal !== 'function') return;
-
-    const image = lb.querySelector('[data-lightbox-stage] img');
-    const count = lb.querySelector('[data-lightbox-count]');
-    const sources = items.map((item) => item.querySelector('img').src);
+<script>
+  document.querySelectorAll<HTMLElement>('#gallery').forEach((section) => {
+    const dialog = section.querySelector<HTMLDialogElement>('[data-viewer]');
+    if (!dialog) return;
+    const items = JSON.parse(dialog.querySelector('[data-viewer-items]')?.textContent || '[]') as { src: string; srcset?: string; alt: string; video?: string; poster: string }[];
+    const image = dialog.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+    const video = dialog.querySelector<HTMLVideoElement>('[data-viewer-video]')!;
+    const caption = dialog.querySelector<HTMLElement>('[data-viewer-caption]')!;
+    const counter = dialog.querySelector<HTMLElement>('[data-viewer-count]')!;
+    const template = section.querySelector<HTMLElement>('[data-count]')?.dataset.template ?? '{n} / {total}';
     let index = 0;
-    let opener = null;
+    let opener: HTMLElement | null = null;
 
-    const show = (next) => {
-      index = (next + sources.length) % sources.length;
-      image.src = sources[index];
-      count.textContent = lb.dataset.photoLabel
-        .replace('{n}', index + 1)
-        .replace('{total}', sources.length);
+    const show = (i: number) => {
+      index = (i + items.length) % items.length;
+      const item = items[index];
+      video.pause();
+      if (item.video) {
+        image.classList.add('hidden');
+        video.classList.remove('hidden');
+        video.src = item.video;
+        video.poster = item.poster;
+        video.setAttribute('aria-label', item.alt);
+      } else {
+        video.classList.add('hidden');
+        video.removeAttribute('src');
+        image.classList.remove('hidden');
+        image.src = item.src;
+        if (item.srcset) image.srcset = item.srcset;
+        image.sizes = '92vw';
+        image.alt = item.alt;
+      }
+      caption.textContent = item.alt;
+      counter.textContent = template.replace('{n}', String(index + 1)).replace('{total}', String(items.length));
     };
 
-    items.forEach((item, i) => {
-      item.addEventListener('click', () => {
-        opener = item;
-        show(i);
-        lb.showModal();
-      });
+    // Delegado: las copias del carrusel infinito se crean en otro script y no traen los listeners.
+    section.addEventListener('click', (e) => {
+      const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-open]');
+      if (!button) return;
+      opener = button;
+      show(Number(button.dataset.open));
+      document.documentElement.classList.add('viewer-open');
+      dialog.showModal();
     });
-
-    lb.querySelector('[data-lightbox-close]').addEventListener('click', () => lb.close());
-    lb.querySelector('[data-lightbox-prev]').addEventListener('click', () => show(index - 1));
-    lb.querySelector('[data-lightbox-next]').addEventListener('click', () => show(index + 1));
-    // Clic fuera de la foto (en el fondo) cierra.
-    lb.querySelector('[data-lightbox-stage]').addEventListener('click', (e) => {
-      if (e.target !== image) lb.close();
-    });
-    lb.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft') show(index - 1);
+    dialog.querySelector('[data-viewer-close]')?.addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-viewer-prev]')?.addEventListener('click', () => show(index - 1));
+    dialog.querySelector('[data-viewer-next]')?.addEventListener('click', () => show(index + 1));
+    dialog.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight') show(index + 1);
+      if (e.key === 'ArrowLeft') show(index - 1);
     });
-    lb.addEventListener('close', () => {
-      image.src = '';
-      opener?.focus();
-    });
-
-    // Deslizar en móvil.
-    let startX = null;
-    lb.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
-    lb.addEventListener('touchend', (e) => {
-      if (startX == null) return;
+    dialog.addEventListener('close', () => { video.pause(); document.documentElement.classList.remove('viewer-open'); opener?.focus(); });
+    let startX = 0;
+    dialog.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
+    dialog.addEventListener('touchend', (e) => {
       const dx = e.changedTouches[0].clientX - startX;
       if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
-      startX = null;
-    }, { passive: true });
-  })();
+    });
+  });
 </script>

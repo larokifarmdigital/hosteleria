@@ -2,7 +2,6 @@ import type { DayHours } from './queries';
 
 const DAY_INDEX: Record<DayHours['dia'], number> = { Su: 0, Mo: 1, Tu: 2, We: 3, Th: 4, Fr: 5, Sa: 6 };
 
-// Índice = Date.getDay() (0 = domingo).
 const DAY_NAMES: Record<string, string[]> = {
   es: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
   ca: ['diumenge', 'dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte'],
@@ -57,13 +56,11 @@ const STRINGS = {
 export type HoursStrings = { [K in keyof (typeof STRINGS)['es']]: string };
 
 export type WeekRow = {
-  /** Date.getDay() de los días de la fila: lo usa el script para marcar "hoy". */
   days: number[];
   name: string;
   shifts: string[];
 };
 
-// Cómo se nombra un tramo de días seguidos con el mismo horario.
 const RANGE = {
   es: { pair: '{a} y {b}', range: '{a} a {b}', all: 'Todos los días' },
   ca: { pair: '{a} i {b}', range: '{a} a {b}', all: 'Cada dia' },
@@ -73,9 +70,7 @@ const RANGE = {
 export type HoursUi = {
   hasHours: boolean;
   strings: HoursStrings;
-  /** Lunes → domingo, con los días seguidos de mismo horario en una sola fila. */
   week: WeekRow[];
-  /** Lo que lee HoursScript: turnos en minutos por día + textos. */
   config: {
     timeZone: string;
     days: Record<number, Array<[number, number]>>;
@@ -91,11 +86,7 @@ const toMinutes = (hhmm: string) => {
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/**
- * El sitio es estático: "hoy" y "abierto ahora" no se pueden resolver en el
- * build. Aquí solo se prepara la semana y la config; el estado lo calcula
- * HoursScript en el navegador, en la hora del local y no en la del visitante.
- */
+// Estático: "abierto ahora" lo calcula HoursScript en el navegador.
 export function buildHoursUi(horariosSemana: DayHours[] | undefined, locale: string): HoursUi {
   const strings: HoursStrings = STRINGS[locale as keyof typeof STRINGS] ?? STRINGS.es;
   const dayNames = DAY_NAMES[locale] ?? DAY_NAMES.es;
@@ -118,7 +109,6 @@ export function buildHoursUi(horariosSemana: DayHours[] | undefined, locale: str
     days[idx].sort((a, b) => a[0] - b[0]);
   }
 
-  // Días seguidos con el mismo horario se leen mejor juntos ("Lunes a viernes").
   const range = RANGE[locale as keyof typeof RANGE] ?? RANGE.es;
   const inEnglish = locale === 'en';
   const runs: Array<{ days: number[]; shifts: string[] }> = [];
