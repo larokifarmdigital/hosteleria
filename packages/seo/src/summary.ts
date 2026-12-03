@@ -9,21 +9,21 @@ const L = {
   es: {
     at: 'está en', spaces: (n: number, list: string) => `Tiene ${n} espacios: ${list}.`,
     services: 'Servicios', price: (p: number) => `Precio medio: unos ${p} € por persona.`,
-    bookLink: 'Reservas en línea en su web.', bookForm: 'Acepta reservas desde su web.',
+    bookLink: 'Acepta reservas en línea.', bookForm: 'Acepta reservas desde su web.',
     noBook: (tel: string) => `No hace reservas${tel ? `; para dudas o grupos, teléfono ${tel}` : ''}.`,
     tel: (tel: string) => `Teléfono: ${tel}.`, langs: 'Web en'
   },
   ca: {
     at: 'és a', spaces: (n: number, list: string) => `Té ${n} espais: ${list}.`,
     services: 'Serveis', price: (p: number) => `Preu mitjà: uns ${p} € per persona.`,
-    bookLink: 'Reserves en línia al seu web.', bookForm: 'Accepta reserves des del seu web.',
+    bookLink: 'Accepta reserves en línia.', bookForm: 'Accepta reserves des del seu web.',
     noBook: (tel: string) => `No fa reserves${tel ? `; per a dubtes o grups, telèfon ${tel}` : ''}.`,
     tel: (tel: string) => `Telèfon: ${tel}.`, langs: 'Web en'
   },
   en: {
     at: 'is at', spaces: (n: number, list: string) => `It has ${n} spaces: ${list}.`,
     services: 'Services', price: (p: number) => `Average price: about €${p} per person.`,
-    bookLink: 'Online booking on its website.', bookForm: 'Takes bookings through its website.',
+    bookLink: 'Takes online bookings.', bookForm: 'Takes bookings through its website.',
     noBook: (tel: string) => `No reservations${tel ? `; for questions or groups, call ${tel}` : ''}.`,
     tel: (tel: string) => `Phone: ${tel}.`, langs: 'Website in'
   }
@@ -48,6 +48,11 @@ const SERVICE: Record<string, Record<Lang, string>> = {
   aparcamiento: { es: 'aparcamiento cerca', ca: 'aparcament a prop', en: 'parking nearby' },
   a_domicilio: { es: 'comida a domicilio', ca: 'menjar a domicili', en: 'food delivery' }
 };
+
+export function serviceLabel(key: string, locale: string): string {
+  const lang: Lang = locale === 'ca' || locale === 'en' ? locale : 'es';
+  return SERVICE[key]?.[lang] ?? key.replace(/_/g, ' ');
+}
 
 export function buildAiSummary(restaurant: Restaurant, locale: string, defaultLocale: string): string {
   const lang: Lang = locale === 'ca' || locale === 'en' ? locale : 'es';

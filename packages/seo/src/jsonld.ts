@@ -1,4 +1,5 @@
-import { buildAiSummary } from './summary.ts';
+import { buildAiSummary, serviceLabel } from './summary.ts';
+import { localizeBookingUrl } from '@hosteleria/utils';
 import { t, stripEmphasis, type CodigoIdioma } from '@hosteleria/i18n-utils';
 import type { ImageBuilder, Restaurant, DishCategory, Dish } from '@hosteleria/content-client';
 
@@ -90,6 +91,9 @@ export function buildRestaurantJsonLd(opts: BuildRestaurantJsonLdOpts) {
 
   const description = buildAiSummary(restaurant, locale, defaultLocale) || undefined;
 
+  const reservasUrl = contacto.reservasUrl?.trim();
+  const bookingUrl = restaurant.aceptaReservas !== false && reservasUrl ? localizeBookingUrl(reservasUrl, locale) : undefined;
+
   const priceFromMedio = restaurant.precioMedio
     ? '€'.repeat(Math.max(1, Math.min(4, Math.ceil(restaurant.precioMedio / 20))))
     : undefined;
@@ -136,10 +140,17 @@ export function buildRestaurantJsonLd(opts: BuildRestaurantJsonLdOpts) {
     ...(sameAs.length && { sameAs }),
     ...(restaurant.mapaUrl && { hasMap: restaurant.mapaUrl }),
     ...(menuId && { hasMenu: { '@id': menuId } }),
-    ...(restaurant.precioMedio && {
-      amenityFeature: (restaurant.serviciosExtras ?? []).map((s) => ({
+    ...(bookingUrl && {
+      potentialAction: {
+        '@type': 'ReserveAction',
+        target: { '@type': 'EntryPoint', urlTemplate: bookingUrl, inLanguage: locale },
+        result: { '@type': 'FoodEstablishmentReservation', name: restaurant.nombre }
+      }
+    }),
+    ...(restaurant.serviciosExtras?.length && {
+      amenityFeature: restaurant.serviciosExtras.map((s) => ({
         '@type': 'LocationFeatureSpecification',
-        name: s.replace(/_/g, ' '),
+        name: serviceLabel(s, locale),
         value: true
       }))
     })

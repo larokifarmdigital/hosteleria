@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { t, stripEmphasis } from '@hosteleria/i18n-utils';
 import { buildAiSummary } from './summary.ts';
+import { localizeBookingUrl } from '@hosteleria/utils';
 import type { RestaurantData } from '@hosteleria/content-client';
 
 const DIAS_ES: Record<string, string> = {
@@ -63,6 +64,8 @@ export function createLlmsGET({ fetchRestaurantData }: CreateLlmsOpts): APIRoute
 
     const nombre = restaurant.nombre;
     const resumen = buildAiSummary(restaurant, defaultLocale, defaultLocale);
+    const rawBooking = restaurant.contacto?.reservasUrl?.trim();
+    const reservasUrl = rawBooking ? localizeBookingUrl(rawBooking, defaultLocale) : '';
 
     const weekOf = (week: NonNullable<typeof restaurant.horariosSemana>) => week
       .map((d) => {
@@ -132,7 +135,7 @@ export function createLlmsGET({ fetchRestaurantData }: CreateLlmsOpts): APIRoute
 
 - **Nombre**: ${nombre}
 - **Dirección**: ${[dir.calle, `${dir.codigoPostal ?? ''} ${dir.ciudad ?? ''}`.trim(), dir.barrio ? `(${dir.barrio})` : '', dir.pais].filter(Boolean).join(', ')}
-${contacto.telefono ? `- **Teléfono**: ${contacto.telefono}\n` : ''}${contacto.whatsapp ? `- **WhatsApp**: ${contacto.whatsapp}\n` : ''}${contacto.email ? `- **Email**: ${contacto.email}\n` : ''}${restaurant.mostrarRedes && redes.instagram ? `- **Instagram**: ${redes.instagram}\n` : ''}${url ? `- **Web**: ${url}\n` : ''}${restaurant.precioMedio != null ? `- **Precio medio**: ${restaurant.precioMedio} € por persona (dos platos + bebida)\n` : ''}${restaurant.aceptaReservas != null ? `- **Reservas**: ${restaurant.aceptaReservas ? 'Sí, recomendadas' : 'No'}\n` : ''}${servicios.length ? `- **Servicios**: ${servicios.join(', ')}\n` : ''}${pagos.length ? `- **Formas de pago**: ${pagos.join(', ')}\n` : ''}
+${contacto.telefono ? `- **Teléfono**: ${contacto.telefono}\n` : ''}${contacto.whatsapp ? `- **WhatsApp**: ${contacto.whatsapp}\n` : ''}${contacto.email ? `- **Email**: ${contacto.email}\n` : ''}${restaurant.mostrarRedes && redes.instagram ? `- **Instagram**: ${redes.instagram}\n` : ''}${url ? `- **Web**: ${url}\n` : ''}${restaurant.precioMedio != null ? `- **Precio medio**: ${restaurant.precioMedio} € por persona (dos platos + bebida)\n` : ''}${restaurant.aceptaReservas != null ? `- **Reservas**: ${restaurant.aceptaReservas ? (reservasUrl ? `Sí, en línea: ${reservasUrl}` : 'Sí, recomendadas') : 'No'}\n` : ''}${servicios.length ? `- **Servicios**: ${servicios.join(', ')}\n` : ''}${pagos.length ? `- **Formas de pago**: ${pagos.join(', ')}\n` : ''}
 ## Horario semanal
 
 ${horarios}
