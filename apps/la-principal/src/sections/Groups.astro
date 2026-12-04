@@ -1,11 +1,42 @@
 ---
-import Rich from '@hosteleria/ui/components/Rich.astro';
+import { responsive } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
+import type { CampoI18n } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant } from '../lib/queries';
+import { copyFor } from '../lib/copy';
+import { telHref } from '../lib/location';
+import Icon from '../components/Icon.astro';
 import CtaButton from '../components/CtaButton.astro';
-import { resolveBookingAction } from '@hosteleria/utils';
-import GroupFeatures from '@hosteleria/ui/components/GroupFeatures.astro';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+import whatsappIcon from '../assets/icons/whatsapp.svg?raw';
+import envelopeIcon from '../assets/icons/envelope.svg?raw';
+import { buildWhatsAppHref } from '@hosteleria/utils';
+import babyIcon from '../assets/icons/baby.svg?raw';
+import cakeIcon from '../assets/icons/cake.svg?raw';
+import calendarCheckIcon from '../assets/icons/calendar-check.svg?raw';
+import cameraIcon from '../assets/icons/camera.svg?raw';
+import carIcon from '../assets/icons/car.svg?raw';
+import champagneIcon from '../assets/icons/champagne.svg?raw';
+import chefHatIcon from '../assets/icons/chef-hat.svg?raw';
+import clockIcon from '../assets/icons/clock.svg?raw';
+import coffeeIcon from '../assets/icons/coffee.svg?raw';
+import dogIcon from '../assets/icons/dog.svg?raw';
+import forkKnifeIcon from '../assets/icons/fork-knife.svg?raw';
+import giftIcon from '../assets/icons/gift.svg?raw';
+import leafIcon from '../assets/icons/leaf.svg?raw';
+import mapPinIcon from '../assets/icons/map-pin.svg?raw';
+import martiniIcon from '../assets/icons/martini.svg?raw';
+import microphoneStageIcon from '../assets/icons/microphone-stage.svg?raw';
+import musicNotesIcon from '../assets/icons/music-notes.svg?raw';
+import projectorScreenIcon from '../assets/icons/projector-screen.svg?raw';
+import starIcon from '../assets/icons/star.svg?raw';
+import sunIcon from '../assets/icons/sun.svg?raw';
+import usersIcon from '../assets/icons/users.svg?raw';
+import wheelchairIcon from '../assets/icons/wheelchair.svg?raw';
+import wifiHighIcon from '../assets/icons/wifi-high.svg?raw';
+import wineIcon from '../assets/icons/wine.svg?raw';
+import checkIcon from '../assets/icons/check.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -13,94 +44,82 @@ interface Props {
   defaultLocale: string;
 }
 
-const { restaurant, locale, defaultLocale } = Astro.props;
-if (restaurant.gruposActivo === false) return null;
-const gruposImgUrl = img.url(restaurant.gruposImagen) ?? '/img/hire.jpg';
-const eyebrow = t(restaurant.gruposEyebrow, locale, defaultLocale);
-const titulo = t(restaurant.gruposTitulo, locale, defaultLocale);
-const cta = t(restaurant.gruposCta, locale, defaultLocale);
+const FEATURE_ICON: Record<string, string> = {
+  users: usersIcon, chef: chefHatIcon, wine: wineIcon, clock: clockIcon, pin: mapPinIcon, star: starIcon,
+  cake: cakeIcon, champagne: champagneIcon, cocktail: martiniIcon, coffee: coffeeIcon, kitchen: forkKnifeIcon,
+  vegetarian: leafIcon, music: musicNotesIcon, stage: microphoneStageIcon, projector: projectorScreenIcon,
+  wifi: wifiHighIcon, camera: cameraIcon, gift: giftIcon, terrace: sunIcon, parking: carIcon,
+  accessible: wheelchairIcon, kids: babyIcon, pets: dogIcon, calendar: calendarCheckIcon
+};
 
-// Puntos destacados del backoffice (array de objects { texto: i18nStr }).
-// Se filtran los vacíos (por si el cliente crea items sin texto).
-const puntosDestacados = (restaurant.gruposDestacados ?? [])
-  .map(p => t(p.texto, locale, defaultLocale))
-  .filter(Boolean);
-const bookingAction = resolveBookingAction(restaurant, locale);
-const ctaLabel = bookingAction?.label ?? (cta || t(restaurant.textosNav?.linkReservar, locale, defaultLocale) || (locale === 'en' ? 'Book' : 'Reservar'));
+const { restaurant, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const tt = (v: CampoI18n | undefined) => t(v, locale, defaultLocale);
+const photo = await responsive(img.url(restaurant.gruposImagen), '(min-width: 961px) 40vw, 100vw');
+const photoAlt = tt((restaurant.gruposImagen as { alt?: CampoI18n } | undefined)?.alt);
+const contacto = restaurant.contacto ?? {};
+const contactCta = contacto.telefono?.trim()
+  ? { href: telHref(contacto.telefono), icon: phoneIcon, external: false }
+  : contacto.whatsapp?.trim()
+    ? { href: buildWhatsAppHref(contacto.whatsapp, restaurant.nombre, locale), icon: whatsappIcon, external: true }
+    : contacto.email?.trim()
+      ? { href: `mailto:${contacto.email.trim()}`, icon: envelopeIcon, external: false }
+      : contacto.reservasUrl?.trim()
+        ? { href: contacto.reservasUrl.trim(), icon: calendarCheckIcon, external: true }
+        : null;
+
+const titulo = tt(restaurant.gruposTitulo);
+const eyebrow = tt(restaurant.gruposEyebrow);
+
+const features = (restaurant.gruposFeatures ?? [])
+  .map(f => ({ icon: FEATURE_ICON[f.icon] ?? starIcon, label: tt(f.label), text: tt(f.texto) }))
+  .filter(f => f.label || f.text);
+const highlights = (restaurant.gruposDestacados ?? []).map(d => tt(d.texto)).filter(Boolean);
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { accentTitle } from '../lib/title';
 ---
 
-<!--
-  Groups: split editorial con imagen recuadrada tipo "postal" a la izquierda
-  y contenido a la derecha con tres puntos clave (capacidad · menú · reserva).
-  Fondo bg-2 para diferenciar del bg. Muy distinto del hero centrado con
-  imagen difuminada de casabella.
--->
-<section
-  id='groups'
-  class='py-[14vh] px-(--gap) bg-bg-2 border-y border-line max-[960px]:py-[10vh]'
->
-  <div
-    class='reveal grid mx-auto max-w-[var(--max)] grid-cols-[1.05fr_1fr] gap-[clamp(50px,7vw,100px)] items-center max-[960px]:grid-cols-1 max-[960px]:gap-10'
-  >
-    <!-- Imagen tipo postal: marco crema con sombra suave -->
-    <div
-      class='relative bg-bg p-3 shadow-[0_16px_44px_-12px_rgb(34_20_26/0.28),0_4px_10px_rgb(34_20_26/0.12)] max-[960px]:order-2'
-    >
-      <div class='aspect-[4/3] overflow-hidden bg-surface'>
-        <img
-          src={gruposImgUrl}
-          alt=''
-          class='w-full h-full object-cover'
-        />
-      </div>
-      <!-- Etiqueta esquina -->
-      {eyebrow && (
-        <div
-          class='absolute -top-3 -left-3 bg-accent text-bg px-3 py-1.5 rotate-[-3deg] font-serif italic text-[13px] shadow-[0_4px_10px_rgb(34_20_26/0.25)]'
-        >
-          {eyebrow}
-        </div>
+{titulo && restaurant.gruposActivo !== false && (
+  <section id='groups' aria-labelledby='groups-title' class='section-y px-(--gap) overflow-x-clip'>
+    <div class='mx-auto max-w-[var(--max)] grid gap-[clamp(36px,6vw,96px)] items-stretch min-[961px]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]'>
+      {photo && (
+        <figure class='reveal relative min-h-[320px] overflow-clip rounded-[var(--radius-lg)]' data-reveal='img'>
+          <img src={photo.src} srcset={photo.srcset} sizes={photo.sizes} width={photo.width} height={photo.height} alt={photoAlt} loading='lazy' decoding='async' class='absolute inset-0 h-full w-full object-cover' />
+        </figure>
       )}
-    </div>
-
-    <div class='flex flex-col gap-8 max-[960px]:order-1 max-[960px]:gap-6'>
-      {eyebrow && (
-        <div class='font-sans uppercase text-[11px] tracking-[0.28em] text-accent font-medium'>
-          {eyebrow}
-        </div>
-      )}
-
-      <h2
-        class='font-serif font-normal leading-[0.98] tracking-[-0.015em] text-[clamp(38px,5.2vw,72px)] max-w-[14ch]'
-      >
-        <Rich text={titulo} em='italic font-normal text-accent' />
-      </h2>
-
-      <!-- Puntos destacados del backoffice (opcional) -->
-      {puntosDestacados.length > 0 && (
-        <ul class='flex flex-col divide-y divide-line/70'>
-          {puntosDestacados.map(punto => (
-            <li class='flex items-baseline gap-4 py-4'>
-              <span class='font-serif italic text-accent-alt text-2xl leading-none shrink-0'>·</span>
-              <span class='font-sans text-ink-soft text-[15px]'>{punto}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <GroupFeatures features={restaurant.gruposFeatures} locale={locale} defaultLocale={defaultLocale} />
-
-      <div class='pt-2'>
-        {bookingAction && (
-          <CtaButton
-            href={bookingAction.href}
-            target={bookingAction.external ? '_blank' : undefined}
-            rel={bookingAction.external ? 'noopener' : undefined}
-          >
-            {ctaLabel}
-          </CtaButton>
+      <div class='reveal flex flex-col'>
+        {eyebrow && <p class='eyebrow mb-4'>{eyebrow}</p>}
+        <h2 id='groups-title' class='h-section'><Rich text={accentTitle(titulo)} /></h2>
+        {highlights.length > 0 && (
+          <ul class='mt-7 grid gap-x-6 gap-y-3 list-none sm:grid-cols-2'>
+            {highlights.map(h => (
+              <li class='flex items-start gap-3 text-[16.5px] leading-snug font-medium text-ink'>
+                <span class='mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-accent text-white'><Icon svg={checkIcon} size={14} /></span>
+                {h}
+              </li>
+            ))}
+          </ul>
+        )}
+        {features.length > 0 && (
+          <ol class='mt-8 list-none border-t-[1.5px] border-ink stagger'>
+            {features.map((f) => (
+              <li class='reveal grid grid-cols-[auto_1fr] items-start gap-x-5 gap-y-1 border-b border-line py-5'>
+                <span class='row-span-2 grid place-items-center size-12 rounded-full bg-night text-cream'><Icon svg={f.icon} size={22} /></span>
+                {f.label && <h3 class='font-serif font-medium text-[26px] leading-[1.1] text-ink'>{f.label}</h3>}
+                {f.text && <p class='text-ink-soft text-[16.5px] leading-[1.55]'>{f.text}</p>}
+              </li>
+            ))}
+          </ol>
+        )}
+        {contactCta && (
+          <div class='mt-8'>
+            <CtaButton href={contactCta.href} target={contactCta.external ? '_blank' : undefined} rel={contactCta.external ? 'noopener' : undefined}>
+              {t(restaurant.gruposCta, locale, defaultLocale) || c.groupsCall}
+              {contactCta.external && <span class='sr-only'> {c.newTab}</span>}
+            </CtaButton>
+          </div>
         )}
       </div>
     </div>
-  </div>
-</section>
+  </section>
+)}

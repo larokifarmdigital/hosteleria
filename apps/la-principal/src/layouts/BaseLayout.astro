@@ -1,5 +1,6 @@
 ---
 import { socialImage, socialJsonLd } from '@hosteleria/seo/socialImage';
+import displayFontUrl from '@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-standard-normal.woff2?url';
 import '../styles/global.css';
 import { accentColor } from '../lib/theme';
 
@@ -14,13 +15,14 @@ interface Props {
   description: string;
   canonical: string;
   ogImage?: string;
-  /** Descripción de la foto para redes; si falta, el título. */
   ogImageAlt?: string;
+  preloadImage?: string | { src: string; srcset?: string; sizes?: string };
   hreflangs: Hreflang[];
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown> | null | undefined>;
   faviconUrl?: string;
   appleTouchIconUrl?: string;
   cloudflareAnalyticsToken?: string;
+  noindex?: boolean;
 }
 
 const {
@@ -30,15 +32,16 @@ const {
   canonical,
   ogImage,
   ogImageAlt,
+  preloadImage,
   hreflangs,
   jsonLd,
   faviconUrl,
   appleTouchIconUrl,
-  cloudflareAnalyticsToken: savedAnalyticsToken
+  cloudflareAnalyticsToken: savedAnalyticsToken,
+  noindex = false
 } = Astro.props;
 
-// El token de Cloudflare Web Analytics es de cada web: se pone en su despliegue
-// (CF_ANALYTICS_TOKEN). Lo guardado en el contenido queda solo como respaldo.
+// El token de Cloudflare Analytics va por despliegue (CF_ANALYTICS_TOKEN); lo del contenido es respaldo.
 const cloudflareAnalyticsToken = import.meta.env.CF_ANALYTICS_TOKEN || savedAnalyticsToken;
 
 const cfBeaconConfig = cloudflareAnalyticsToken
@@ -46,18 +49,20 @@ const cfBeaconConfig = cloudflareAnalyticsToken
   : '';
 
 const xDefault = hreflangs[0]?.url ?? canonical;
+const preload = typeof preloadImage === 'string' ? { src: preloadImage } : preloadImage;
 const finalFavicon = faviconUrl ?? '/favicon.svg';
 const finalAppleTouch = appleTouchIconUrl ?? '/apple-touch-icon.png';
 
-// `<html lang>` regional: mejora hreflang matching y a11y screen readers
 const HTML_LANG: Record<string, string> = {
   es: 'es-ES',
   en: 'en',
   ca: 'ca-ES',
 };
 const htmlLang = HTML_LANG[locale] ?? locale;
+const OG_LOCALE: Record<string, string> = { es: 'es_ES', ca: 'ca_ES', en: 'en_GB', fr: 'fr_FR', it: 'it_IT', de: 'de_DE', pt: 'pt_PT' };
+const ogLocaleOf = (l: string) => OG_LOCALE[l] ?? l;
+const ogAlternates = [...new Set(hreflangs.map(h => h.locale))].filter(l => l !== locale).map(ogLocaleOf);
 
-// Copy del skip navigation link (a11y WCAG 2.4.1)
 const SKIP_TO_CONTENT: Record<string, string> = {
   es: 'Saltar al contenido',
   en: 'Skip to content',
@@ -74,6 +79,7 @@ const jsonLdList = jsonLd
 <html lang={htmlLang}>
   <head>
     <meta charset='UTF-8' />
+    <script is:inline>document.documentElement.classList.add('js');</script>
     <meta name='viewport' content='width=device-width, initial-scale=1.0' />
     <script is:inline>
       (function () {
@@ -87,28 +93,33 @@ const jsonLdList = jsonLd
       })();
     </script>
 
+    <link rel='preload' as='font' type='font/woff2' href={displayFontUrl} crossorigin />
     <link rel='icon' href={finalFavicon} />
     <link rel='apple-touch-icon' sizes='180x180' href={finalAppleTouch} />
     <link rel='manifest' href='/site.webmanifest' />
     <meta name='theme-color' content={accentColor} />
 
-    {/* Robots: explícito aunque sea el default (evita ambigüedad para bots agresivos) */}
-    <meta name='robots' content='index,follow' />
+    <meta name='robots' content={noindex ? 'noindex,follow' : 'index,follow'} />
 
+
+    {preload && (
+      <link rel='preload' as='image' href={preload.src} imagesrcset={preload.srcset} imagesizes={preload.sizes} fetchpriority='high' />
+    )}
 
     <meta name='generator' content={Astro.generator} />
 
     <title>{title}</title>
     <meta name='description' content={description} />
-    <link rel='canonical' href={canonical} />
+    {!noindex && <link rel='canonical' href={canonical} />}
 
-    {hreflangs.map(h => <link rel='alternate' hreflang={h.locale} href={h.url} />)}
-    <link rel='alternate' hreflang='x-default' href={xDefault} />
+    {!noindex && hreflangs.map(h => <link rel='alternate' hreflang={h.locale} href={h.url} />)}
+    {!noindex && hreflangs.length > 0 && <link rel='alternate' hreflang='x-default' href={xDefault} />}
 
     <meta property='og:type' content='website' />
     <meta property='og:title' content={title} />
     <meta property='og:description' content={description} />
-    <meta property='og:locale' content={locale} />
+    <meta property='og:locale' content={ogLocaleOf(locale)} />
+    {ogAlternates.map(l => <meta property='og:locale:alternate' content={l} />)}
     <meta property='og:url' content={canonical} />
     {social && <meta property='og:image' content={social.url} />}
     {social?.width && <meta property='og:image:width' content={String(social.width)} />}
@@ -135,10 +146,9 @@ const jsonLdList = jsonLd
     }
   </head>
   <body>
-    {/* Skip navigation link (WCAG 2.4.1) — invisible hasta focus con teclado */}
     <a
       href='#main'
-      class='sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:bg-accent focus:text-bg focus:px-4 focus:py-2 focus:rounded focus:font-medium focus:no-underline'
+      class='sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:bg-ink focus:text-bg focus-visible:outline-warm-soft focus:shadow-[0_0_0_7px_var(--color-ink)] focus:px-4 focus:py-2 focus:rounded focus:font-medium focus:no-underline'
     >
       {skipToContent}
     </a>

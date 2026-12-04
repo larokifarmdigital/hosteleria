@@ -1,20 +1,29 @@
 ---
-import { t, localizedPath } from '@hosteleria/i18n-utils';
+import { brandIcons } from '../lib/brand';
+import { fixedWidth } from '../lib/images';
+import { localizedPath } from '@hosteleria/i18n-utils';
 import type { LocaleRef, Restaurant } from '../lib/queries';
-import IconHamburger from '@hosteleria/ui/icons/IconHamburger.astro';
-import { resolveBookingAction } from '@hosteleria/utils';
+import { copyFor } from '../lib/copy';
+import { telHref } from '../lib/location';
+import Icon from './Icon.astro';
+import listIcon from '../assets/icons/list.svg?raw';
+import caretDownIcon from '../assets/icons/caret-down.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+import calendarCheckIcon from '../assets/icons/calendar-check.svg?raw';
+import { img } from '../lib/content';
+import { bookingOf } from '../lib/booking';
 
 interface Props {
   restaurant: Restaurant;
   locale: string;
   defaultLocale: string;
   activeLocales: LocaleRef[];
-  /** Prefijo para los anchors internos (útil desde páginas legales: `/` → `/#about`). Vacío por defecto. */
   hrefPrefix?: string;
-  /** Path base para el language switcher (útil para mantener la misma URL al cambiar de locale). Default '/'. */
   langSwitcherPath?: string;
-  /** Fuerza la clase `scrolled` en el nav (para páginas no-hero como legal). */
   forceScrolled?: boolean;
+  mode?: 'single' | 'home' | 'space';
+  spaces?: { href: string; label: string; current?: boolean }[];
+  homeHref?: string;
 }
 
 const {
@@ -24,164 +33,266 @@ const {
   activeLocales,
   hrefPrefix = '',
   langSwitcherPath = '/',
-  forceScrolled = false
+  forceScrolled = false,
+  mode = 'single',
+  spaces = [],
+  homeHref
 } = Astro.props;
 
-const nav = restaurant.textosNav ?? {};
-
-// Acción del botón "Reservar": form (#book) → whatsapp → tel → null (no mostrar)
-const bookingAction = resolveBookingAction(restaurant, locale, hrefPrefix);
+const c = copyFor(locale);
+const phone = restaurant.contacto?.telefono ?? '';
+const booking = bookingOf(restaurant, locale, hrefPrefix);
+const logoUrl = brandIcons(restaurant).logo ?? await fixedWidth(img.url(restaurant.logo), 72);
 
 const localesUi = activeLocales.length
   ? activeLocales
   : [{ codigo: defaultLocale, nombre: defaultLocale }];
 
 const partes = restaurant.nombre.match(/^(Casa|La|El)?\s?(.*)$/);
-const brandStart = partes?.[1] ?? '';
+const brandStart = partes?.[1] ? `${partes[1]} ` : '';
 const brandRest = partes?.[2] ?? restaurant.nombre;
 
-// Estados basados en JS: `.scrolled` se toggle por scroll (`data-force-scrolled` la fuerza en páginas legales).
-// El script inline usa Tailwind arbitrary + `data-[scrolled='true']:` para reaccionar a un data attribute.
 const scrolledAttr = forceScrolled ? 'true' : 'false';
 
-const A11Y_OPEN_MENU: Record<string, string> = {
-  es: 'Abrir menú',
-  en: 'Open menu',
-  ca: 'Obrir menú'
-};
-const openMenuLabel = A11Y_OPEN_MENU[locale] ?? A11Y_OPEN_MENU.es;
+const groupsOn = restaurant.gruposActivo !== false && Boolean(restaurant.gruposTitulo?.length);
+const links = mode === 'home'
+  ? [
+      { href: `${hrefPrefix}#about`, label: c.navPlace },
+      ...(groupsOn ? [{ href: `${hrefPrefix}#groups`, label: c.navGroups }] : []),
+      { href: `${hrefPrefix}#visit`, label: c.navVisit }
+    ]
+  : mode === 'space'
+    ? [
+        { href: `${hrefPrefix}#menu`, label: c.navToday },
+        { href: `${hrefPrefix}#gallery`, label: c.navGallery },
+        { href: `${hrefPrefix}#visit`, label: c.navVisit }
+      ]
+    : [
+        { href: `${hrefPrefix}#menu`, label: c.navToday },
+        { href: `${hrefPrefix}#about`, label: c.navPlace },
+        { href: `${hrefPrefix}#gallery`, label: c.navGallery },
+        ...(groupsOn ? [{ href: `${hrefPrefix}#groups`, label: c.navGroups }] : []),
+        { href: `${hrefPrefix}#visit`, label: c.navVisit }
+      ];
+const brandHref = mode === 'space' && homeHref ? homeHref : hrefPrefix || '#top';
 ---
 
-<nav
+<header
   id='nav'
   data-scrolled={scrolledAttr}
   data-force-scrolled={forceScrolled ? '1' : undefined}
   class:list={[
-    'fixed z-50 inset-x-0 top-0 flex items-center justify-between gap-8',
-    'py-4 px-(--gap)',
-    'backdrop-blur-[14px] backdrop-saturate-[140%]',
-    'bg-[rgb(250_244_234/0.72)] border-b border-transparent',
-    'transition-[background-color,padding,border-color] duration-[350ms] ease-out',
-    "data-[scrolled='true']:py-3 data-[scrolled='true']:bg-[rgb(250_244_234/0.94)] data-[scrolled='true']:border-b-line"
+    'group/nav fixed z-50 inset-x-0 top-0 h-(--nav-h) px-(--gap) text-white',
+    'bg-[linear-gradient(180deg,rgb(0_0_0/0.55),rgb(0_0_0/0))] border-b border-transparent',
+    'transition-[translate,background-color,border-color,box-shadow,color] duration-300 ease-out',
+    'data-[away]:not-focus-within:-translate-y-full',
+    "data-[scrolled='true']:bg-none data-[scrolled='true']:bg-bg/95 data-[scrolled='true']:backdrop-blur-md data-[scrolled='true']:border-line data-[scrolled='true']:text-ink data-[scrolled='true']:shadow-[0_14px_30px_-24px_rgb(0_0_0/0.4)]"
   ]}
 >
-  <a
-    href={hrefPrefix || '#top'}
-    class='font-serif text-ink font-normal leading-none tracking-[-0.005em] shrink-0 text-[clamp(24px,2.4vw,32px)] transition-colors duration-300 group/logo'
-  >
-    {
-      brandStart ? (
-        <>
-          {brandStart}
-          <em class='italic text-accent group-hover/logo:text-accent-hover font-normal transition-colors'>
-            {brandRest}
-          </em>
-        </>
-      ) : (
-        restaurant.nombre
-      )
-    }
-  </a>
-
-  <div class='hidden items-center gap-[clamp(22px,3vw,40px)] min-[961px]:flex'>
-    <ul
-      class='flex list-none gap-[clamp(20px,2.4vw,32px)] font-sans font-medium uppercase text-[11px] tracking-[0.22em]'
+  <span aria-hidden='true' class="read-progress pointer-events-none absolute left-0 -bottom-px z-[1] h-[2px] w-full bg-accent opacity-0 transition-opacity duration-300 group-data-[scrolled='true']/nav:opacity-100"></span>
+  <div class='mx-auto max-w-[var(--max)] h-full flex items-center justify-between gap-6'>
+    <a
+      href={brandHref}
+      aria-label={restaurant.nombre}
+      class='inline-flex items-center gap-3 shrink-0 py-2 rounded-[10px] transition-[scale] duration-300 hover:scale-[1.03]'
     >
-      <li>
-        <a
-          href={`${hrefPrefix}#about`}
-          class="text-muted relative py-1 transition-colors duration-300 hover:text-ink after:content-[''] after:absolute after:bottom-[-2px] after:left-0 after:right-0 after:h-px after:bg-accent after:origin-left after:scale-x-0 after:transition-transform after:duration-[350ms] after:ease-[cubic-bezier(.77,0,.18,1)] hover:after:scale-x-100"
-        >
-          {t(nav.linkLocal, locale, defaultLocale) || 'Historia'}
-        </a>
-      </li>
-      <li>
-        <a
-          href={`${hrefPrefix}#plates`}
-          class="text-muted relative py-1 transition-colors duration-300 hover:text-ink after:content-[''] after:absolute after:bottom-[-2px] after:left-0 after:right-0 after:h-px after:bg-accent after:origin-left after:scale-x-0 after:transition-transform after:duration-[350ms] after:ease-[cubic-bezier(.77,0,.18,1)] hover:after:scale-x-100"
-        >
-          {t(nav.linkCocina, locale, defaultLocale) || 'Carta'}
-        </a>
-      </li>
-      <li>
-        <a
-          href={`${hrefPrefix}#wines`}
-          class="text-muted relative py-1 transition-colors duration-300 hover:text-ink after:content-[''] after:absolute after:bottom-[-2px] after:left-0 after:right-0 after:h-px after:bg-accent after:origin-left after:scale-x-0 after:transition-transform after:duration-[350ms] after:ease-[cubic-bezier(.77,0,.18,1)] hover:after:scale-x-100"
-        >
-          {t(nav.linkVinos, locale, defaultLocale) || 'Vinos'}
-        </a>
-      </li>
-      <li>
-        <a
-          href={`${hrefPrefix}#gallery`}
-          class="text-muted relative py-1 transition-colors duration-300 hover:text-ink after:content-[''] after:absolute after:bottom-[-2px] after:left-0 after:right-0 after:h-px after:bg-accent after:origin-left after:scale-x-0 after:transition-transform after:duration-[350ms] after:ease-[cubic-bezier(.77,0,.18,1)] hover:after:scale-x-100"
-        >
-          {t(nav.linkGaleria, locale, defaultLocale) || 'Galería'}
-        </a>
-      </li>
-    </ul>
+      <!-- El logo ya es el nombre: el enlace lo nombra con aria-label. -->
+      {logoUrl
+        ? <img src={logoUrl} alt='' width='54' height='54' class='size-[54px] rounded-full object-cover ring-2 ring-white/80 transition-[box-shadow] duration-300 group-data-[scrolled='true']/nav:ring-line' />
+        : (
+          <span aria-hidden='true' class='grid place-items-center size-[54px] rounded-full bg-logo ring-2 ring-white/80 font-serif italic text-[22px] text-white'>{restaurant.nombre.replace(/^(La|El|Casa)\s+/, '').charAt(0)}</span>
+        )}
+      <span aria-hidden='true' class='font-serif font-medium text-[26px] leading-none tracking-[-0.01em] max-[380px]:hidden'>
+        {brandStart}<em class="italic transition-colors duration-300 group-data-[scrolled='true']/nav:text-accent">{brandRest}</em>
+      </span>
+    </a>
 
-    {
-      localesUi.length > 1 && (
-        <div
-          class='flex items-center gap-2 pl-[clamp(8px,1.4vw,18px)] border-l border-line font-sans font-medium uppercase text-[10.5px] tracking-[0.22em] text-dim'
-          aria-label='Idioma'
-        >
-          {localesUi.map((l, i) => (
-            <>
-              {i > 0 && <span class='text-dim opacity-50 -mx-1 select-none'>·</span>}
+    <div class='hidden items-center gap-[clamp(16px,2vw,28px)] min-[1061px]:flex'>
+      <nav aria-label={c.sections}>
+        <ul class='flex list-none gap-1 font-sans font-semibold text-[14.5px]'>
+          {spaces.length > 1 && (
+            <li>
+              <details class='spaces-dropdown group/spaces relative'>
+                <summary
+                  class="list-none [&::-webkit-details-marker]:hidden cursor-pointer inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[6px] whitespace-nowrap transition-colors duration-200
+                         text-white hover:bg-white/12 group-data-[scrolled='true']/nav:text-ink-soft group-data-[scrolled='true']/nav:hover:text-ink group-data-[scrolled='true']/nav:hover:bg-surface-2"
+                >
+                  {c.navSpaces}
+                  <Icon svg={caretDownIcon} size={13} class='transition-transform duration-200 group-open/spaces:rotate-180' />
+                </summary>
+                <ul class='absolute left-0 top-[calc(100%+6px)] min-w-[220px] list-none bg-surface border border-line rounded-[10px] overflow-hidden shadow-[var(--shadow-card-lift)] p-1'>
+                  {spaces.map((sp) => (
+                    <li>
+                      <a
+                        href={sp.href}
+                        aria-current={sp.current ? 'page' : undefined}
+                        class='flex items-center min-h-[40px] px-3 rounded-md font-sans font-medium text-[14.5px] text-ink-soft cursor-pointer transition-colors duration-200 hover:text-ink hover:bg-surface-2 aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:bg-surface-2'
+                      >
+                        {sp.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+          )}
+          {links.map((link) => (
+            <li>
               <a
-                href={
-                  l.codigo === locale
-                    ? '#'
-                    : localizedPath(langSwitcherPath, l.codigo, defaultLocale)
-                }
-                class:list={[
-                  'py-1 px-0.5 transition-colors duration-300',
-                  l.codigo === locale
-                    ? 'text-accent pointer-events-none'
-                    : 'hover:text-ink cursor-pointer'
-                ]}
-                aria-current={l.codigo === locale ? 'true' : undefined}
+                href={link.href}
+                data-nav-link
+                class="inline-flex items-center min-h-[40px] px-3 rounded-[6px] whitespace-nowrap transition-colors duration-200
+                       text-white hover:bg-white/12 group-data-[scrolled='true']/nav:text-ink-soft group-data-[scrolled='true']/nav:hover:text-ink group-data-[scrolled='true']/nav:hover:bg-surface-2
+                       aria-[current=true]:underline underline-offset-[10px] decoration-2 decoration-white group-data-[scrolled='true']/nav:decoration-accent"
               >
-                {l.codigo.toUpperCase()}
+                {link.label}
               </a>
-            </>
+            </li>
           ))}
-        </div>
-      )
-    }
+        </ul>
+      </nav>
 
-    {bookingAction && (
-      <a
-        href={bookingAction.href}
-        target={bookingAction.external ? '_blank' : undefined}
-        rel={bookingAction.external ? 'noopener' : undefined}
-        class='inline-flex items-center gap-2.5 py-3 px-6 bg-accent text-bg border border-accent rounded-full font-sans font-medium uppercase text-[11px] tracking-[0.2em] whitespace-nowrap cursor-pointer shadow-[0_4px_14px_rgb(212_166_85/0.25)] transition-[background-color,border-color,transform,box-shadow] duration-300 hover:bg-accent-hover hover:border-accent-hover hover:-translate-y-px hover:shadow-[0_8px_22px_rgb(212_166_85/0.38)] focus-visible:outline-offset-[4px]'
-      >
-        {bookingAction.label ?? t(nav.linkReservar, locale, defaultLocale) ?? 'Reservar'}
-      </a>
-    )}
+      {localesUi.length > 1 && (
+        <details class='lang-dropdown group relative'>
+          <summary
+            aria-label={`${c.language}: ${locale.toUpperCase()}`}
+            class="list-none [&::-webkit-details-marker]:hidden cursor-pointer
+                   inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[6px]
+                   font-sans font-semibold text-[14px] border
+                   transition-colors duration-200
+                   border-cream/60 text-white hover:bg-white/12 group-data-[scrolled='true']/nav:text-ink-soft group-data-[scrolled='true']/nav:hover:text-ink group-data-[scrolled='true']/nav:hover:bg-surface-2"
+          >
+            <span>{locale.toUpperCase()}</span>
+            <Icon svg={caretDownIcon} size={13} class='transition-transform duration-200 group-open:rotate-180' />
+          </summary>
+          <ul class='absolute z-10 right-0 top-[calc(100%+6px)] min-w-[150px] list-none bg-surface border border-line rounded-[10px] overflow-hidden shadow-[var(--shadow-card-lift)] p-1'>
+            {localesUi.map((l) => (
+              <li>
+                {l.codigo === locale ? (
+                  <span aria-current='true' class='flex items-center min-h-[40px] px-3 rounded-md font-sans font-semibold text-[14.5px] text-ink bg-surface-2'>
+                    {l.nombre || l.codigo.toUpperCase()}
+                  </span>
+                ) : (
+                  <a
+                    href={localizedPath(langSwitcherPath, l.codigo, defaultLocale)}
+                    lang={l.codigo}
+                    hreflang={l.codigo}
+                    class='flex items-center min-h-[40px] px-3 rounded-md font-sans font-medium text-[14.5px] text-ink-soft cursor-pointer transition-colors duration-200 hover:text-ink hover:bg-surface-2'
+                  >
+                    {l.nombre || l.codigo.toUpperCase()}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {booking && (
+        <a
+          href={booking.href}
+          target={booking.external ? '_blank' : undefined}
+          rel={booking.external ? 'noopener' : undefined}
+          class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full font-sans font-semibold text-[14.5px] whitespace-nowrap cursor-pointer
+                 transition-[background-color,color,transform] duration-200 active:scale-[0.97]
+                 bg-white text-accent hover:bg-night hover:text-white group-data-[scrolled='true']/nav:bg-accent group-data-[scrolled='true']/nav:text-white group-data-[scrolled='true']/nav:hover:bg-night"
+        >
+          <Icon svg={calendarCheckIcon} size={17} />
+          {c.book}
+          {booking.external && <span class='sr-only'> {c.newTab}</span>}
+        </a>
+      )}
+      {phone && !booking && (
+        <a
+          href={telHref(phone)}
+          class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full font-sans font-semibold text-[14.5px] whitespace-nowrap cursor-pointer
+                 transition-[background-color,color,transform] duration-200 active:scale-[0.97]
+                 bg-white text-accent hover:bg-night hover:text-white group-data-[scrolled='true']/nav:bg-accent group-data-[scrolled='true']/nav:text-white group-data-[scrolled='true']/nav:hover:bg-night"
+        >
+          <Icon svg={phoneIcon} size={17} />
+          {c.call}
+        </a>
+      )}
+
+    </div>
+
+    <button
+      id='hamburgerBtn'
+      type='button'
+      aria-label={c.openMenu}
+      aria-expanded='false'
+      aria-controls='mobileOverlay'
+      class="flex items-center justify-center w-11 h-11 -mr-2 bg-transparent border-none rounded-[6px] cursor-pointer transition-colors duration-200 min-[1061px]:hidden [&>svg]:block
+             text-white hover:bg-white/12 group-data-[scrolled='true']/nav:text-ink-soft group-data-[scrolled='true']/nav:hover:text-ink group-data-[scrolled='true']/nav:hover:bg-surface-2"
+    >
+      <Icon svg={listIcon} size={24} />
+    </button>
   </div>
-
-  <button
-    id='hamburgerBtn'
-    aria-label={openMenuLabel}
-    aria-expanded='false'
-    aria-controls='mobileOverlay'
-    class='flex items-center justify-center w-11 h-11 -mr-2.5 bg-transparent border-none rounded-full text-ink cursor-pointer transition-colors duration-300 hover:bg-surface-2 min-[961px]:hidden [&>svg]:block'
-  >
-    <IconHamburger />
-  </button>
-</nav>
+</header>
 
 <script is:inline>
   (function () {
     const nav = document.getElementById('nav');
     if (!nav) return;
-    if (nav.dataset.forceScrolled === '1') return; // legal pages siempre scrolled
-    const onScroll = () => (nav.dataset.scrolled = window.scrollY > 40 ? 'true' : 'false');
-    onScroll();
-    addEventListener('scroll', onScroll, { passive: true });
+
+    if (nav.dataset.forceScrolled !== '1') {
+      const onScroll = () => {
+        nav.dataset.scrolled = window.scrollY > 40 ? 'true' : 'false';
+      };
+      onScroll();
+      addEventListener('scroll', onScroll, { passive: true });
+    }
+
+    let lastY = window.scrollY;
+    addEventListener('scroll', () => {
+      const y = window.scrollY;
+      if (Math.abs(y - lastY) < 8) return;
+      const overlayOpen = document.body.classList.contains('overlay-open');
+      if (y > lastY && y > window.innerHeight * 0.6 && !overlayOpen) nav.setAttribute('data-away', '');
+      else nav.removeAttribute('data-away');
+      lastY = y;
+    }, { passive: true });
+
+    // Corre antes de que existan las secciones: esperar al DOM completo.
+    document.addEventListener('DOMContentLoaded', () => {
+      const links = Array.from(nav.querySelectorAll('[data-nav-link]'));
+      const targets = links
+        .map((link) => {
+          const hash = link.getAttribute('href');
+          return hash.startsWith('#') ? document.querySelector(hash) : null;
+        })
+        .filter(Boolean);
+      if (targets.length && 'IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              links.forEach((link) => {
+                const own = link.getAttribute('href') === '#' + entry.target.id;
+                if (own && entry.isIntersecting) link.setAttribute('aria-current', 'true');
+                else if (own || entry.isIntersecting) link.removeAttribute('aria-current');
+              });
+            });
+          },
+          { rootMargin: '-40% 0px -55% 0px' }
+        );
+        targets.forEach((target) => io.observe(target));
+      }
+    });
+
+    const dropdown = nav.querySelector('.lang-dropdown');
+    if (dropdown) {
+      document.addEventListener('click', (e) => {
+        if (!dropdown.contains(e.target)) dropdown.removeAttribute('open');
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !dropdown.open) return;
+        const hadFocus = dropdown.contains(document.activeElement);
+        dropdown.removeAttribute('open');
+        if (hadFocus) dropdown.querySelector('summary').focus();
+      });
+      dropdown.addEventListener('focusout', (e) => {
+        if (e.relatedTarget && !dropdown.contains(e.relatedTarget)) dropdown.removeAttribute('open');
+      });
+    }
   })();
 </script>

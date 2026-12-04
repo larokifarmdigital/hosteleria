@@ -1,114 +1,234 @@
 ---
-import Rich from '@hosteleria/ui/components/Rich.astro';
-import { t, stripEmphasis } from '@hosteleria/i18n-utils';
+import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant, Espacio } from '../lib/queries';
+import type { HoursUi } from '../lib/hours';
+import { getLocation, telHref } from '../lib/location';
+import { copyFor, formatPrice } from '../lib/copy';
+import { bookingOf } from '../lib/booking';
+import { altOf, videoOf } from '../lib/media';
+import { homeHeroImage } from '../lib/site';
+import { responsive, HERO_SIZES } from '../lib/images';
 import CtaButton from '../components/CtaButton.astro';
-import { resolveBookingAction } from '@hosteleria/utils';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import SplitText from '../components/SplitText.astro';
+import Icon from '../components/Icon.astro';
+import HeroVideo from '../components/HeroVideo.astro';
+import VideoToggle from '../components/VideoToggle.astro';
+import mapPinIcon from '../assets/icons/map-pin.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
   espacio: Espacio;
+  hours: HoursUi;
   locale: string;
   defaultLocale: string;
+  secondary?: { href: string; label: string };
+  home?: boolean;
+  menuPrice?: number;
 }
 
-const { restaurant, espacio, locale, defaultLocale } = Astro.props;
-const heroImgUrl = img.url(espacio.heroImagen) ?? '/img/hero.jpg';
+const { restaurant, espacio, hours, locale, defaultLocale, secondary, home = false, menuPrice } = Astro.props;
+const c = copyFor(locale);
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const heroImage = (home ? homeHeroImage(restaurant, espacio) : undefined) ?? espacio.heroImagen;
+const hasVideo = !home && Boolean(videoOf(espacio.heroImagen));
+const hero = await responsive(img.url(heroImage), HERO_SIZES);
+const heroAlt = altOf(heroImage, locale, defaultLocale);
 
-const titulo = t(espacio.heroTitulo, locale, defaultLocale);
-const subtitulo = t(espacio.heroSubtitulo, locale, defaultLocale);
-const cta = t(espacio.heroCta, locale, defaultLocale);
-const nota = t(espacio.heroNota, locale, defaultLocale);
-const bookingAction = resolveBookingAction(restaurant, locale);
-const ctaLabel = bookingAction?.label ?? (cta || t(restaurant.textosNav?.linkReservar, locale, defaultLocale) || (locale === 'en' ? 'Book' : 'Reservar'));
+const nota = home ? tt(restaurant.seoDescripcion) : tt(espacio.heroNota);
+const titulo = home ? restaurant.nombre : tt(espacio.heroTitulo);
+const subtitle = home ? tt(restaurant.sobreTitulo) : tt(espacio.heroSubtitulo);
+const booking = bookingOf(restaurant, locale);
+const ownCta = home ? '' : tt(espacio.heroCta);
+const ctaLabel = booking ? ownCta || c.book : ownCta || c.call;
 
-// Sello dinámico "Est. {año} · {barrio/ciudad}" — se compone con el contenido del backoffice.
-// Si falta `anyoFundacion`, solo se muestra la ubicación. Si tampoco hay
-// dirección, no se renderiza el sello.
-const anyo = restaurant.anyoFundacion;
-const ubicacion = restaurant.direccion?.barrio || restaurant.direccion?.ciudad;
-const selloEst = locale === 'en' ? 'Est.' : 'Est.'; // "Est." es abreviación universal
-const selloParts = [
-  anyo ? `${selloEst} ${anyo}` : null,
-  ubicacion || null
-].filter(Boolean);
-const sello = selloParts.join(' · ');
+const { dir, mapsUrl, area } = getLocation(restaurant, locale);
+const phone = restaurant.contacto?.telefono ?? '';
+const menuLabel = menuPrice != null ? `${c.todayTitle} · ${formatPrice(menuPrice, locale)}` : c.seeCarta;
+const facts = home ? [] : [tt(espacio.heroMetaIzq), tt(espacio.heroMetaDer)].filter(Boolean);
+
+// La regla del día va de las 6:00 a las 6:00: así caben los cierres de madrugada.
+const START = 6 * 60;
+const SPAN = 24 * 60;
+const days = [0, 1, 2, 3, 4, 5, 6].map(day => ({
+  day,
+  segments: (hours.config.days[day] ?? []).map(([s, e]) => {
+    const from = Math.max(0, s - START);
+    const to = Math.min(SPAN, e - START);
+    return { left: (from / SPAN) * 100, width: (Math.max(0, to - from) / SPAN) * 100 };
+  })
+}));
+const ticks = [6, 9, 12, 15, 18, 21, 24, 27, 30].map(h => ({ label: String(h % 24).padStart(2, '0'), left: ((h * 60 - START) / SPAN) * 100 }));
+const showDay = hours.hasHours && !home;
 ---
 
-<!--
-  Hero split editorial: contenido a la izquierda (45%) sobre bg cream limpio,
-  foto a la derecha (55%) full-height sin overlay que la ensucie. Se ven
-  ambos totalmente. En mobile, foto arriba + texto debajo.
--->
-<section
-  id='top'
-  class='relative grid pt-20 h-svh overflow-hidden grid-cols-[45%_55%] max-[960px]:grid-cols-1 max-[960px]:h-auto max-[960px]:overflow-visible'
->
-  <!-- Bloque de contenido: bg cream limpio, texto centrado vertical -->
-  <div
-    class='flex flex-col justify-center gap-8 py-[6vh] px-(--gap) max-[960px]:order-2 max-[960px]:pt-16 max-[960px]:pb-14 max-[960px]:gap-6'
-  >
-    <!-- Sello dinámico del backoffice: anyoFundacion + barrio/ciudad -->
-    {sello && (
-      <div class='reveal font-sans uppercase text-[10px] tracking-[0.4em] text-accent font-semibold'>
-        {sello}
-      </div>
-    )}
-
-    <!-- Título grande -->
-    <h1
-      class='reveal font-serif font-normal leading-[0.95] tracking-[-0.02em] text-[clamp(48px,6.5vw,96px)]'
-    >
-      <Rich text={titulo} em='italic font-normal text-accent' />
-      {subtitulo && <br />}
-      {subtitulo && <em class='italic font-light text-accent-alt'><Rich text={subtitulo} em='not-italic' /></em>}
-    </h1>
-
-    {nota && <p class='reveal max-w-[46ch] text-[17px] leading-relaxed text-ink-soft'><Rich text={nota} strong='font-semibold' /></p>}
-
-
-    <!-- CTA -->
-    {bookingAction && (
-      <div class='reveal pt-2'>
-        <CtaButton
-          href={bookingAction.href}
-          target={bookingAction.external ? '_blank' : undefined}
-          rel={bookingAction.external ? 'noopener' : undefined}
-        >
-          {ctaLabel}
-        </CtaButton>
-      </div>
-    )}
-  </div>
-
-  <!-- Foto full-height sin overlay: se ve limpia. Fade suave hacia el bg cream
-       en el borde izquierdo (desktop) o superior (mobile) para fundir con el
-       bloque de contenido. -->
-  <div
-    class="relative overflow-hidden bg-surface max-[960px]:order-1 max-[960px]:aspect-[4/3]
-           after:content-[''] after:absolute after:inset-0 after:pointer-events-none
-           after:bg-[linear-gradient(90deg,var(--color-bg)_0%,transparent_15%,transparent_100%)]
-           max-[960px]:after:bg-[linear-gradient(180deg,transparent_0%,transparent_70%,var(--color-bg)_100%)]"
-  >
+<section id='top' class='on-photo relative isolate overflow-clip bg-night text-white'>
+  {hero && !hasVideo && (
+    <div aria-hidden={heroAlt ? undefined : 'true'} class='hero-parallax absolute inset-x-0 top-0 h-[115%] -z-10'>
     <img
-      src={heroImgUrl}
-      alt={stripEmphasis(titulo)}
-      class='w-full h-full object-cover'
+      src={hero.src}
+      srcset={hero.srcset}
+      sizes={hero.sizes}
+      width={hero.width}
+      height={hero.height}
+      alt={heroAlt}
+      fetchpriority='high'
+      decoding='async'
+      class='hero-photo absolute inset-0 h-full w-full object-cover'
     />
-  </div>
+    </div>
+  )}
+  {hasVideo && (
+    <HeroVideo image={espacio.heroImagen} id='heroVideo' locale={locale} defaultLocale={defaultLocale} decorative={!heroAlt} class='hero-photo absolute inset-0 -z-10 h-full w-full object-cover' />
+  )}
+  <div aria-hidden='true' class='absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(14_10_10/0.55)_0%,rgb(14_10_10/0.1)_34%,rgb(14_10_10/0.35)_58%,rgb(14_10_10/0.92)_100%)]'></div>
 
-  <!-- Scroll indicator (solo desktop) -->
-  <a
-    href='#about'
-    aria-hidden='true'
-    class="absolute bottom-8 left-[22.5%] -translate-x-1/2 z-[2] flex flex-col items-center gap-2.5
-           text-[10px] tracking-[0.28em] uppercase text-muted pointer-events-none
-           opacity-0 animate-[heroScrollFade_1s_ease_1.4s_forwards]
-           after:content-[''] after:w-px after:h-10 after:bg-[linear-gradient(to_bottom,var(--color-accent),transparent)]
-           after:animate-[heroScrollLine_2.2s_ease-in-out_infinite]
-           max-[960px]:hidden"
-  >
-    <span>Scroll</span>
-  </a>
+  <div class='px-(--gap) pt-[calc(var(--nav-h)+clamp(40px,10vh,120px))] pb-[clamp(40px,7vh,72px)] min-h-[min(94svh,940px)] flex items-end'>
+    <div class='mx-auto w-full max-w-[var(--max)] grid gap-10 items-end min-[1061px]:grid-cols-[minmax(0,1fr)_auto]'>
+      <div class='flex flex-col gap-6 max-w-[780px]'>
+        {showDay && (
+          <a href='#visit' data-open-status class='status-chip hero-in' style='--i:0'>
+            <span class='status-dot' aria-hidden='true'></span>
+            <span class='font-semibold' data-status-label></span>
+            <span data-status-detail></span>
+          </a>
+        )}
+        <h1 data-now style='--split-delay:180ms' class='split font-serif font-medium tracking-[-0.025em] leading-[0.98] text-[clamp(54px,8.6vw,132px)] text-white [text-shadow:0_2px_30px_rgb(0_0_0/0.35)] pb-[0.08em]'>
+          <SplitText text={titulo} />
+        </h1>
+        {subtitle && (
+          <p style='--i:2' class='hero-in -mt-2 font-serif italic text-white/95 text-[clamp(22px,2.4vw,32px)] leading-[1.25]'><Rich text={subtitle} em='not-italic' /></p>
+        )}
+        {nota && (
+          <p style='--i:3' class='hero-in whitespace-pre-line text-white/90 text-[clamp(17px,1.35vw,19px)] leading-[1.6] max-w-[48ch]'><Rich text={nota} strong='font-semibold text-white' em='text-tile' /></p>
+        )}
+        <div style='--i:4' class='hero-in flex flex-wrap gap-3 mt-1'>
+          {booking ? (
+            <CtaButton href={booking.href} variant='primary' target={booking.external ? '_blank' : undefined} rel={booking.external ? 'noopener' : undefined}>
+              {ctaLabel}
+              {booking.external && <span class='sr-only'> {c.newTab}</span>}
+            </CtaButton>
+          ) : phone && (
+            <CtaButton href={telHref(phone)} variant='primary'>{ctaLabel}</CtaButton>
+          )}
+          <CtaButton href={secondary?.href ?? '#menu'} variant='ghostOnDark'>{secondary?.label ?? menuLabel}</CtaButton>
+        </div>
+      </div>
+
+      {showDay && (
+        <a href='#visit' style='--i:5' class='hero-in seal group'>
+          <span class='seal-ring' aria-hidden='true'></span>
+          <span class='relative flex flex-col items-center text-center leading-none'>
+            <span class='text-[12px] font-bold tracking-[0.24em] uppercase text-white'>{c.todayLabel}</span>
+            <span class='mt-3 font-serif text-[26px] leading-[1.15] tabular-nums text-white max-w-[9ch]' data-today-hours>{hours.strings.hours}</span>
+            <span class='mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white underline decoration-white/40 underline-offset-4 group-hover:decoration-white'>{hours.strings.fullWeek}</span>
+          </span>
+        </a>
+      )}
+    </div>
+  </div>
+  {hasVideo && <VideoToggle target='heroVideo' locale={locale} class='absolute z-[2] right-(--gap) top-[calc(var(--nav-h)+16px)]' />}
 </section>
+
+{(showDay || dir.calle || phone) && (
+  <div class='px-(--gap) border-b border-line bg-surface'>
+    <div class='mx-auto max-w-[var(--max)] grid items-center gap-x-10 gap-y-6 py-7 min-[1061px]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]'>
+      {showDay && (
+        <div data-timeline>
+          <div class='flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-3'>
+            <p class='label'>{c.todayLabel} · <span class='tabular-nums normal-case tracking-normal text-[15px] text-ink' data-today-hours>{hours.strings.hours}</span></p>
+            {facts.length > 0 && <p class='text-[14.5px] text-muted'>{facts.join(' · ')}</p>}
+          </div>
+          <div class='relative' aria-hidden='true'>
+            <div class='relative h-9 rounded-[6px] bg-surface-2 overflow-clip'>
+              {days.map(d => (
+                <div class='day-row absolute inset-0' data-tl-day={d.day}>
+                  {d.segments.map(seg => <span class='day-seg absolute inset-y-1.5 rounded-[4px] bg-night' style={`left:${seg.left}%;width:${seg.width}%`}></span>)}
+                  <span class='day-now absolute inset-y-0 w-[3px] -ml-px bg-accent hidden' data-tl-now>
+                    <span class='absolute -top-0 left-1/2 -translate-x-1/2 size-2.5 rounded-full bg-accent'></span>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div class='relative mt-1.5 h-4'>
+              {ticks.map((tk, i) => (
+                <span class:list={['absolute text-[12px] tabular-nums text-muted', i === 0 ? '' : i === ticks.length - 1 ? '-translate-x-full' : '-translate-x-1/2', i % 2 === 1 && 'max-[560px]:hidden']} style={`left:${tk.left}%`}>{tk.label}h</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      <ul class='grid gap-2 list-none min-[640px]:grid-cols-2 min-[1061px]:grid-cols-1'>
+        {dir.calle && (
+          <li>
+            <a href={mapsUrl || '#visit'} target={mapsUrl ? '_blank' : undefined} rel={mapsUrl ? 'noopener' : undefined} class='group flex items-center gap-3 min-h-[48px] rounded-[8px] cursor-pointer'>
+              <span class='grid place-items-center size-10 shrink-0 rounded-full bg-warm-soft text-accent'><Icon svg={mapPinIcon} size={19} /></span>
+              <span class='min-w-0'>
+                <span class='block font-semibold text-ink leading-snug'>{dir.calle}</span>
+                <span class='block text-[14px] text-muted leading-snug'>{[area, c.directions].filter(Boolean).join(' · ')}</span>
+              </span>
+              {mapsUrl && <span class='sr-only'> {c.newTab}</span>}
+              <Icon svg={arrowRightIcon} size={17} class='ml-auto text-muted transition-[translate,color] duration-200 group-hover:translate-x-1 group-hover:text-accent' />
+            </a>
+          </li>
+        )}
+        {phone && (
+          <li>
+            <a href={telHref(phone)} class='group flex items-center gap-3 min-h-[48px] rounded-[8px] cursor-pointer'>
+              <span class='grid place-items-center size-10 shrink-0 rounded-full bg-warm-soft text-accent'><Icon svg={phoneIcon} size={19} /></span>
+              <span class='min-w-0'>
+                <span class='block font-semibold text-ink leading-snug tabular-nums'>{phone}</span>
+                <span class='block text-[14px] text-muted leading-snug'>{c.call}</span>
+              </span>
+              <Icon svg={arrowRightIcon} size={17} class='ml-auto text-muted transition-[translate,color] duration-200 group-hover:translate-x-1 group-hover:text-accent' />
+            </a>
+          </li>
+        )}
+      </ul>
+    </div>
+  </div>
+)}
+
+<style>
+  h1 :global(em) { font-style: italic; color: var(--color-tile); }
+  /* Sobre la foto, los trazos finos de Bodoni a tamaño grande se perdían: tamaño óptico pequeño = trazos más gruesos. */
+  h1 { font-variation-settings: 'opsz' 18; font-weight: 600; }
+  .seal {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    box-shadow: 0 24px 50px -20px rgb(0 0 0 / 0.6);
+    cursor: pointer;
+    transition: scale .3s var(--ease-out), background-color .2s;
+  }
+  .seal-ring {
+    position: absolute;
+    inset: 9px;
+    border-radius: 50%;
+    border: 1.5px dashed rgb(255 255 255 / 0.55);
+  }
+  /* El estilo propio gana a las utilidades: el sello se oculta aquí en pantallas estrechas. */
+  @media (max-width: 1060px) { .seal { display: none; } }
+  @media (hover: hover) and (pointer: fine) {
+    .seal:hover { scale: 1.04; background: var(--color-accent-hover); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .seal-ring { animation: seal-turn 40s linear infinite; }
+    .hero-photo { animation: hero-settle 1.8s var(--ease-out) both; }
+  }
+  @keyframes seal-turn { to { rotate: 360deg; } }
+  @keyframes hero-settle { from { scale: 1.08; } }
+
+  .day-row { display: none; }
+  .day-row[data-today] { display: block; }
+  .day-row[data-today] .day-now { display: block; }
+  .day-seg { transform-origin: left; animation: day-grow 1s var(--ease-out) both .3s; }
+  @keyframes day-grow { from { scale: 0 1; } }
+</style>

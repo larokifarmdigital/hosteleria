@@ -2,8 +2,7 @@ import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  site: "https://laprincipal.vercel.app",
-  // Imagen para redes de R2: se genera al compilar (@hosteleria/seo/socialImage).
+  site: "https://barlaprincipal.com",
   image: { remotePatterns: [{ protocol: 'https', hostname: '**.r2.dev' }] },
   vite: {
     plugins: [tailwindcss()],

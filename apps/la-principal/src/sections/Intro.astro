@@ -1,0 +1,44 @@
+---
+import { t } from '@hosteleria/i18n-utils';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import type { Espacio, Restaurant } from '../lib/queries';
+import { copyFor, fill } from '../lib/copy';
+
+interface Props {
+  restaurant: Restaurant;
+  espacio: Espacio;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, espacio, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const eyebrow = t(espacio.manifiestoEyebrow, locale, defaultLocale);
+const paragraphs = t(espacio.manifiestoTexto, locale, defaultLocale)
+  .split(/\n\s*\n/)
+  .map(p => p.trim())
+  .filter(Boolean);
+const year = restaurant.anyoFundacion;
+---
+
+{paragraphs.length > 0 && (
+  <section class='px-(--gap) pt-[clamp(72px,11vw,150px)] pb-[clamp(56px,8vw,110px)] overflow-x-clip'>
+    <div class='reveal mx-auto max-w-[980px] text-center flex flex-col items-center'>
+      <div aria-hidden='true' class='flex items-center gap-3 text-accent mb-7'>
+        <span class='h-px w-14 bg-current'></span>
+        <span class='size-2.5 rotate-45 bg-current'></span>
+        <span class='size-3.5 rotate-45 border-[1.5px] border-current'></span>
+        <span class='size-2.5 rotate-45 bg-current'></span>
+        <span class='h-px w-14 bg-current'></span>
+      </div>
+      {eyebrow && <p class='label mb-6'>{eyebrow}{year && <> · {fill(c.since, { y: year })}</>}</p>}
+      <div class='flex flex-col gap-6'>
+        {paragraphs.map((p, i) => (
+          <p class:list={[i === 0 ? 'font-serif text-ink text-[clamp(30px,3.9vw,54px)] leading-[1.18] tracking-[-0.015em]' : 'text-ink-soft text-[19px] leading-[1.7] max-w-[60ch] mx-auto']}>
+            <Rich text={p} strong='font-semibold text-ink' em={i === 0 ? 'italic text-accent' : 'text-accent'} />
+          </p>
+        ))}
+      </div>
+    </div>
+  </section>
+)}
