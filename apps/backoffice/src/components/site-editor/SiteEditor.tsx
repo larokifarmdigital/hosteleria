@@ -121,7 +121,7 @@ function SectionNav() {
   const warm = (entry: NavEntry) => { if (entry.e && entry.e !== space?.id) prefetchMenu(entry.e); };
 
   return (
-    <div className="lg:sticky lg:top-[136px] lg:max-h-[calc(100dvh-152px)] lg:self-start lg:overflow-y-auto lg:pl-1.5">
+    <div className="lg:sticky lg:top-[calc(var(--header-h)+80px)] lg:max-h-[calc(100dvh-var(--header-h)-96px)] lg:self-start lg:overflow-y-auto lg:pl-1.5">
       {/* Móvil: un desplegable con todo el menú; las partes de cada página van en pestañas, como en escritorio. */}
       <div className="lg:hidden">
         <label htmlFor="seccion-picker" className="mb-2 block cursor-pointer text-[13px] font-semibold">Sección</label>

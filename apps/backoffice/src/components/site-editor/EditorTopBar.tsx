@@ -70,7 +70,7 @@ export function useEditorStatus() {
 export function EditorTopBar() {
   const { restaurant } = useEditor();
   return (
-    <div className="sticky top-14 z-20 -mx-4 mb-6 [@media(max-height:500px)]:static border-b border-[color:var(--color-border)] bg-[color:var(--color-bg)]/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 lg:top-14 lg:-mx-8 lg:-mt-8 lg:px-8">
+    <div className="sticky top-[var(--header-h)] z-20 -mx-4 mb-6 [@media(max-height:500px)]:static border-b border-[color:var(--color-border)] bg-[color:var(--color-bg)]/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 lg:-mx-8 lg:-mt-8 lg:px-8">
       <div className="flex items-center gap-3">
         <RestaurantAvatar restaurant={restaurant} size={40} className="hidden sm:grid" />
         <div className="min-w-0 flex-1">

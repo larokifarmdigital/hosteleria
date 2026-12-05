@@ -6,7 +6,7 @@ import { ApiError } from '@hosteleria/api-client';
 import { api } from '@/lib/api/browser';
 
 const INPUT =
-  'w-full rounded-[10px] border border-[color:var(--color-border-strong)] bg-[color:var(--color-surface)] px-3.5 py-3 text-[16px] text-[color:var(--color-ink)] focus:border-[color:var(--color-accent)] focus:outline-none focus:ring-[3px] focus:ring-[color:var(--accent-ring)]';
+  'h-[46px] w-full rounded-[14px] border border-[color:var(--color-control)] bg-[color:var(--color-surface-2)] px-3.5 text-[16px] text-[color:var(--color-ink)] transition-[border-color,box-shadow] focus:border-[color:var(--color-focus)] focus:outline-none focus:ring-[3px] focus:ring-[color:var(--accent-ring)]';
 
 const LINK = 'inline-flex min-h-11 items-center font-semibold text-[color:var(--color-accent)] underline underline-offset-2';
 
@@ -28,8 +28,8 @@ export function SetPasswordForm({ token, mode = 'setup' }: { token: string; mode
 
   if (!token) {
     return (
-      <div className="w-full max-w-[360px]">
-        <h1 className="mb-2 text-[22px] font-bold tracking-[-0.015em]">Falta el enlace completo</h1>
+      <div className="w-full">
+        <h1 className="page-title mb-2 text-[30px] font-medium leading-[1.15] tracking-[-0.02em]">Falta el enlace completo</h1>
         <p className="mb-5 text-[14px] leading-[1.55] text-[color:var(--color-ink-soft)]">
           Abre esta página desde el enlace que te han enviado, entero. {copy.missing}
         </p>
@@ -40,8 +40,8 @@ export function SetPasswordForm({ token, mode = 'setup' }: { token: string; mode
 
   if (done) {
     return (
-      <div className="w-full max-w-[360px]" role="status">
-        <h1 className="mb-2 text-[22px] font-bold tracking-[-0.015em]">Contraseña guardada</h1>
+      <div className="w-full" role="status">
+        <h1 className="page-title mb-2 text-[30px] font-medium leading-[1.15] tracking-[-0.02em]">Contraseña guardada</h1>
         <p className="mb-5 text-[14px] leading-[1.55] text-[color:var(--color-ink-soft)]">Ya puedes entrar con tu email y la contraseña que acabas de elegir.</p>
         <Link href="/login" className={LINK}>Iniciar sesión</Link>
       </div>
@@ -65,8 +65,8 @@ export function SetPasswordForm({ token, mode = 'setup' }: { token: string; mode
   };
 
   return (
-    <form className="w-full max-w-[360px]" onSubmit={onSubmit} noValidate aria-describedby={error ? 'sp-error' : undefined}>
-      <h1 className="mb-2 text-[22px] font-bold tracking-[-0.015em]">{copy.title}</h1>
+    <form className="w-full" onSubmit={onSubmit} noValidate aria-describedby={error ? 'sp-error' : undefined}>
+      <h1 className="page-title mb-2 text-[30px] font-medium leading-[1.15] tracking-[-0.02em]">{copy.title}</h1>
       <p className="mb-7 text-[13.5px] leading-[1.5] text-[color:var(--color-muted)]">{copy.intro}</p>
 
       <div className="mb-4">
@@ -102,8 +102,8 @@ export function SetPasswordForm({ token, mode = 'setup' }: { token: string; mode
       <button
         type="submit"
         disabled={pending}
-        className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-semibold text-white transition-transform hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-60"
-        style={{ background: 'var(--gradient-copper)', boxShadow: 'var(--shadow-sm), inset 0 1px 0 rgb(255 255 255 / 0.2)' }}
+        className="flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-[color:var(--color-accent)] px-5 text-[15px] font-medium text-[color:var(--color-on-accent)] transition-[background-color,scale] hover:bg-[color:var(--color-accent-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+       
       >
         {pending ? 'Guardando…' : 'Guardar contraseña'}
       </button>

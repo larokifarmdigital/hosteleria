@@ -1,15 +1,12 @@
-import { LinkButton } from '@/components/shared/Button';
+import { NotFoundView } from '@/components/shared/NotFoundView';
+import { getSessionUser } from '@/lib/api/server';
 
-export default function NotFound() {
+// Las direcciones que no existen fuera del backoffice llegan aquí, con sesión o sin ella.
+export default async function NotFound() {
+  const user = await getSessionUser().catch(() => null);
   return (
-    <main className="grid min-h-screen place-items-center p-6 text-center">
-      <div>
-        <h1 className="m-0 text-[22px] font-bold tracking-[-0.015em]">No encontramos esta página</h1>
-        <p className="mt-2 text-[14px] text-[color:var(--color-muted)]">Puede que el enlace esté mal.</p>
-        <div className="mt-6 flex justify-center">
-          <LinkButton href="/" variant="primary">Volver al inicio</LinkButton>
-        </div>
-      </div>
+    <main className="mx-auto grid min-h-screen w-full max-w-[1100px] place-items-center p-4 sm:p-6">
+      <div className="w-full"><NotFoundView signedIn={Boolean(user)} search={false} /></div>
     </main>
   );
 }
