@@ -1,6 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { Search } from 'lucide-react';
+import { Kpi } from '@/components/shared/Kpi';
+import { UnderlineTabs } from '@/components/ui/UnderlineTabs';
+import { TextInput } from '@/components/ui/inputs';
 import { Pencil, Plus } from 'lucide-react';
 import { ROW_ICON_BUTTON } from '@/components/ui/Sortable';
 import type { User } from '@hosteleria/api-client';
@@ -25,14 +29,19 @@ export function SettingsPageClient() {
   const users = usersQuery.data ?? [];
   const restaurants = restaurantsQuery.data ?? [];
   const [editing, setEditing] = useState<Editing>(null);
-
+  const [view, setView] = useState<'all' | 'active' | 'waiting' | 'suspended'>('all');
+  const [query, setQuery] = useState('');
+  const stateOf = (u: User) => (u.suspended ? 'suspended' : u.lastAccessAt ? 'active' : 'waiting');
+  const count = (state: string) => users.filter(u => stateOf(u) === state).length;
+  const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const shown = users.filter(u => (view === 'all' || stateOf(u) === view) && (!query.trim() || fold(`${u.name} ${u.email}`).includes(fold(query.trim()))));
 
   return (
     <>
       <PageHeader
         title="Usuarios"
         action={
-          <Button onClick={() => setEditing({ kind: 'user', user: null })}>
+          <Button variant="primary" onClick={() => setEditing({ kind: 'user', user: null })}>
             <Plus aria-hidden className="h-4 w-4" />
             Añadir usuario
           </Button>
@@ -42,14 +51,41 @@ export function SettingsPageClient() {
       </PageHeader>
 
       <QueryBoundary queries={[usersQuery, restaurantsQuery]} skeleton="table">
+      <div className="mb-[18px] grid grid-cols-2 gap-[18px] xl:grid-cols-4">
+        <Kpi label="Personas" value={users.length} hint={`${users.filter(u => u.role === 'admin').length} con administración`} />
+        <Kpi label="Activas" value={count('active')} hint="Ya han entrado alguna vez" />
+        <Kpi label="Aún no han entrado" value={count('waiting')} hint={count('waiting') ? 'Pásales su enlace de invitación' : 'Nadie pendiente'} />
+        <Kpi label="Suspendidas" value={count('suspended')} hint="No pueden entrar" />
+      </div>
+      <UnderlineTabs
+        label="Ver usuarios"
+        value={view}
+        onSelect={id => setView(id as typeof view)}
+        tabs={[
+          { id: 'all', label: 'Todas', count: users.length },
+          { id: 'active', label: 'Activas', count: count('active') },
+          { id: 'waiting', label: 'Aún no han entrado', count: count('waiting') },
+          { id: 'suspended', label: 'Suspendidas', count: count('suspended') }
+        ]}
+      />
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[200px] flex-1 sm:max-w-[320px]">
+          <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--color-muted)]" />
+          <TextInput id="buscar-usuario" type="search" autoComplete="off" aria-label="Buscar por nombre o email" placeholder="Buscar por nombre o email" className="rounded-full pl-10" value={query} onChange={e => setQuery(e.target.value)} />
+        </div>
+        <p role="status" className="m-0 ml-auto text-[13.5px] text-[color:var(--color-muted)]">{shown.length === 1 ? '1 persona' : `${shown.length} personas`}</p>
+      </div>
+      {shown.length === 0 ? (
+        <p className="m-0 rounded-[var(--radius-lg)] border border-dashed border-[color:var(--color-border-strong)] p-6 text-center text-[14px] text-[color:var(--color-muted)]">Nadie coincide con lo que buscas.</p>
+      ) : (
       <Table caption="Usuarios" columns={USER_COLUMNS}>
-        {users.map(u => (
+        {shown.map(u => (
           <tr key={u.id}>
             <Td>
               <div className="flex items-center gap-3">
                 <div
                   aria-hidden
-                  className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full text-[12px] font-bold text-white"
+                  className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full text-[13px] font-bold text-white"
                   style={{ background: u.avatarColor }}
                 >
                   {u.initials}
@@ -93,6 +129,7 @@ export function SettingsPageClient() {
           </tr>
         ))}
       </Table>
+      )}
       </QueryBoundary>
 
       {editing?.kind === 'user' && (

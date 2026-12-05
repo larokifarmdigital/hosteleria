@@ -16,12 +16,13 @@ export function RestaurantCard({ restaurant, href, pending }: Props) {
   return (
     <Link
       href={href}
-      className="flex h-full flex-col gap-3 rounded-[var(--radius)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 text-left shadow-[var(--shadow-sm)] transition-all hover:-translate-y-0.5 hover:border-[color:var(--color-copper-300)] hover:shadow-[var(--shadow-lg)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      data-enter="card"
+      className="surface-card flex h-full flex-col gap-3 rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 text-left transition-[border-color,box-shadow] hover:border-[color:var(--color-border-strong)] hover:shadow-[var(--shadow-lg)]"
     >
       <div className="flex items-start gap-3">
         <RestaurantAvatar restaurant={restaurant} size={44} />
         <div className="min-w-0 flex-1">
-          <strong className="block text-[15.5px] font-bold tracking-[-0.01em] text-[color:var(--color-ink)]">
+          <strong className="block text-[17px] font-semibold tracking-[-0.01em] text-[color:var(--color-ink)]">
             {restaurant.name}
           </strong>
           <span className="slug mt-0.5 block truncate">{restaurant.domain}</span>

@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { RestaurantCard } from '@/components/dashboard/RestaurantCard';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { CARD, Kpi } from '@/components/shared/Kpi';
+import { restaurantPublication } from '@/components/shared/StatePill';
 import { QueryBoundary } from '@/components/shared/QueryBoundary';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { PendingTaskList } from '@/components/tasks/PendingTaskList';
@@ -30,13 +32,7 @@ export function DashboardPageClient() {
     .filter(group => group.tasks.length > 0);
   const total = pending.reduce((n, group) => n + group.tasks.length, 0);
   const pendingBySlug = Object.fromEntries(restaurants.map((r, i) => [r.slug, taskQueries[i]?.data?.length]));
-  const summary = [
-    `${published} de ${restaurants.length} ${restaurants.length === 1 ? 'publicado' : 'publicados'}`,
-    `${spaces} ${spaces === 1 ? 'espacio' : 'espacios'}`,
-    `${dishes} platos`,
-    `${wines} vinos`,
-    ...(drinks > 0 ? [`${drinks} bebidas`] : [])
-  ].join(' · ');
+  const changes = restaurants.filter(r => restaurantPublication(r) === 'changes').length;
 
   return (
     <>
@@ -51,11 +47,14 @@ export function DashboardPageClient() {
         </EmptyState>
       ) : (
         <>
-          <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 className="m-0 text-[15px] font-bold tracking-[-0.005em]">Tus restaurantes</h2>
-            <p className="m-0 text-[13px] text-[color:var(--color-muted)]">{summary}</p>
+          <div className="mb-[18px] grid grid-cols-2 gap-[18px] xl:grid-cols-4">
+            <Kpi label={restaurants.length === 1 ? 'Web publicada' : 'Webs publicadas'} value={published} hint={`de ${restaurants.length} ${restaurants.length === 1 ? 'restaurante' : 'restaurantes'}`} />
+            <Kpi label="Con cambios sin publicar" value={changes} hint={changes ? 'Pulsa «Publicar» en cada uno' : 'Todo al día'} />
+            <Kpi label="Por resolver" value={checking ? '…' : total} hint={checking ? 'Comprobando…' : total ? `en ${pending.length === 1 ? '1 restaurante' : `${pending.length} restaurantes`}` : 'Nada pendiente'} />
+            <Kpi label="Platos en las cartas" value={dishes} hint={`${spaces} ${spaces === 1 ? 'espacio' : 'espacios'} · ${wines} vinos${drinks ? ` · ${drinks} bebidas` : ''}`} />
           </div>
-          <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          <h2 className="m-0 mb-3.5 mt-8 text-[20px] font-medium tracking-[-0.01em]">Tus restaurantes</h2>
+          <ul className="m-0 grid list-none grid-cols-1 gap-[18px] p-0 sm:grid-cols-2 lg:grid-cols-3">
             {restaurants.map(r => (
               <li key={r.id}>
                 <RestaurantCard restaurant={r} href={`/restaurants/${r.slug}`} pending={pendingBySlug[r.slug]} />
@@ -64,7 +63,7 @@ export function DashboardPageClient() {
           </ul>
 
           <section aria-labelledby="pendiente-titulo" className="mt-9">
-            <h2 id="pendiente-titulo" className="mb-1 text-[15px] font-bold tracking-[-0.005em]">Pendiente</h2>
+            <h2 id="pendiente-titulo" className="mb-1 text-[20px] font-medium tracking-[-0.01em]">Pendiente</h2>
             <p role="status" className="m-0 mb-3.5 text-[13.5px] text-[color:var(--color-muted)]">
               {checking
                 ? 'Comprobando el contenido…'
@@ -75,7 +74,7 @@ export function DashboardPageClient() {
             {pending.length > 0 && (
               <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 lg:grid-cols-2">
                 {pending.map(({ restaurant, tasks }) => (
-                  <li key={restaurant.id} className="rounded-[var(--radius)] border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] p-4">
+                  <li key={restaurant.id} data-enter="card" className={CARD}>
                     <h3 className="m-0 mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[14px] font-bold">
                       <Link href={`/restaurants/${restaurant.slug}`} className="inline-flex min-h-8 items-center text-[color:var(--color-ink)] underline underline-offset-2">{restaurant.name}</Link>
                       <span className="text-[12.5px] font-medium text-[color:var(--color-muted)]">{tasks.length === 1 ? '1 pendiente' : `${tasks.length} pendientes`}</span>

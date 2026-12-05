@@ -5,25 +5,17 @@ import Link from 'next/link';
 import { ArrowRight, ExternalLink, Images, Languages, Upload, UtensilsCrossed } from 'lucide-react';
 import type { ScheduleDay } from '@hosteleria/api-client';
 import { Pill } from '@/components/shared/Pill';
+import { CARD, CountUp } from '@/components/shared/Kpi';
 import { PendingTaskList } from '@/components/tasks/PendingTaskList';
-import { countUp, gsap, isCalm } from '@/lib/motion';
+import { gsap, isCalm } from '@/lib/motion';
 import { usePendingTasks, useSiteStatus, useStorageUsage } from '@/lib/query/hooks';
 import { cn } from '@/lib/utils';
 import { useEditor } from './EditorContext';
 import { useEditorStatus } from './EditorTopBar';
 import { localKindOf, restaurantSectionOf, sectionHref, sectionMeta, spaceSectionOf, type SectionKey } from './sections';
 
-const CARD = 'surface-card rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 sm:p-6';
 const CHECKED: SectionKey[] = ['menu', 'cover', 'photos', 'home', 'about', 'groups', 'faq', 'contact', 'hours', 'search', 'legal', 'spaces'];
 const DAYS: ScheduleDay['day'][] = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-
-const WHOLE = (n: number) => Math.round(n).toLocaleString('es-ES');
-
-function CountUp({ value, format = WHOLE }: { value: number; format?: (n: number) => string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => { if (ref.current) countUp(ref.current, value, format); }, [value, format]);
-  return <span ref={ref} className="tabular">{format(value)}</span>;
-}
 
 function Ring({ value }: { value: number }) {
   const ref = useRef<SVGCircleElement>(null);
