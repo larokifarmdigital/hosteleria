@@ -14,7 +14,7 @@ export interface UserRepository {
     avatarColor: string;
   }): Promise<User>;
 
-  update(id: string, patch: Partial<Pick<User, 'name' | 'role' | 'avatarColor'>>): Promise<void>;
+  update(id: string, patch: Partial<Pick<User, 'name' | 'role' | 'avatarColor' | 'appearance'>>): Promise<void>;
   updatePasswordHash(id: string, passwordHash: string): Promise<void>;
   /** `null` reactiva la cuenta. */
   setSuspended(id: string, at: Date | null): Promise<void>;

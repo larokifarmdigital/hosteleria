@@ -77,7 +77,7 @@ export function EmphasisEditor({ control, label, lang, mode, value, onChange, on
   return (
     <div
       className={cn(
-        'rounded-[8px] border border-[color:var(--color-control)] bg-white focus-within:border-[color:var(--color-accent)]',
+        'rounded-[8px] border border-[color:var(--color-control)] bg-[color:var(--color-surface)] focus-within:border-[color:var(--color-accent)]',
         control['aria-invalid'] && 'border-[color:var(--color-danger)]',
         'flex flex-col'
       )}
@@ -108,7 +108,7 @@ function Toolbar({ label, tools, className }: { label: string; tools: { name: st
           onClick={tool.run}
           className={cn(
             'inline-flex min-h-9 cursor-pointer items-center rounded-[6px] border-0 px-2.5 text-[13px] transition-colors',
-            tool.active ? 'bg-[color:var(--color-accent-soft)]' : 'bg-transparent hover:bg-white'
+            tool.active ? 'bg-[color:var(--color-accent-soft)]' : 'bg-transparent hover:bg-[color:var(--color-surface)]'
           )}
         >
           {tool.sample}

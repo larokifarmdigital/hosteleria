@@ -108,7 +108,7 @@ export function UserDialog({ user, restaurants, currentUserId, onClose }: Props)
               {ROLES.map(r => (
                 <label key={r.value} className={isSelf ? 'cursor-not-allowed' : 'cursor-pointer'}>
                   <input type="radio" value={r.value} disabled={isSelf} className="peer sr-only" {...register('role')} />
-                  <span className="flex h-full flex-col gap-1 rounded-[8px] border border-[color:var(--color-control)] bg-white px-3.5 py-3 transition-colors peer-checked:border-[color:var(--color-accent)] peer-checked:bg-[color:var(--color-accent-soft)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[color:var(--color-accent)] peer-disabled:opacity-70">
+                  <span className="flex h-full flex-col gap-1 rounded-[8px] border border-[color:var(--color-control)] bg-[color:var(--color-surface)] px-3.5 py-3 transition-colors peer-checked:border-[color:var(--color-accent)] peer-checked:bg-[color:var(--color-accent-soft)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[color:var(--color-accent)] peer-disabled:opacity-70">
                     <span className="text-[14px] font-semibold text-[color:var(--color-ink)]">{r.label}</span>
                     <span className="text-[12.5px] leading-[1.45] text-[color:var(--color-ink-soft)]">{r.text}</span>
                   </span>

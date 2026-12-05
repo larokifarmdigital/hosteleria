@@ -139,7 +139,7 @@ function SectionNav() {
         </Select>
       </div>
 
-      <nav aria-label="Secciones de la web" className="hidden rounded-[12px] border border-[color:var(--color-border)] bg-white px-2 pb-2.5 pt-1 lg:block">
+      <nav aria-label="Secciones de la web" className="hidden rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 pb-2.5 pt-1 lg:block">
         {groups.map((group, gi) => (
           // Cada grupo, separado del anterior por una línea y con su título en versalitas: se ve dónde empieza cada uno.
           <div key={group.label} className={cn(gi > 0 && 'mt-2 border-t border-[color:var(--color-border)]')}>

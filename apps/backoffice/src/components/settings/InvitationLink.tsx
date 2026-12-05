@@ -33,7 +33,7 @@ export function InvitationLink({ invitation, name }: { invitation: Invitation; n
         readOnly
         value={url}
         onFocus={e => e.currentTarget.select()}
-        className="mt-3 w-full rounded-[10px] border border-[color:var(--color-border-strong)] bg-white px-3.5 py-2.5 font-mono text-[13px] text-[color:var(--color-ink)]"
+        className="mt-3 w-full rounded-[10px] border border-[color:var(--color-border-strong)] bg-[color:var(--color-surface)] px-3.5 py-2.5 font-mono text-[13px] text-[color:var(--color-ink)]"
       />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button size="sm" onClick={copy}>

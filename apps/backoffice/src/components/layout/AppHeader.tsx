@@ -34,7 +34,7 @@ export function isLinkActive(pathname: string, link: AppNavLink): boolean {
 export function AppHeader() {
   const { home } = useAppNav();
   return (
-    <header className="sticky top-0 z-30 border-b border-[color:var(--color-border)] bg-white [@media(max-height:500px)]:static">
+    <header className="sticky top-0 z-30 border-b border-[color:var(--color-border)] bg-[color:var(--color-surface)] [@media(max-height:500px)]:static">
       <div className="flex h-14 items-center gap-4 px-4 md:px-6 lg:px-8">
         <Link href={home} className="-ml-1.5 flex items-center gap-2.5 rounded-[8px] px-1.5 py-1 lg:hidden">
           <span aria-hidden className="grid h-8 w-8 place-items-center rounded-[8px] bg-[color:var(--color-accent)] text-[13px] font-bold text-white">HS</span>

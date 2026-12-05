@@ -15,7 +15,8 @@ export function Table({ caption, columns, children }: { caption: string; columns
       role="region"
       aria-label={caption}
       tabIndex={0}
-      className="relative overflow-x-auto rounded-[var(--radius)] border border-[color:var(--color-border)] bg-white shadow-[var(--shadow-sm)]"
+      data-enter="card"
+      className="surface-card relative overflow-x-auto rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2"
     >
       <table className="w-full border-collapse text-[13.5px]">
         <caption className="sr-only">{caption}</caption>
@@ -25,7 +26,7 @@ export function Table({ caption, columns, children }: { caption: string; columns
               <th
                 key={col.label}
                 scope="col"
-                className="whitespace-nowrap border-b border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] px-5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--color-muted)]"
+                className="whitespace-nowrap border-b border-[color:var(--color-border)] px-4 pb-2.5 pt-4 text-left text-[13px] font-medium text-[color:var(--color-muted)]"
               >
                 {col.hidden ? <span className="sr-only">{col.label}</span> : col.label}
               </th>
@@ -39,5 +40,5 @@ export function Table({ caption, columns, children }: { caption: string; columns
 }
 
 export function Td({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td {...props} className={cn('border-b border-[color:var(--color-border)] px-5 py-3 align-middle', className)} />;
+  return <td {...props} className={cn('border-b border-[color:var(--color-border)] px-4 py-3 align-middle transition-colors', className)} />;
 }

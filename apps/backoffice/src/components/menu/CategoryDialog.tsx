@@ -60,7 +60,7 @@ export function CategoryDialog({ kind, scope, category, nextOrder, partId, onClo
     <Dialog.Root open onOpenChange={open => { if (!open && !saving) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[var(--radius-lg)] bg-white p-6 shadow-[var(--shadow-lg)] focus:outline-none">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[var(--radius-lg)] bg-[color:var(--color-surface)] p-6 shadow-[var(--shadow-lg)] focus:outline-none">
           <Dialog.Title className="m-0 text-[18px] font-bold tracking-[-0.01em] text-[color:var(--color-ink)]">
             {category ? 'Cambiar nombre de la categoría' : 'Nueva categoría'}
           </Dialog.Title>

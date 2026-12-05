@@ -103,7 +103,7 @@ export function BrandIconField({ mediaScope }: { mediaScope: MediaScope }) {
       />
 
       {logoId && transparent && (
-        <div role="group" aria-labelledby={`${id}-bg`} className="rounded-[10px] border border-[color:var(--color-border)] bg-white p-4">
+        <div role="group" aria-labelledby={`${id}-bg`} className="rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4">
           <p id={`${id}-bg`} className="m-0 text-[14px] font-semibold text-[color:var(--color-ink)]">Fondo para la pestaña y el móvil</p>
           <p className="m-0 mt-1 text-[13px] text-[color:var(--color-ink-soft)]">
             Tu icono es transparente. Si sus colores no se ven bien sobre la pestaña del navegador o el móvil, elige un fondo y pulsa «Aplicar».
@@ -114,7 +114,7 @@ export function BrandIconField({ mediaScope }: { mediaScope: MediaScope }) {
               type="button"
               aria-pressed={draft === NONE}
               onClick={() => setDraft(NONE)}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-[color:var(--color-control)] bg-white py-1 pl-1 pr-3 text-[13px] text-[color:var(--color-ink-soft)] aria-pressed:outline aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-[color:var(--color-accent)]"
+              className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-[color:var(--color-control)] bg-[color:var(--color-surface)] py-1 pl-1 pr-3 text-[13px] text-[color:var(--color-ink-soft)] aria-pressed:outline aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-[color:var(--color-accent)]"
             >
               <span aria-hidden className="size-7 rounded-full border border-[color:var(--color-control)]" style={CHECKERBOARD} />
               Sin fondo
@@ -130,7 +130,7 @@ export function BrandIconField({ mediaScope }: { mediaScope: MediaScope }) {
                 style={{ background: color }}
               />
             ))}
-            <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-[color:var(--color-control)] bg-white py-1 pl-1 pr-3 text-[13px] text-[color:var(--color-ink-soft)]">
+            <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-[color:var(--color-control)] bg-[color:var(--color-surface)] py-1 pl-1 pr-3 text-[13px] text-[color:var(--color-ink-soft)]">
               <input type="color" value={draft === NONE ? '#1f1b1c' : draft} onChange={e => setDraft(e.target.value.toLowerCase())} className="size-7 cursor-pointer rounded-full border-0 bg-transparent p-0" />
               Otro color
             </label>

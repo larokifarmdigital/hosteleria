@@ -121,7 +121,7 @@ export function RowMenu({ name, actions, className, triggerLabel }: { name: stri
           <button
             type="button"
             aria-label={`${triggerLabel}: ${name}`}
-            className={cn('inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[8px] border border-[color:var(--color-control)] bg-white px-3 text-[13.5px] font-medium text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]', className)}
+            className={cn('inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[8px] border border-[color:var(--color-control)] bg-[color:var(--color-surface)] px-3 text-[13.5px] font-medium text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]', className)}
           >
             <MoreHorizontal aria-hidden className="h-4 w-4" />
             {triggerLabel}
@@ -133,7 +133,7 @@ export function RowMenu({ name, actions, className, triggerLabel }: { name: stri
         )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={4} className="z-[60] min-w-[190px] rounded-[10px] border border-[color:var(--color-border)] bg-white p-1 shadow-[var(--shadow-md)]">
+        <DropdownMenu.Content align="end" sideOffset={4} className="z-[60] min-w-[190px] rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-1 shadow-[var(--shadow-md)]">
           {visible.map(action => (
             <div key={action.label}>
               {action.separated && <DropdownMenu.Separator className="my-1 h-px bg-[color:var(--color-border)]" />}
@@ -159,6 +159,6 @@ export function RowMenu({ name, actions, className, triggerLabel }: { name: stri
 /** Estilo del contenedor de una fila arrastrable. */
 export const sortableRowClass = (isDragging: boolean) =>
   cn(
-    'flex items-center gap-1 rounded-[8px] border bg-white px-1 py-1.5 transition-[border-color,box-shadow] sm:gap-2 sm:px-2',
+    'flex items-center gap-1 rounded-[8px] border bg-[color:var(--color-surface)] px-1 py-1.5 transition-[border-color,box-shadow] sm:gap-2 sm:px-2',
     isDragging ? 'border-[color:var(--color-border-strong)] shadow-[var(--shadow-md)]' : 'border-transparent hover:border-[color:var(--color-border)]'
   );

@@ -11,6 +11,7 @@ export function rowToUser(row: typeof users.$inferSelect): User {
     avatarColor: row.avatarColor,
     createdAt: row.createdAt,
     lastAccessAt: row.lastAccessAt,
-    suspendedAt: row.suspendedAt
+    suspendedAt: row.suspendedAt,
+    appearance: row.appearance ?? {}
   };
 }

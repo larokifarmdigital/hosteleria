@@ -4,19 +4,19 @@ import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 
 const buttonVariants = cva(
-  'inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-[8px] px-4 py-2 text-[14px] font-semibold leading-none transition-[background,border-color,color,box-shadow] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100 sm:min-h-9',
+  'inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full px-[18px] py-2 text-[14px] font-medium leading-none transition-[background,border-color,color,box-shadow,scale] duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100 sm:min-h-10',
   {
     variants: {
       variant: {
-        primary: 'border border-transparent bg-[color:var(--color-accent)] text-white hover:bg-[color:var(--color-accent-hover)]',
+        primary: 'border border-transparent bg-[color:var(--color-accent)] text-[color:var(--color-on-accent)] shadow-[0_0_calc(var(--glow,0)*28px)_color-mix(in_srgb,var(--color-accent)_70%,transparent)] hover:bg-[color:var(--color-accent-hover)]',
         secondary:
-          'border border-[color:var(--color-border-strong)] bg-white text-[color:var(--color-ink-soft)] hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-ink)]',
+          'border border-[color:var(--color-border-strong)] bg-transparent text-[color:var(--color-ink)] hover:bg-[color:var(--color-surface-2)]',
         ghost:
           'border border-transparent bg-transparent text-[color:var(--color-ink-soft)] hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-ink)]'
       },
       size: {
         default: '',
-        sm: 'px-3 text-[13px] sm:min-h-8'
+        sm: 'px-3.5 text-[13px] sm:min-h-8'
       }
     },
     defaultVariants: { variant: 'secondary', size: 'default' }

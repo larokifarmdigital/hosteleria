@@ -51,7 +51,7 @@ export function TimePicker({ id, value, onChange, label, invalid, describedBy, m
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
           className={cn(
-            'tabular inline-flex h-11 w-[92px] cursor-pointer items-center justify-center rounded-[8px] border border-[color:var(--color-control)] bg-white text-[15px] font-medium text-[color:var(--color-ink)] transition-[border-color,box-shadow] hover:border-[color:var(--color-muted)] sm:h-10 sm:text-[14px]',
+            'tabular inline-flex h-11 w-[92px] cursor-pointer items-center justify-center rounded-[8px] border border-[color:var(--color-control)] bg-[color:var(--color-surface)] text-[15px] font-medium text-[color:var(--color-ink)] transition-[border-color,box-shadow] hover:border-[color:var(--color-muted)] sm:h-10 sm:text-[14px]',
             'focus-visible:border-[color:var(--color-accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color:var(--accent-ring)]',
             'data-[state=open]:border-[color:var(--color-accent)] data-[state=open]:ring-[3px] data-[state=open]:ring-[color:var(--accent-ring)]',
             'aria-[invalid=true]:border-[color:var(--color-danger)]'
@@ -73,7 +73,7 @@ export function TimePicker({ id, value, onChange, label, invalid, describedBy, m
             const root = e.currentTarget as HTMLElement | null;
             (root?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]') ?? root?.querySelector<HTMLElement>('[role="option"]'))?.focus({ preventScroll: true });
           }}
-          className="z-[60] rounded-[10px] border border-[color:var(--color-border)] bg-white p-2 shadow-[var(--shadow-md)]"
+          className="z-[60] rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-2 shadow-[var(--shadow-md)]"
         >
           <div className="flex items-stretch gap-2">
             <Column label="Hora" listLabel="Horas" items={HOURS} active={parsed ? h : -1} open={open} onSelect={hh => emit(hh, m)} />
@@ -127,7 +127,7 @@ function Column({ label, listLabel, items, active, open, onSelect }: { label: st
               onClick={() => onSelect(n)}
               className={cn(
                 'tabular flex h-11 w-full cursor-pointer items-center justify-center rounded-[6px] border-0 text-[14px] transition-colors sm:h-8 sm:text-[13px]',
-                selected ? 'bg-[color:var(--color-accent)] font-semibold text-white' : 'bg-transparent text-[color:var(--color-ink-soft)] hover:bg-[color:var(--color-surface-2)]'
+                selected ? 'bg-[color:var(--color-accent)] font-semibold text-[color:var(--color-on-accent)]' : 'bg-transparent text-[color:var(--color-ink-soft)] hover:bg-[color:var(--color-surface-2)]'
               )}
             >
               {pad(n)}

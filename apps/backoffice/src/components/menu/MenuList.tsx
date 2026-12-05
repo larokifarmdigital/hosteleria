@@ -137,14 +137,14 @@ export function MenuList({ categories, locales, rows, totals, filtering, default
               <button
                 type="button"
                 onClick={() => onAdd(category.id)}
-                className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-dashed border-[color:var(--color-control)] bg-white px-4 text-[13.5px] font-medium text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-accent)] hover:bg-[color:var(--color-accent-soft)] hover:text-[color:var(--color-accent-fg)]"
+                className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-dashed border-[color:var(--color-control)] bg-[color:var(--color-surface)] px-4 text-[13.5px] font-medium text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-accent)] hover:bg-[color:var(--color-accent-soft)] hover:text-[color:var(--color-accent-fg)]"
               >
                 <Plus aria-hidden className="h-4 w-4" />
                 Añade {itemNoun === 'bebida' ? 'la primera' : 'el primer'} {itemNoun} de {label}
               </button>
             ) : (
               // Una tabla por categoría: nombre, precio y si se ve, en columnas que se leen de un vistazo.
-              <div className="overflow-x-auto rounded-[10px] border border-[color:var(--color-border)] bg-white shadow-[var(--shadow-sm)]">
+              <div className="overflow-x-auto rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-[var(--shadow-sm)]">
                 <SortableList
                   ids={items.map(r => r.id)}
                   nameOf={id => items.find(r => r.id === id)?.name ?? ''}
@@ -226,7 +226,7 @@ function ItemRow({ row, sortable, onEdit, onToggle, onUp, onDown }: { row: MenuR
       style={container.style}
       className={cn(
         'border-b border-[color:var(--color-border)] align-middle last:border-b-0 hover:bg-[color:var(--color-surface-2)]',
-        isDragging && 'bg-white shadow-[var(--shadow-md)]'
+        isDragging && 'bg-[color:var(--color-surface)] shadow-[var(--shadow-md)]'
       )}
     >
       {sortable && <td className="hidden w-10 pl-1.5 sm:table-cell"><DragHandle handle={handle} name={row.name} /></td>}

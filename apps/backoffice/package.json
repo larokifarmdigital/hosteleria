@@ -56,6 +56,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.36.4",
+    "gsap": "3.12.5",
     "hono": "^4.6.14",
     "lucia": "^3.2.2",
     "lucide-react": "^0.469.0",

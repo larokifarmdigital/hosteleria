@@ -30,7 +30,8 @@ function buildLucia(env: Env): Lucia {
       email: attrs.email,
       name: attrs.name,
       role: attrs.role,
-      avatarColor: attrs.avatarColor
+      avatarColor: attrs.avatarColor,
+      appearance: attrs.appearance ?? {}
     })
   });
 }
@@ -73,6 +74,7 @@ export class LuciaSessionRepository implements SessionRepository {
         name: (user as any).name,
         role: (user as any).role,
         avatarColor: (user as any).avatarColor,
+        appearance: (user as any).appearance ?? {},
         passwordHash: '',
         createdAt: new Date(),
         lastAccessAt: null,

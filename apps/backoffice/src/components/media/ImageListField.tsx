@@ -89,7 +89,7 @@ export function ImageListField({ label, hint, scope, purpose, assetIds, onChange
                 ref={addRef}
                 type="button"
                 onClick={() => setPicking(true)}
-                className="flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border-2 border-dashed border-[color:var(--color-control)] bg-white px-2 text-center text-[13px] font-medium text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-accent)] hover:bg-[color:var(--color-accent-soft)] hover:text-[color:var(--color-accent-fg)]"
+                className="flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border-2 border-dashed border-[color:var(--color-control)] bg-[color:var(--color-surface)] px-2 text-center text-[13px] font-medium text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-accent)] hover:bg-[color:var(--color-accent-soft)] hover:text-[color:var(--color-accent-fg)]"
               >
                 <Plus aria-hidden className="h-5 w-5" />
                 {assetIds.length === 0 ? (allowVideo ? 'Añadir fotos o vídeos' : 'Añadir fotos') : 'Añadir más'}
@@ -150,13 +150,13 @@ function Tile({ id, asset, alt, name, position, sortable, onPrev, onNext, onRemo
       ) : (
         <div aria-hidden className="aspect-square w-full" />
       )}
-      <span className="tabular absolute bottom-1.5 left-1.5 rounded-full bg-white/95 px-2 py-0.5 text-[11.5px] font-semibold text-[color:var(--color-ink-soft)] shadow-[var(--shadow-sm)]">
+      <span className="tabular absolute bottom-1.5 left-1.5 rounded-full bg-[color:color-mix(in_srgb,var(--color-surface)_95%,transparent)] px-2 py-0.5 text-[11.5px] font-semibold text-[color:var(--color-ink-soft)] shadow-[var(--shadow-sm)]">
         <span className="sr-only">Posición </span>{position}
       </span>
-      {sortable && <DragHandle handle={handle} name={name} className="absolute left-1.5 top-1.5 bg-white/95 text-[color:var(--color-ink-soft)] shadow-[var(--shadow-sm)] hover:bg-white" />}
+      {sortable && <DragHandle handle={handle} name={name} className="absolute left-1.5 top-1.5 bg-[color:color-mix(in_srgb,var(--color-surface)_95%,transparent)] text-[color:var(--color-ink-soft)] shadow-[var(--shadow-sm)] hover:bg-[color:var(--color-surface)]" />}
       <RowMenu
         name={name}
-        className="absolute right-1.5 top-1.5 bg-white/95 text-[color:var(--color-ink-soft)] shadow-[var(--shadow-sm)] hover:bg-white"
+        className="absolute right-1.5 top-1.5 bg-[color:color-mix(in_srgb,var(--color-surface)_95%,transparent)] text-[color:var(--color-ink-soft)] shadow-[var(--shadow-sm)] hover:bg-[color:var(--color-surface)]"
         actions={[
           ...(sortable ? [{ label: 'Mover antes', disabled: !onPrev, onSelect: () => onPrev?.() }, { label: 'Mover después', disabled: !onNext, onSelect: () => onNext?.() }] : []),
           { label: 'Quitar de aquí', danger: true, separated: sortable, onSelect: onRemove }

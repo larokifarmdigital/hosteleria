@@ -68,7 +68,7 @@ export function DeleteRestaurantDialog({ restaurant, onClose, returnFocusTo }: P
           <Button
             type="submit"
             disabled={!matches || remove.isPending}
-            className="border-transparent bg-[color:var(--color-danger)] text-white hover:bg-[color:var(--color-danger)] hover:text-white hover:brightness-95"
+            className="border-transparent bg-[color:var(--color-danger)] text-[color:var(--color-on-danger)] hover:bg-[color:var(--color-danger)] hover:text-[color:var(--color-on-danger)] hover:brightness-95"
           >
             {remove.isPending ? 'Eliminando…' : 'Eliminar restaurante'}
           </Button>

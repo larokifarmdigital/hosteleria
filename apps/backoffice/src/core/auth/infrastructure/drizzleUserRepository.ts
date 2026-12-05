@@ -39,7 +39,7 @@ export class DrizzleUserRepository implements UserRepository {
     return rowToUser(row);
   }
 
-  async update(id: string, patch: Partial<Pick<User, 'name' | 'role' | 'avatarColor'>>): Promise<void> {
+  async update(id: string, patch: Partial<Pick<User, 'name' | 'role' | 'avatarColor' | 'appearance'>>): Promise<void> {
     if (Object.keys(patch).length === 0) return;
     await this.db.update(users).set(patch).where(eq(users.id, id));
   }

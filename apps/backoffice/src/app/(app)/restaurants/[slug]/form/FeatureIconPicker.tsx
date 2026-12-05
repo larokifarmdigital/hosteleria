@@ -29,7 +29,7 @@ export function FeatureIconPicker({ index }: { index: number }) {
         {shown.map(icon => (
           <label key={icon.value} className="relative cursor-pointer">
             <input type="radio" value={icon.value} className="peer sr-only" {...register(name)} />
-            <span className="flex min-h-11 items-center gap-2.5 rounded-[8px] border border-[color:var(--color-control)] bg-white px-3 py-2 text-[13.5px] text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-ink-soft)] peer-checked:border-[color:var(--color-accent)] peer-checked:bg-[color:var(--color-accent-soft)] peer-checked:font-semibold peer-checked:text-[color:var(--color-ink)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[color:var(--color-accent)]">
+            <span className="flex min-h-11 items-center gap-2.5 rounded-[8px] border border-[color:var(--color-control)] bg-[color:var(--color-surface)] px-3 py-2 text-[13.5px] text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-ink-soft)] peer-checked:border-[color:var(--color-accent)] peer-checked:bg-[color:var(--color-accent-soft)] peer-checked:font-semibold peer-checked:text-[color:var(--color-ink)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[color:var(--color-accent)]">
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[color:var(--color-surface-2)] text-[color:var(--color-accent)]">
                 <SvgIcon src={FEATURE_ICON_SRC[icon.value]} size={20} tint />
               </span>

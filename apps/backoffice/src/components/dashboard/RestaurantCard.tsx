@@ -16,7 +16,7 @@ export function RestaurantCard({ restaurant, href, pending }: Props) {
   return (
     <Link
       href={href}
-      className="flex h-full flex-col gap-3 rounded-[var(--radius)] border border-[color:var(--color-border)] bg-white p-4 text-left shadow-[var(--shadow-sm)] transition-all hover:-translate-y-0.5 hover:border-[color:var(--color-copper-300)] hover:shadow-[var(--shadow-lg)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      className="flex h-full flex-col gap-3 rounded-[var(--radius)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-4 text-left shadow-[var(--shadow-sm)] transition-all hover:-translate-y-0.5 hover:border-[color:var(--color-copper-300)] hover:shadow-[var(--shadow-lg)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       <div className="flex items-start gap-3">
         <RestaurantAvatar restaurant={restaurant} size={44} />

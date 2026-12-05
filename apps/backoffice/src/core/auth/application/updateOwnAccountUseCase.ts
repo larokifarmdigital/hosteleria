@@ -5,16 +5,20 @@ import { DomainError } from '@/core/shared/domain';
 import { UserNotFoundError, WeakPasswordError, toSessionUser, type SessionUser } from '../domain/models/user';
 import { checkPasswordStrength } from './passwordStrength';
 
-/** Cada persona cambia su nombre desde «Mi cuenta». El rol, los restaurantes y la suspensión los cambia un administrador. */
+/** El rol, los restaurantes y la suspensión los cambia un administrador. */
 export class UpdateOwnProfileUseCase {
   constructor(private readonly users: UserRepository) {}
 
-  async execute(userId: string, input: { name: string }): Promise<SessionUser> {
+  async execute(userId: string, input: { name?: string; appearance?: Record<string, unknown> }): Promise<SessionUser> {
     const user = await this.users.findById(userId);
     if (!user) throw new UserNotFoundError(userId);
-    const name = input.name.trim();
-    if (name !== user.name) await this.users.update(userId, { name });
-    return toSessionUser({ ...user, name });
+    const name = input.name?.trim() ?? user.name;
+    const appearance = input.appearance ?? user.appearance;
+    const patch: { name?: string; appearance?: Record<string, unknown> } = {};
+    if (name !== user.name) patch.name = name;
+    if (input.appearance) patch.appearance = appearance;
+    if (Object.keys(patch).length) await this.users.update(userId, patch);
+    return toSessionUser({ ...user, name, appearance });
   }
 }
 

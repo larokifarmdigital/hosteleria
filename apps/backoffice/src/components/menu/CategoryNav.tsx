@@ -120,7 +120,7 @@ function CategoryItem({ category, label, total, selected, sortable, unpublished,
       className={cn(
         'flex items-center gap-0.5 rounded-[8px] pr-0.5',
         selected ? 'bg-[color:var(--color-accent-soft)]' : 'hover:bg-[color:var(--color-surface-2)]',
-        isDragging && 'bg-white shadow-[var(--shadow-md)]'
+        isDragging && 'bg-[color:var(--color-surface)] shadow-[var(--shadow-md)]'
       )}
     >
       {sortable && <DragHandle handle={handle} name={label} className="cursor-pointer" />}

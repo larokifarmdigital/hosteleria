@@ -5,7 +5,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { loginAction } from '@/lib/actions';
 
 const INPUT =
-  'w-full rounded-[10px] border border-[color:var(--color-border-strong)] bg-white px-3.5 py-3 text-[16px] text-[color:var(--color-ink)] focus:border-[color:var(--color-accent)] focus:outline-none focus:ring-[3px] focus:ring-[color:var(--accent-ring)]';
+  'w-full rounded-[10px] border border-[color:var(--color-border-strong)] bg-[color:var(--color-surface)] px-3.5 py-3 text-[16px] text-[color:var(--color-ink)] focus:border-[color:var(--color-accent)] focus:outline-none focus:ring-[3px] focus:ring-[color:var(--accent-ring)]';
 
 export function LoginForm({ next }: { next: string }) {
   const [state, formAction, isPending] = useActionState(loginAction, { error: null as string | null, email: '' as string | undefined });

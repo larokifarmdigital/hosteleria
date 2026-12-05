@@ -1,8 +1,7 @@
 @import "tailwindcss";
 
-/* Paleta «Vino» (la eligió el cliente el 2026-11-26 entre tres; maqueta en .claude/design/style-variants.html):
-   neutros grises, un solo color de acción (granate) y estados aparte: verde guardado, ámbar pendiente, rojo error.
-   Los nombres copper-* y gradient-copper se conservan: los guarda la BD (cover_gradient, image_gradient). */
+/* Paleta «Vino»: valores por defecto; `lib/appearance` manda #appearance-css con los de cada persona.
+   copper-* y gradient-copper conservan el nombre: la BD guarda `var(--gradient-copper)`. */
 
 @theme {
   --color-copper-50:  #fbf5f6;
@@ -47,8 +46,17 @@
   --color-warn-soft: #fbf1dc;
   --color-danger: #b42318;
   --color-danger-soft: #fdecea;
+  --color-on-danger: #ffffff;
 
-  --font-sans: var(--font-source-sans), 'Source Sans 3', system-ui, sans-serif;
+  /* Pozo de las listas con detalle, texto sobre el color de acción y secundario oscuro. */
+  --color-well: #e9e7e4;
+  --color-on-accent: #ffffff;
+  --color-focus: #8a2d3b;
+  --color-secondary: #1c1a19;
+  --color-on-secondary: #ffffff;
+
+  --font-sans: var(--font-urbanist), 'Urbanist', system-ui, sans-serif;
+  --font-heading: var(--font-sans);
 
   --radius-sm: 10px;
   --radius: 14px;
@@ -101,6 +109,7 @@
   html { scroll-padding-top: 9.5rem; scroll-padding-bottom: 5.5rem; }
   @media (max-height: 500px) { html { scroll-padding-top: 1rem; scroll-padding-bottom: 1rem; } }
   body {
+    zoom: var(--text-scale, 1);
     background: var(--color-bg);
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -117,10 +126,10 @@
   /* Sin cursiva en ningún lado — decisión de diseño aprobada */
   em, i { font-style: normal; font-weight: 600; color: var(--color-ink); }
 
-  ::selection { background: var(--color-accent); color: #fff; }
+  ::selection { background: var(--color-accent); color: var(--color-on-accent); }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: var(--focus-ring, 2px) solid var(--color-focus, var(--color-accent));
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -149,7 +158,7 @@
 }
 
 /* Avisos (sonner, richColors): sus verdes y rojos por defecto no llegan a 4,5:1. Se usan los de la paleta. */
-html [data-sonner-toaster][data-sonner-theme='light'] {
+html [data-sonner-toaster] {
   --success-bg: var(--color-ok-soft);
   --success-border: #c9e2d0;
   --success-text: var(--color-ok-fg);
@@ -164,3 +173,75 @@ html [data-sonner-toaster][data-sonner-theme='light'] {
 select[aria-hidden='true'][tabindex='-1'] {
   display: none !important;
 }
+
+/* Cambio de tema: se revela en círculo; mientras dura, nada más se anima. */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.no-transitions, .no-transitions * { transition: none !important; }
+
+/* Marca que se estira: copia con el estado elegido, recortada sobre él (lib/motion). */
+.clip-layer {
+  position: absolute !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  translate: none !important;
+  max-width: none !important;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden !important;
+  background: var(--color-accent) !important;
+  border-color: transparent !important;
+  box-shadow: 0 0 calc(var(--glow, 0) * 26px) color-mix(in srgb, var(--color-accent) 70%, transparent) !important;
+}
+.clip-layer > * { color: var(--color-on-accent) !important; background: transparent !important; border-color: transparent !important; }
+.clip-layer.clip-secondary { background: var(--color-secondary) !important; box-shadow: none !important; }
+.clip-layer.clip-secondary > * { color: var(--color-on-secondary) !important; }
+.clip-layer.clip-line { inset: auto 0 -1px 0 !important; height: 3px; }
+
+[data-style='glass'] .surface-card {
+  background: color-mix(in srgb, var(--color-surface) 62%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+
+.page-title { font-family: var(--font-heading); }
+
+/* Diálogos y desplegables: aparecen con rebote (back.out) desde su origen. */
+@keyframes pop-in { from { opacity: 0; transform: translateY(-14px) scale(0.97); } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px) scale(0.93); } }
+@keyframes fade-in { from { opacity: 0; } }
+.dialog-pop[data-state='open'] { animation: pop-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.dialog-overlay[data-state='open'] { animation: fade-in 0.25s ease-out; }
+[data-radix-popper-content-wrapper] > [data-state='open'] {
+  transform-origin: var(--radix-popper-transform-origin);
+  animation: menu-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.live-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: live-dot 2.4s ease-out infinite; }
+@keyframes live-dot { 0% { opacity: 0.55; scale: 1; } 70%, 100% { opacity: 0; scale: 2.6; } }
+
+/* «Calmado» en Apariencia, o «reducir movimiento» en el sistema: nada se mueve. */
+[data-motion='calm'] *, [data-motion='calm'] *::after { animation: none !important; transition-duration: 0.01ms !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+}
+
+/* Entrada de la primera carga (las navegaciones las anima GSAP). */
+@keyframes ch-in { from { transform: translateY(115%) rotate(6deg); } }
+@keyframes card-in { from { opacity: 0; transform: translateY(24px) scale(0.97); } }
+@keyframes fade-down { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes bar-in { from { transform: scaleX(0); } }
+@keyframes pop-scale { from { opacity: 0; transform: scale(0.6); } }
+html.first-load [data-split] .ch { animation: ch-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 20ms); }
+html.first-load [data-enter='card'] { transform-origin: 50% 0%; animation: card-in 1.2s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 50ms; }
+html.first-load [data-enter='card']:nth-child(2) { animation-delay: 120ms; }
+html.first-load [data-enter='card']:nth-child(3) { animation-delay: 190ms; }
+html.first-load [data-enter='card']:nth-child(4) { animation-delay: 260ms; }
+html.first-load [data-enter='card']:nth-child(n + 5) { animation-delay: 330ms; }
+html.first-load [data-enter='fade'] { animation: fade-down 0.6s cubic-bezier(0.25, 1, 0.5, 1) 0.1s both; }
+html.first-load [data-enter='bar'] { transform-origin: 0 50%; animation: bar-in 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both; }
+html.first-load [data-enter='pop'] { animation: pop-scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s both; }
+html.first-load [data-enter='row'] { animation: fade-in 0.6s ease-out 0.3s both; }
+
+[data-density='compact'] .surface-card { padding: 14px !important; }
+[data-density='compact'] td { padding-top: 7px !important; padding-bottom: 7px !important; }
+[data-density='compact'] main { padding-top: 16px; }

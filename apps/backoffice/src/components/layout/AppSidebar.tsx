@@ -31,7 +31,7 @@ export function AppSidebar() {
     <aside
       aria-label="Menú de la aplicación"
       className={cn(
-        'sticky top-0 hidden h-screen flex-shrink-0 flex-col border-r border-[color:var(--color-border)] bg-white transition-[width] duration-200 motion-reduce:transition-none lg:flex',
+        'sticky top-0 hidden h-screen flex-shrink-0 flex-col border-r border-[color:var(--color-border)] bg-[color:var(--color-surface)] transition-[width] duration-200 motion-reduce:transition-none lg:flex',
         folded ? 'w-[72px]' : 'w-[232px]'
       )}
     >

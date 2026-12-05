@@ -41,7 +41,7 @@ export function Skeleton({ shape = 'block', rows = 4 }: { shape?: SkeletonShape;
 
 function TableShape({ rows }: { rows: number }) {
   return (
-    <div className="overflow-hidden rounded-[var(--radius)] border border-[color:var(--color-border)] bg-white">
+    <div className="overflow-hidden rounded-[var(--radius)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]">
       <div className="h-10 border-b border-[color:var(--color-border)] bg-[color:var(--color-surface-2)]" />
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-4 border-b border-[color:var(--color-border)] px-4 py-3.5 last:border-b-0">

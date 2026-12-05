@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { BACKGROUNDS, PALETTES, appearanceCss, contrast, resolveAppearance, tokensFor } from '@/lib/appearance';
+
+const combos = PALETTES.flatMap(p => BACKGROUNDS.flatMap(b => [false, true].map(dark => ({ p, b, dark }))));
+
+describe('apariencia: contraste de los tokens', () => {
+  it.each(combos)('$p.id sobre $b.id (oscuro: $dark) se lee', ({ p, b, dark }) => {
+    const t = tokensFor(resolveAppearance({ primary: p.primary, secondary: p.secondary, background: b.id }), dark);
+    expect(contrast(t['--color-ink'], t['--color-bg'])).toBeGreaterThanOrEqual(7);
+    expect(contrast(t['--color-muted'], t['--color-surface-2'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['--color-accent-fg'], t['--color-surface'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['--color-on-accent'], t['--color-accent'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['--color-on-secondary'], t['--color-secondary'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['--color-control'], t['--color-surface'])).toBeGreaterThanOrEqual(3);
+    expect(contrast(t['--color-accent-fg'], t['--color-accent-soft'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['--color-accent-fg'], t['--color-surface-2'])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['--color-focus'], t['--color-bg'])).toBeGreaterThanOrEqual(3);
+    expect(contrast(t['--color-focus'], t['--color-surface'])).toBeGreaterThanOrEqual(3);
+  });
+
+  it('un principal claro lleva texto negro encima', () => {
+    const t = tokensFor(resolveAppearance({ primary: '#ffd400' }), false);
+    expect(t['--color-on-accent']).toBe('#1c1a19');
+    expect(contrast(t['--color-accent-fg'], t['--color-surface'])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('un fondo propio oscuro pasa el texto a claro', () => {
+    const t = tokensFor(resolveAppearance({ customBackground: '#101010' }), false);
+    expect(t['color-scheme']).toBe('dark');
+    expect(contrast(t['--color-ink'], t['--color-bg'])).toBeGreaterThanOrEqual(7);
+  });
+
+  it('«del sistema» manda los dos temas con la media query', () => {
+    const css = appearanceCss({ theme: 'system' });
+    expect(css).toContain('@media (prefers-color-scheme: dark)');
+    expect(appearanceCss({ theme: 'dark' })).not.toContain('@media');
+  });
+});

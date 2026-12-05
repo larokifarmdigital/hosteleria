@@ -120,6 +120,13 @@
       "when": 1796126800017,
       "tag": "0016_fantastic_mauler",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796488932245,
+      "tag": "0017_harsh_black_bolt",
+      "breakpoints": true
     }
   ]
 }

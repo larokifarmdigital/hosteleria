@@ -224,7 +224,7 @@ export function MediaUploader({ restaurantSlug, purpose = 'any', multiple = true
       {items.length > 0 && (
         <ul aria-label={allowVideo ? 'Archivos que estás subiendo' : 'Fotos que estás subiendo'} className="m-0 mt-3 flex list-none flex-col gap-2.5 p-0">
           {items.map(item => (
-            <li key={item.key} className="flex flex-wrap items-start gap-3 rounded-[10px] border border-[color:var(--color-border)] bg-white p-3">
+            <li key={item.key} className="flex flex-wrap items-start gap-3 rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-3">
               {item.previewUrl ? (
                 // Decorativa: el nombre del archivo va al lado.
                 // eslint-disable-next-line @next/next/no-img-element

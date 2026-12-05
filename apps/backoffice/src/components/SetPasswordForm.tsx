@@ -6,7 +6,7 @@ import { ApiError } from '@hosteleria/api-client';
 import { api } from '@/lib/api/browser';
 
 const INPUT =
-  'w-full rounded-[10px] border border-[color:var(--color-border-strong)] bg-white px-3.5 py-3 text-[16px] text-[color:var(--color-ink)] focus:border-[color:var(--color-accent)] focus:outline-none focus:ring-[3px] focus:ring-[color:var(--accent-ring)]';
+  'w-full rounded-[10px] border border-[color:var(--color-border-strong)] bg-[color:var(--color-surface)] px-3.5 py-3 text-[16px] text-[color:var(--color-ink)] focus:border-[color:var(--color-accent)] focus:outline-none focus:ring-[3px] focus:ring-[color:var(--accent-ring)]';
 
 const LINK = 'inline-flex min-h-11 items-center font-semibold text-[color:var(--color-accent)] underline underline-offset-2';
 

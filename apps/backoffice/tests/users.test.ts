@@ -14,7 +14,7 @@ function world() {
   const users = new Map<string, User>();
   const add = (id: string, over: Partial<User> = {}) => users.set(id, {
     id, email: `${id}@x.com`, passwordHash: 'hash:buena', name: id, role: 'editor', avatarColor: '#000',
-    createdAt: new Date(), lastAccessAt: null, suspendedAt: null, ...over
+    createdAt: new Date(), lastAccessAt: null, suspendedAt: null, appearance: {}, ...over
   });
   add('admin', { role: 'admin' });
   add('ana');

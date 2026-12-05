@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, primaryKey, index, pgEnum } from 'drizzle-orm/pg-core';
+import { pgTable, text, timestamp, primaryKey, index, pgEnum, jsonb } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 import { createId } from '@paralleldrive/cuid2';
 import { userRoleEnum } from './enums';
@@ -15,7 +15,9 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   lastAccessAt: timestamp('last_access_at', { withTimezone: true }),
   // Cuenta suspendida: no puede iniciar sesión. Se conserva para poder reactivarla.
-  suspendedAt: timestamp('suspended_at', { withTimezone: true })
+  suspendedAt: timestamp('suspended_at', { withTimezone: true }),
+  // Apariencia elegida por cada persona; vacío = la de siempre.
+  appearance: jsonb('appearance').$type<Record<string, unknown>>().notNull().default({})
 });
 
 /** Lucia solo lee id/userId/expiresAt; el resto alimenta GET /auth/sessions. */

@@ -65,7 +65,7 @@ export function MultiSelect({ id, options, value, onChange, placeholder = 'Elegi
             aria-label={`Quitar ${o.label}`}
             title="Quitar"
             onClick={() => toggle(o.value)}
-            className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-current hover:bg-white/70"
+            className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-current hover:bg-[color:color-mix(in_srgb,var(--color-surface)_70%,transparent)]"
           >
             <X aria-hidden className="h-3.5 w-3.5" />
           </button>
@@ -85,7 +85,7 @@ export function MultiSelect({ id, options, value, onChange, placeholder = 'Elegi
             side="bottom"
             sideOffset={6}
             aria-label={`Elegir ${noun}`}
-            className="z-[80] w-[var(--radix-popper-anchor-width)] max-w-[calc(100vw-24px)] rounded-[10px] border border-[color:var(--color-border)] bg-white shadow-[var(--shadow-md)]"
+            className="z-[80] w-[var(--radix-popper-anchor-width)] max-w-[calc(100vw-24px)] rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-[var(--shadow-md)]"
           >
             <div className="border-b border-[color:var(--color-border)] p-2">
               <div className="relative">
@@ -124,7 +124,7 @@ export function MultiSelect({ id, options, value, onChange, placeholder = 'Elegi
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-[color:var(--color-border)] px-3 py-2">
               <span role="status" className="text-[13px] text-[color:var(--color-muted)]">{value.length === 0 ? 'Ninguna marcada' : `${value.length} marcada${value.length === 1 ? '' : 's'}`}</span>
-              <Popover.Close className="inline-flex min-h-9 cursor-pointer items-center rounded-[8px] border-0 bg-[color:var(--color-accent)] px-3.5 text-[14px] font-semibold text-white hover:bg-[color:var(--color-accent-hover)]">
+              <Popover.Close className="inline-flex min-h-9 cursor-pointer items-center rounded-[8px] border-0 bg-[color:var(--color-accent)] px-3.5 text-[14px] font-semibold text-[color:var(--color-on-accent)] hover:bg-[color:var(--color-accent-hover)]">
                 Listo
               </Popover.Close>
             </div>

@@ -9,6 +9,7 @@ declare module 'lucia' {
       name: string;
       role: 'admin' | 'editor';
       avatarColor: string;
+      appearance: Record<string, unknown>;
     };
   }
   interface DatabaseUserAttributes {
@@ -16,5 +17,6 @@ declare module 'lucia' {
     name: string;
     role: 'admin' | 'editor';
     avatarColor: string;
+    appearance: Record<string, unknown>;
   }
 }

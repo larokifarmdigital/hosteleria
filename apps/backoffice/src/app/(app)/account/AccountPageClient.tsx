@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { AppearancePanel } from '@/components/appearance/AppearancePanel';
+import { UnderlineTabs } from '@/components/ui/UnderlineTabs';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/shared/Button';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -11,20 +14,29 @@ import { showSuccessToast } from '@/lib/api/toast';
 import { useChangePassword, useSession, useUpdateMe } from '@/lib/query/hooks';
 
 const ROLE_LABEL = { admin: 'Administrador', editor: 'Gestor' } as const;
-const CARD = 'rounded-[var(--radius)] border border-[color:var(--color-border)] bg-white p-5 sm:p-6';
+const CARD = 'surface-card rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 sm:p-6';
 
-/** La cuenta de cada persona: su nombre y su contraseña. Usuarios, idiomas y restaurantes están en Administración. */
+const TABS = [
+  { id: 'cuenta', label: 'Mi cuenta' },
+  { id: 'contrasena', label: 'Contraseña' },
+  { id: 'apariencia', label: 'Apariencia' }
+];
+
+/** La cuenta de cada persona: sus datos, su contraseña y cómo ve el backoffice. Solo la ve ella. */
 export function AccountPageClient() {
   const { data: user } = useSession();
+  const router = useRouter();
+  const pathname = usePathname();
+  const requested = useSearchParams().get('tab');
+  const tab = TABS.some(t => t.id === requested) ? requested! : 'cuenta';
   if (!user) return null;
   return (
     <div>
-      <PageHeader title="Mi cuenta">Tu nombre y tu contraseña. Solo los ves tú.</PageHeader>
-      {/* En pantallas anchas, los dos bloques uno al lado del otro: se usa todo el ancho. */}
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
-        <ProfileCard name={user.name} email={user.email} role={ROLE_LABEL[user.role]} />
-        <PasswordCard />
-      </div>
+      <PageHeader title="Tu cuenta">Tus datos, tu contraseña y cómo ves el backoffice. Solo lo ves tú.</PageHeader>
+      <UnderlineTabs label="Partes de tu cuenta" tabs={TABS} value={tab} hrefOf={id => `${pathname}?tab=${id}`} onSelect={id => router.replace(`${pathname}?tab=${id}`, { scroll: false })} />
+      {tab === 'cuenta' && <div className="max-w-[720px]"><ProfileCard name={user.name} email={user.email} role={ROLE_LABEL[user.role]} /></div>}
+      {tab === 'contrasena' && <div className="max-w-[720px]"><PasswordCard /></div>}
+      {tab === 'apariencia' && <AppearancePanel />}
     </div>
   );
 }
@@ -45,7 +57,7 @@ function ProfileCard({ name, email, role }: { name: string; email: string; role:
   });
 
   return (
-    <section aria-labelledby="perfil" className={CARD}>
+    <section data-enter="card" aria-labelledby="perfil" className={CARD}>
       <h2 id="perfil" className="m-0 text-[17px] font-bold">Tus datos</h2>
       <form onSubmit={onSubmit} noValidate className="mt-5 flex flex-col gap-5">
         <Field id="account-name" label="Nombre" hint="Es el que ven los demás en la lista de usuarios." error={errors.name?.message} required>
@@ -103,7 +115,7 @@ function PasswordCard() {
   });
 
   return (
-    <section id="contrasena" aria-labelledby="contrasena-title" className={CARD}>
+    <section data-enter="card" id="contrasena" aria-labelledby="contrasena-title" className={CARD}>
       <h2 id="contrasena-title" className="m-0 text-[17px] font-bold">Cambiar contraseña</h2>
       <p className="m-0 mt-1.5 text-[14px] text-[color:var(--color-muted)]">Se cerrará la sesión en los demás dispositivos; en este sigues dentro.</p>
       <form onSubmit={onSubmit} noValidate className="mt-5 flex flex-col gap-5">

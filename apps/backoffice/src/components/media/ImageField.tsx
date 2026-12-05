@@ -56,7 +56,7 @@ export function ImageField({ label, hint, scope, purpose, assetId, onChange, sho
             <button
               type="button"
               onClick={() => setPicking(true)}
-              className={cn(frame, 'flex cursor-pointer flex-col items-center justify-center gap-1.5 border-2 border-dashed border-[color:var(--color-control)] bg-white text-[13px] font-medium text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-accent)] hover:bg-[color:var(--color-accent-soft)] hover:text-[color:var(--color-accent-fg)]')}
+              className={cn(frame, 'flex cursor-pointer flex-col items-center justify-center gap-1.5 border-2 border-dashed border-[color:var(--color-control)] bg-[color:var(--color-surface)] text-[13px] font-medium text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-accent)] hover:bg-[color:var(--color-accent-soft)] hover:text-[color:var(--color-accent-fg)]')}
             >
               <ImageIcon aria-hidden className="h-5 w-5" />
               {allowVideo ? 'Elegir foto o vídeo' : 'Elegir foto'}

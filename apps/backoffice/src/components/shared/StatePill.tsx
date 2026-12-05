@@ -28,7 +28,7 @@ export function spacePublication(s: Pick<Space, 'state' | 'publishedSnapshot'>):
 
 export function StatePill({ publication, className }: { publication: Publication; className?: string }) {
   return (
-    <Pill variant={VARIANT[publication]} dot className={className}>
+    <Pill variant={VARIANT[publication]} dot live={publication === 'published'} className={className}>
       {LABEL[publication]}
     </Pill>
   );

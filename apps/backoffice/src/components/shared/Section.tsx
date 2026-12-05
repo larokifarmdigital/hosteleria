@@ -57,18 +57,18 @@ export function Section({ title, description, badge, action, children, className
   }
 
   return (
-    <section className={cn('rounded-[var(--radius)] border border-[color:var(--color-border)] bg-white shadow-[var(--shadow-sm)]', className)}>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[color:var(--color-border)] px-6 py-4">
+    <section data-enter="card" className={cn('surface-card rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 sm:p-6', className)}>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h2 className="m-0 text-[15px] font-bold tracking-[-0.005em]">{title}</h2>
+            <h2 className="m-0 text-[17px] font-medium tracking-[-0.01em]">{title}</h2>
             {badge}
           </div>
           {description && <p className="m-0 mt-1 text-[13px] leading-[1.5] text-[color:var(--color-muted)]">{description}</p>}
         </div>
         {action}
       </div>
-      <div className="p-6">{children}</div>
+      {children}
     </section>
   );
 }
@@ -85,7 +85,7 @@ export function Fold({ title, summary, badge, children }: { title: string; summa
   // Mismo nivel que las demás tarjetas de la sección (h3 dentro del editor).
   const Heading = useContext(HeadingLevel) === 3 ? 'h3' : 'h2';
   return (
-    <section aria-label={title} className="editor-fold rounded-[10px] border border-[color:var(--color-border)] bg-white">
+    <section aria-label={title} className="editor-fold surface-card rounded-[var(--radius)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]">
       <div className="flex items-start gap-3 border-b border-[color:var(--color-border)] px-4 py-3 sm:px-5">
         <div className="min-w-0 flex-1">
           <Heading className="m-0 text-[15px] font-bold text-[color:var(--color-ink)]">{title}</Heading>

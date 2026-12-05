@@ -117,7 +117,7 @@ export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeI
                           disabled={full && !isPicked}
                           onClick={() => choose(asset)}
                           className={cn(
-                            'relative block w-full cursor-pointer overflow-hidden rounded-[10px] border-2 bg-white p-0 text-left transition-colors hover:border-[color:var(--color-accent)] disabled:cursor-default disabled:opacity-50 disabled:hover:border-[color:var(--color-border)]',
+                            'relative block w-full cursor-pointer overflow-hidden rounded-[10px] border-2 bg-[color:var(--color-surface)] p-0 text-left transition-colors hover:border-[color:var(--color-accent)] disabled:cursor-default disabled:opacity-50 disabled:hover:border-[color:var(--color-border)]',
                             isCurrent || isPicked ? 'border-[color:var(--color-accent)]' : 'border-[color:var(--color-border)]'
                           )}
                         >
@@ -127,13 +127,13 @@ export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeI
                             {isVideoAsset(asset) && <VideoBadge />}
                           </span>
                           {isPicked && (
-                            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[color:var(--color-accent-fg)] px-2 py-0.5 text-[11px] font-semibold text-white">
+                            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[color:var(--color-accent)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--color-on-accent)]">
                               <Check aria-hidden className="h-3 w-3" />
                               {picked.indexOf(asset.id) + 1}
                             </span>
                           )}
                           {isCurrent && (
-                            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[color:var(--color-accent-fg)] px-2 py-0.5 text-[11px] font-semibold text-white">
+                            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[color:var(--color-accent)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--color-on-accent)]">
                               <Check aria-hidden className="h-3 w-3" />
                               Actual
                             </span>
@@ -145,7 +145,7 @@ export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeI
                         </button>
                         <RowMenu
                           name={label}
-                          className="absolute right-1.5 top-1.5 border border-[color:var(--color-border)] bg-white/95 text-[color:var(--color-ink-soft)] shadow-[var(--shadow-sm)] hover:bg-white"
+                          className="absolute right-1.5 top-1.5 border border-[color:var(--color-border)] bg-[color:color-mix(in_srgb,var(--color-surface)_95%,transparent)] text-[color:var(--color-ink-soft)] shadow-[var(--shadow-sm)] hover:bg-[color:var(--color-surface)]"
                           actions={[
                             { label: needsAlt ? 'Describir' : 'Cambiar la descripción', onSelect: () => setDescribing({ asset, then: 'edit' }) },
                             { label: 'Borrar', danger: true, separated: true, onSelect: () => setDeleting(asset) }
@@ -160,7 +160,7 @@ export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeI
           </section>
 
           {multiple && (
-            <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--color-border)] bg-white px-5 py-3.5">
+            <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-5 py-3.5">
               <p role="status" className="m-0 text-[13.5px] text-[color:var(--color-ink-soft)]">
                 {picked.length === 0
                   ? `Ningún${allowVideo ? '' : 'a'} ${one} marcad${allowVideo ? 'o' : 'a'}.`

@@ -96,10 +96,26 @@ export function createAuthRoutes() {
     return c.json({ ok: true, closed });
   });
 
-  // «Mi cuenta»: cada persona cambia su nombre y su contraseña.
+  const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
+  const appearanceSchema = z.object({
+    theme: z.enum(['light', 'dark', 'system']),
+    palette: z.string().max(20),
+    primary: hex,
+    secondary: hex,
+    background: z.string().max(20),
+    customBackground: hex.nullable(),
+    textSize: z.enum(['sm', 'md', 'lg', 'xl']),
+    glow: z.number().int().min(0).max(100),
+    headingFont: z.enum(['urbanist', 'oswald']),
+    style: z.enum(['solid', 'glass']),
+    radius: z.number().int().min(4).max(28),
+    density: z.enum(['comfortable', 'compact']),
+    focusRing: z.number().int().min(2).max(5),
+    motion: z.enum(['full', 'calm'])
+  }).partial().strict();
   app.patch('/me',
     requireAuth,
-    validate('json', z.object({ name: z.string().trim().min(1).max(80) })),
+    validate('json', z.object({ name: z.string().trim().min(1).max(80).optional(), appearance: appearanceSchema.optional() })),
     async (c) => {
       const user = await c.get('container').auth.updateOwnProfile.execute(c.get('user')!.id, c.req.valid('json'));
       return c.json({ user });

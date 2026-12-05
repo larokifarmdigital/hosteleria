@@ -91,7 +91,7 @@ export function EditorTopBar() {
 /** En móvil: estado de la web y la acción, siempre a mano abajo. */
 export function EditorMobileBar() {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 [@media(max-height:500px)]:static [@media(max-height:500px)]:-mx-4 [@media(max-height:500px)]:mt-6 border-t border-[color:var(--color-border)] bg-white px-4 py-2.5 shadow-[0_-4px_16px_rgb(0_0_0/0.06)] sm:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 [@media(max-height:500px)]:static [@media(max-height:500px)]:-mx-4 [@media(max-height:500px)]:mt-6 border-t border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-2.5 shadow-[0_-4px_16px_rgb(0_0_0/0.06)] sm:hidden">
       <WebIndicator />
       <MainAction />
     </div>
@@ -203,7 +203,7 @@ function MainAction() {
         href={`https://${restaurant.domain}`}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex min-h-11 items-center gap-2 rounded-[8px] border border-[color:var(--color-border-strong)] bg-white px-4 text-[14px] font-semibold text-[color:var(--color-ink-soft)] transition-colors hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-ink)] sm:min-h-9"
+        className="inline-flex min-h-11 items-center gap-2 rounded-[8px] border border-[color:var(--color-border-strong)] bg-[color:var(--color-surface)] px-4 text-[14px] font-semibold text-[color:var(--color-ink-soft)] transition-colors hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-ink)] sm:min-h-9"
       >
         Ver mi web
         <ExternalLink aria-hidden className="h-4 w-4" />

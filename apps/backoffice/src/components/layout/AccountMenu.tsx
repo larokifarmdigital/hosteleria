@@ -45,7 +45,7 @@ export function AccountMenu() {
         <ChevronDown aria-hidden className="h-4 w-4 text-[color:var(--color-muted)]" />
       </DropdownMenu.Trigger>
       {/* Sin portal: el menú queda dentro de la cabecera (un landmark), no suelto en <body>. */}
-        <DropdownMenu.Content align="end" sideOffset={6} className="z-[60] w-[min(280px,calc(100vw-24px))] rounded-[12px] border border-[color:var(--color-border)] bg-white p-1.5 shadow-[var(--shadow-md)]">
+        <DropdownMenu.Content align="end" sideOffset={6} className="z-[60] w-[min(280px,calc(100vw-24px))] rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-1.5 shadow-[var(--shadow-md)]">
           <div className="border-b border-[color:var(--color-border)] px-3 pb-2.5 pt-2">
             <p className="m-0 truncate text-[15px] font-bold text-[color:var(--color-ink)]">{user.name}</p>
             <p className="m-0 truncate text-[13.5px] text-[color:var(--color-muted)]">{user.email} · {ROLE_LABEL[user.role]}</p>

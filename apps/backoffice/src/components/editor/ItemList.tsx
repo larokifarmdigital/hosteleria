@@ -135,7 +135,7 @@ export function ItemList({ name, itemLabel, summary, noun, addLabel, emptyText, 
           ref={addRef}
           onClick={onAdd}
           aria-label={addLabel}
-          className="flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-[10px] border border-dashed border-[color:var(--color-control)] bg-white px-4 py-8 text-center transition-colors hover:border-[color:var(--color-accent)] hover:bg-[color:var(--color-accent-soft)]"
+          className="flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-[10px] border border-dashed border-[color:var(--color-control)] bg-[color:var(--color-surface)] px-4 py-8 text-center transition-colors hover:border-[color:var(--color-accent)] hover:bg-[color:var(--color-accent-soft)]"
         >
           <span aria-hidden className="mb-1 grid h-10 w-10 place-items-center rounded-full bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-fg)]"><Plus className="h-5 w-5" /></span>
           <span className="text-[14.5px] font-semibold text-[color:var(--color-ink)]">{addLabel}</span>
@@ -144,7 +144,7 @@ export function ItemList({ name, itemLabel, summary, noun, addLabel, emptyText, 
       ) : (
         <>
           <SortableList ids={fields.map(f => f.key)} nameOf={key => titleOf(indexOf(key))} disabled={fields.length < 2} onReorder={(_, from, to) => onMove(from, to, false)}>
-            <ol className="m-0 mb-3 flex list-none flex-col gap-0.5 rounded-[10px] border border-[color:var(--color-border)] bg-white p-1.5 shadow-[var(--shadow-sm)]">
+            <ol className="m-0 mb-3 flex list-none flex-col gap-0.5 rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-1.5 shadow-[var(--shadow-sm)]">
               {fields.map((field, index) => {
                 const { title, detail, icon, untranslated } = rowSummary(index);
                 return (

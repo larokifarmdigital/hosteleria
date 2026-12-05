@@ -58,7 +58,7 @@ export function ScheduleEditor() {
 
   return (
     <div>
-      <div className="overflow-hidden rounded-[10px] border border-[color:var(--color-border)] bg-white shadow-[var(--shadow-sm)]">
+      <div className="overflow-hidden rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-[var(--shadow-sm)]">
         {fields.map((field, i) => {
           const shifts = days[i]?.shifts ?? [];
           const open = shifts.length > 0;
@@ -116,7 +116,7 @@ export function ScheduleEditor() {
                       const id = `h-${field.day}-${s}`;
                       const update = (patch: Partial<Shift>) => setShifts(i, shifts.map((x, k) => (k === s ? { ...x, ...patch } : x)));
                       return (
-                        <div key={s} className={cn('rounded-[8px] border bg-white p-3', message ? 'border-[color:var(--color-danger)]' : 'border-[color:var(--color-border)]')}>
+                        <div key={s} className={cn('rounded-[8px] border bg-[color:var(--color-surface)] p-3', message ? 'border-[color:var(--color-danger)]' : 'border-[color:var(--color-border)]')}>
                           <div className="mb-2 flex items-center justify-between gap-2">
                             <span className="text-[13px] font-semibold text-[color:var(--color-ink-soft)]">{ORDINAL[s] ?? `Horario ${s + 1}`}</span>
                             <div className="flex items-center gap-1">
@@ -200,7 +200,7 @@ function CopyFromMenu({ days, current, onCopy }: { days: ScheduleValues; current
         </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="start" sideOffset={4} className="z-[60] min-w-[240px] rounded-[10px] border border-[color:var(--color-border)] bg-white p-1 shadow-[var(--shadow-md)]">
+        <DropdownMenu.Content align="start" sideOffset={4} className="z-[60] min-w-[240px] rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-1 shadow-[var(--shadow-md)]">
           {days.map((day, i) => i !== current && (
             <DropdownMenu.Item
               key={day.day}

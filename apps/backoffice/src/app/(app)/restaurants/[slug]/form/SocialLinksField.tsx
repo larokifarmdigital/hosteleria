@@ -104,7 +104,7 @@ export function SocialLinksField() {
                   <button
                     type="button"
                     onClick={() => add(n.value)}
-                    className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[8px] border border-[color:var(--color-control)] bg-white px-3 py-2 text-left text-[13.5px] font-medium text-[color:var(--color-ink-soft)] hover:border-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]"
+                    className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[8px] border border-[color:var(--color-control)] bg-[color:var(--color-surface)] px-3 py-2 text-left text-[13.5px] font-medium text-[color:var(--color-ink-soft)] hover:border-[color:var(--color-ink-soft)] hover:text-[color:var(--color-ink)]"
                   >
                     <SvgIcon src={ICON[n.value]} size={20} />
                     {n.label}

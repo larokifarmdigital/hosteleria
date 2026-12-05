@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 // `focus-within` además de `focus`: en un `type="time"` el botón del reloj es
 // un control interno, y al enfocarlo el input deja de cumplir `:focus`.
 export const FIELD_BASE =
-  'w-full rounded-[8px] border border-[color:var(--color-control)] bg-white px-3 text-[16px] leading-[1.45] text-[color:var(--color-ink)] transition-[border-color,box-shadow] placeholder:text-[color:var(--color-muted)] hover:border-[color:var(--color-muted)] focus:border-[color:var(--color-accent)] focus:outline-none focus:ring-[3px] focus:ring-[color:var(--accent-ring)] focus-within:border-[color:var(--color-accent)] focus-within:ring-[3px] focus-within:ring-[color:var(--accent-ring)] aria-[invalid=true]:border-[color:var(--color-danger)] sm:text-[14px]';
+  'w-full rounded-[var(--radius-sm)] border border-[color:var(--color-control)] bg-[color:var(--color-surface)] px-3 text-[16px] leading-[1.45] text-[color:var(--color-ink)] transition-[border-color,box-shadow] placeholder:text-[color:var(--color-muted)] hover:border-[color:var(--color-muted)] focus:border-[color:var(--color-focus)] focus:outline-none focus:ring-[3px] focus:ring-[color:var(--accent-ring)] focus-within:border-[color:var(--color-focus)] focus-within:ring-[3px] focus-within:ring-[color:var(--accent-ring)] aria-[invalid=true]:border-[color:var(--color-danger)] sm:text-[14px]';
 
 export const TextInput = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   function TextInput({ className, type = 'text', ...props }, ref) {
@@ -109,7 +109,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
         <RadixSelect.Content
           position="popper"
           sideOffset={4}
-          className="z-[80] max-h-[min(360px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[10px] border border-[color:var(--color-border)] bg-white shadow-[var(--shadow-md)]"
+          className="z-[80] max-h-[min(360px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-[var(--shadow-md)]"
         >
           <RadixSelect.ScrollUpButton className="flex h-7 items-center justify-center text-[color:var(--color-muted)]"><ChevronUp aria-hidden className="h-4 w-4" /></RadixSelect.ScrollUpButton>
           <RadixSelect.Viewport className="p-1">
@@ -180,7 +180,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
 export const SwitchRow = forwardRef<HTMLInputElement, CheckboxProps>(
   function SwitchRow({ label, hint, id, className, ...props }, ref) {
     return (
-      <label htmlFor={id} className={cn('flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-[10px] border border-[color:var(--color-border)] bg-white px-4 py-3', className)}>
+      <label htmlFor={id} className={cn('flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-[10px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-3', className)}>
         <span className="min-w-0">
           <span id={`${id}-label`} className="block text-[14px] font-semibold text-[color:var(--color-ink)]">{label}</span>
           {hint && <span id={`${id}-hint`} className="mt-0.5 block text-[12.5px] leading-[1.5] text-[color:var(--color-muted)]">{hint}</span>}
@@ -193,4 +193,4 @@ export const SwitchRow = forwardRef<HTMLInputElement, CheckboxProps>(
 
 /** Aspecto de interruptor para un `<input type="checkbox">`. */
 export const SWITCH_INPUT =
-  "relative h-6 w-[42px] flex-shrink-0 cursor-pointer appearance-none rounded-full bg-[color:var(--color-control)] transition-colors before:absolute before:left-[3px] before:top-[3px] before:h-[18px] before:w-[18px] before:rounded-full before:bg-white before:shadow-[0_1px_2px_rgb(0_0_0/0.25)] before:transition-transform before:content-[''] checked:bg-[color:var(--color-accent)] checked:before:translate-x-[18px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)] motion-reduce:transition-none motion-reduce:before:transition-none";
+  "relative h-6 w-[42px] flex-shrink-0 cursor-pointer appearance-none rounded-full bg-[color:var(--color-control)] transition-colors before:absolute before:left-[3px] before:top-[3px] before:h-[18px] before:w-[18px] before:rounded-full before:bg-[color:var(--color-surface)] before:shadow-[0_1px_2px_rgb(0_0_0/0.25)] before:transition-transform before:content-[''] checked:bg-[color:var(--color-accent)] checked:before:translate-x-[18px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-accent)] motion-reduce:transition-none motion-reduce:before:transition-none";

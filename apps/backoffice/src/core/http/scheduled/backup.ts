@@ -50,7 +50,8 @@ export async function buildBackupDump(): Promise<BackupDump> {
       role: schema.users.role, avatarColor: schema.users.avatarColor,
       createdAt: schema.users.createdAt, lastAccessAt: schema.users.lastAccessAt,
       // Sin él, restaurar la copia reactivaría las cuentas suspendidas.
-      suspendedAt: schema.users.suspendedAt
+      suspendedAt: schema.users.suspendedAt,
+      appearance: schema.users.appearance
     }).from(schema.users),
     db.select().from(schema.userRestaurants),
     db.select().from(schema.legalPages)

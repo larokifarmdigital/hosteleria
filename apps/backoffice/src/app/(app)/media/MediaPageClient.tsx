@@ -110,7 +110,7 @@ export function MediaPageClient({ slug: fixedSlug, embedded = false }: { slug?: 
                       const label = mediaLabel(m, scope.defaultLocale);
                       const needsAlt = missingAltLocales(m, scope.locales).length > 0;
                       return (
-                        <li key={m.id} className="flex flex-col overflow-hidden rounded-[var(--radius)] border border-[color:var(--color-border)] bg-white">
+                        <li key={m.id} className="flex flex-col overflow-hidden rounded-[var(--radius)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]">
                           {broken.has(m.id) ? (
                             <p className="m-0 grid aspect-square w-full place-items-center bg-[color:var(--color-surface-2)] px-3 text-center text-[12.5px] leading-[1.45] text-[color:var(--color-ink-soft)]">
                               No se puede mostrar. Seguramente la subida no terminó: bórrala y súbela de nuevo.

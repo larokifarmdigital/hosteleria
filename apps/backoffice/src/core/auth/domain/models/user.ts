@@ -13,6 +13,8 @@ export interface User {
   lastAccessAt: Date | null;
   /** Suspendida: no puede iniciar sesión hasta que un administrador la reactive. */
   suspendedAt: Date | null;
+  /** Apariencia del backoffice que eligió (tema, colores, texto…). Vacía = la de siempre. */
+  appearance: Record<string, unknown>;
 }
 
 /** User sin `passwordHash` — lo que viaja al cliente. */
@@ -22,10 +24,11 @@ export interface SessionUser {
   name: string;
   role: UserRole;
   avatarColor: string;
+  appearance: Record<string, unknown>;
 }
 
 export function toSessionUser(u: User): SessionUser {
-  return { id: u.id, email: u.email, name: u.name, role: u.role, avatarColor: u.avatarColor };
+  return { id: u.id, email: u.email, name: u.name, role: u.role, avatarColor: u.avatarColor, appearance: u.appearance ?? {} };
 }
 
 export class UserNotFoundError extends DomainError {

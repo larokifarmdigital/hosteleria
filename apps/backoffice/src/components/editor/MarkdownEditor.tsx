@@ -53,7 +53,7 @@ export function MarkdownEditor({ control, label, lang, value, onChange, onBlur }
   }, [editor, value]);
 
   return (
-    <div className="rounded-[8px] border border-[color:var(--color-control)] bg-white focus-within:border-[color:var(--color-accent)] focus-within:ring-[3px] focus-within:ring-[color:var(--accent-ring)] aria-[invalid=true]:border-[color:var(--color-danger)]">
+    <div className="rounded-[8px] border border-[color:var(--color-control)] bg-[color:var(--color-surface)] focus-within:border-[color:var(--color-accent)] focus-within:ring-[3px] focus-within:ring-[color:var(--accent-ring)] aria-[invalid=true]:border-[color:var(--color-danger)]">
       <Toolbar editor={editor} label={label} />
       <EditorContent
         editor={editor}
@@ -96,7 +96,7 @@ function Toolbar({ editor, label }: { editor: Editor | null; label: string }) {
           onClick={run}
           className={cn(
             'grid h-9 w-9 cursor-pointer place-items-center rounded-[6px] border-0 text-[color:var(--color-ink-soft)] transition-colors disabled:cursor-default disabled:opacity-40',
-            active ? 'bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-fg)]' : 'bg-transparent hover:bg-white hover:text-[color:var(--color-ink)]'
+            active ? 'bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-fg)]' : 'bg-transparent hover:bg-[color:var(--color-surface)] hover:text-[color:var(--color-ink)]'
           )}
         >
           <Icon aria-hidden className="h-4 w-4" />

@@ -16,7 +16,7 @@ export function RestaurantAvatar({ restaurant, size, className }: Props) {
         width={size}
         height={size}
         loading="lazy"
-        className={cn('flex-shrink-0 rounded-[12px] border border-[color:var(--color-border)] bg-white object-contain p-1', className)}
+        className={cn('flex-shrink-0 rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] object-contain p-1', className)}
         style={{ width: size, height: size }}
       />
     );
