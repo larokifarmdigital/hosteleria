@@ -30,7 +30,7 @@ export default async function AppLayout({
       <AppearanceProvider initial={user.appearance}>
       <a
         href="#contenido"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[10px] focus:bg-[color:var(--color-surface)] focus:px-4 focus:py-3 focus:text-[14px] focus:font-semibold focus:text-[color:var(--color-accent)] focus:shadow-[var(--shadow-md)]"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[10px] focus:bg-[color:var(--color-surface)] focus:px-4 focus:py-3 focus:text-[14px] focus:font-semibold focus:text-[color:var(--color-accent-fg)] focus:shadow-[var(--shadow-md)]"
       >
         Saltar al contenido
       </a>

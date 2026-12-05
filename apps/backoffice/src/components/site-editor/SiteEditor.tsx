@@ -1,80 +1,107 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { BookOpen, CircleHelp, Pencil, Clock, Home, ImageOff, Images, Languages, LayoutGrid, PanelTop, Phone, Scale, Search, Store, UtensilsCrossed, Users, type LucideIcon } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import type { FieldErrors } from 'react-hook-form';
 import { SpacesSection } from '@/components/restaurant/SpacesSection';
 import { Button } from '@/components/shared/Button';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { EditorSectionTitleProvider, SectionHeadingLevel } from '@/components/shared/Section';
-import { Select } from '@/components/ui/inputs';
+import { Segmented } from '@/components/ui/Segmented';
+import { UnderlineTabs } from '@/components/ui/UnderlineTabs';
+import { SplitTitle } from '@/components/motion/SplitTitle';
+import { partById, partOf } from '@/components/layout/nav';
 import { Modal } from '@/components/ui/Modal';
 import { countErrors } from '@/lib/forms/errors';
 import { cn } from '@/lib/utils';
 import { DishesPageClient } from '@/app/(app)/dishes/DishesPageClient';
 import { MediaPageClient } from '@/app/(app)/media/MediaPageClient';
 import { useEditor, useRestaurantDraft, useSpaceDraft } from './EditorContext';
-import { EditorMobileBar, EditorTopBar } from './EditorTopBar';
+import { EditorMobileBar, HeaderPublish, SaveIndicator, WebIndicator } from './EditorTopBar';
 import { LegalSection } from './LegalSection';
 import { RestaurantSection, UiTextsFold } from './RestaurantSections';
 import { GALLERY_TITLES } from '@/app/(app)/restaurants/[slug]/form/model';
 import { usePrefetchSpaceMenu } from '@/lib/query/hooks';
-import { SECTION_BY_KEY, editorNav, isEntryActive, localKindOf, sectionMeta, restaurantSectionOf, spaceSectionOf, type NavEntry, type SectionKey } from './sections';
-import { SvgIcon } from '@/components/ui/SvgIcon';
-import eyeOffIcon from '@/assets/icons/eye-off.svg';
+import { SECTION_BY_KEY, localKindOf, sectionHref, sectionMeta, restaurantSectionOf, spaceSectionOf, type SectionKey } from './sections';
 import { SpaceSection } from './SpaceSections';
+import { OverviewSection } from './OverviewSection';
 
-/** Editor de la web de un restaurante: un menú de secciones y la sección abierta. */
 export function SiteEditor() {
-  const { section, restaurant, spaces } = useEditor();
-  const meta = sectionMeta(section, localKindOf(spaces));
-  const page = useOpenPage();
-  const title = page?.tabs ? page.label : meta.label;
-  // La sección cambia sin recargar la página: el título de la pestaña la sigue.
+  const { section, restaurant, spaces, space, goTo } = useEditor();
+  const kind = localKindOf(spaces);
+  const meta = sectionMeta(section, kind);
+  const part = partById(partOf(section) ?? 'resumen');
+  const perSpace = SECTION_BY_KEY[section].perSpace && spaces.length > 1;
+  const { pending, errors } = useSectionMarks();
+  const prefetchMenu = usePrefetchSpaceMenu();
   useEffect(() => {
-    document.title = `${title === meta.label ? title : `${title} · ${meta.label}`} · ${restaurant.name} · Hosteleria Studio`;
-  }, [title, meta.label, restaurant.name]);
+    document.title = `${part.label === meta.label ? part.label : `${meta.label} · ${part.label}`} · ${restaurant.name} · Hosteleria Studio`;
+  }, [part.label, meta.label, restaurant.name]);
+
+  const tabs = part.keys.length > 1 ? part.keys.map(key => ({
+    id: key,
+    label: sectionMeta(key, kind).label,
+    mark: <Mark errors={errors[key]} pending={pending[key]} />
+  })) : null;
+
   return (
     <>
-      <EditorTopBar />
-      <div className="grid grid-cols-1 gap-5 pb-24 sm:pb-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
-        <SectionNav />
-        <div className="min-w-0">
-          <header className="mb-7 border-b border-[color:var(--color-border)] pb-5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h2 className="m-0 text-[26px] font-bold leading-[1.1] tracking-[-0.025em] sm:text-[28px]">{title}</h2>
-              {page?.e && <RenameSpace name={page.label} />}
-            </div>
-            {page?.hidden && (
-              <p role="note" className="m-0 mt-3 max-w-[70ch] rounded-[8px] border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] px-3.5 py-2.5 text-[14px] leading-[1.5] text-[color:var(--color-ink-soft)]">
-                <strong className="font-semibold text-[color:var(--color-ink)]">Este espacio está oculto:</strong> no sale en tu web. Se conserva todo; puedes volver a mostrarlo en «Espacios».
-              </p>
-            )}
-            {page?.tabs && <PageTabs page={page} />}
-            <p className={cn('m-0 max-w-[70ch] text-[14px] leading-[1.5] text-[color:var(--color-muted)]', page?.tabs ? 'mt-4' : 'mt-2')}>{meta.hint}</p>
-          </header>
-          {/* La sección ya tiene su h2: los bloques de dentro van un nivel por debajo y no repiten su nombre. */}
-          <SectionHeadingLevel value={3}>
-            <EditorSectionTitleProvider value={meta.label}>
-              <SectionContent section={section} />
-            </EditorSectionTitleProvider>
-          </SectionHeadingLevel>
-        </div>
+      <HeaderPublish />
+      <div className="pb-24 sm:pb-10">
+        <header className="mb-6">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <SplitTitle key={part.id} text={part.label} className="page-title m-0 text-[clamp(32px,4vw,44px)] font-medium leading-[1.1] tracking-[-0.025em]" />
+          </div>
+          <div data-enter="fade" className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <SaveIndicator />
+            <WebIndicator />
+          </div>
+        </header>
+
+        {tabs && (
+          <UnderlineTabs
+            label={`Partes de ${part.label}`}
+            tabs={tabs}
+            value={section}
+            hrefOf={key => sectionHref(restaurant.slug, key as SectionKey, { e: space?.id })}
+            onSelect={key => goTo(key as SectionKey)}
+          />
+        )}
+
+        {perSpace && space && (
+          <div data-enter="fade" className="mb-5 flex flex-wrap items-center gap-3">
+            <Segmented
+              label="Espacio"
+              value={space.id}
+              onChange={id => goTo(section, { e: id })}
+              options={spaces.map(s => ({ value: s.id, label: <span onMouseEnter={() => prefetchMenu(s.id)} className={cn(s.visible === false && 'line-through decoration-[color:var(--color-border-strong)]')}>{s.name}</span> }))}
+            />
+            <RenameSpace name={space.name} />
+          </div>
+        )}
+        {perSpace && space?.visible === false && (
+          <p role="note" className="m-0 mb-5 max-w-[70ch] rounded-[var(--radius)] bg-[color:var(--color-surface-2)] px-4 py-3 text-[14px] leading-[1.5] text-[color:var(--color-ink-soft)]">
+            <strong className="font-semibold text-[color:var(--color-ink)]">Este espacio está oculto:</strong> no sale en tu web. Se conserva todo; puedes volver a mostrarlo en «Negocio › Espacios».
+          </p>
+        )}
+
+        {section !== 'overview' && (
+          <div className="mb-6">
+            {/* Siempre un h2: los bloques de dentro van en h3. Si repite el título de la página, solo para lectores de pantalla. */}
+            <h2 className={tabs || meta.label === part.label ? 'sr-only' : 'm-0 text-[20px] font-medium'}>{meta.label}</h2>
+            <p data-enter="fade" className="m-0 max-w-[70ch] text-[14.5px] leading-[1.5] text-[color:var(--color-muted)]">{meta.hint}</p>
+          </div>
+        )}
+        {/* La sección ya tiene su h2: los bloques de dentro van un nivel por debajo y no repiten su nombre. */}
+        <SectionHeadingLevel value={3}>
+          <EditorSectionTitleProvider value={meta.label}>
+            <SectionContent section={section} />
+          </EditorSectionTitleProvider>
+        </SectionHeadingLevel>
       </div>
       <EditorMobileBar />
     </>
   );
-}
-
-function useNav() {
-  const { section, spaces } = useEditor();
-  return editorNav(spaces, () => true, section);
-}
-
-/** La entrada del menú que está abierta. */
-function useOpenPage(): NavEntry | undefined {
-  const { section, space } = useEditor();
-  return useNav().flatMap(g => g.entries).find(entry => isEntryActive(entry, section, space?.id));
 }
 
 /** Nº de textos sin traducir y de campos con error de cada sección, para marcarlos en el menú. */
@@ -99,91 +126,6 @@ function useSectionMarks() {
   return { pending, errors };
 }
 
-function SectionNav() {
-  const { section, goTo, space } = useEditor();
-  const { pending, errors } = useSectionMarks();
-  const groups = useNav();
-  const active = (entry: NavEntry) => isEntryActive(entry, section, space?.id);
-  // Los avisos son del espacio abierto: de los demás no se sabe hasta abrirlos.
-  const marksOf = (entry: NavEntry) => {
-    if (entry.e && entry.e !== space?.id) return {};
-    const keys = entry.tabs ?? [entry.key];
-    const sum = (bag: Partial<Record<SectionKey, number>>) => keys.reduce((n, key) => n + (bag[key] ?? 0), 0) || undefined;
-    return { errors: sum(errors), pending: sum(pending) };
-  };
-  const note = (entry: NavEntry) => {
-    const m = marksOf(entry);
-    return m.errors ? ` (${m.errors} por corregir)` : m.pending ? ` (${m.pending} sin traducir)` : '';
-  };
-  const entries = groups.flatMap(g => g.entries);
-  const open = (entry: NavEntry) => goTo(entry.key, entry.e ? { e: entry.e } : {});
-  const prefetchMenu = usePrefetchSpaceMenu();
-  const warm = (entry: NavEntry) => { if (entry.e && entry.e !== space?.id) prefetchMenu(entry.e); };
-
-  return (
-    <div className="lg:sticky lg:top-[calc(var(--header-h)+80px)] lg:max-h-[calc(100dvh-var(--header-h)-96px)] lg:self-start lg:overflow-y-auto lg:pl-1.5">
-      {/* Móvil: un desplegable con todo el menú; las partes de cada página van en pestañas, como en escritorio. */}
-      <div className="lg:hidden">
-        <label htmlFor="seccion-picker" className="mb-2 block cursor-pointer text-[13px] font-semibold">Sección</label>
-        <Select
-          id="seccion-picker"
-          value={entries.find(active)?.id ?? section}
-          onChange={e => { const entry = entries.find(x => x.id === e.target.value); if (entry) open(entry); }}
-          className="w-full font-semibold"
-        >
-          {groups.map(group => (
-            <optgroup key={group.label} label={group.label}>
-              {group.entries.map(entry => <option key={entry.id} value={entry.id}>{entry.label}{entry.hidden ? ' · oculto' : ''}{note(entry)}</option>)}
-            </optgroup>
-          ))}
-        </Select>
-      </div>
-
-      <nav aria-label="Secciones de la web" className="hidden rounded-[12px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2 pb-2.5 pt-1 lg:block">
-        {groups.map((group, gi) => (
-          // Cada grupo, separado del anterior por una línea y con su título en versalitas: se ve dónde empieza cada uno.
-          <div key={group.label} className={cn(gi > 0 && 'mt-2 border-t border-[color:var(--color-border)]')}>
-            <p data-group className="m-0 px-2.5 pb-2 pt-3.5 text-[11.5px] font-bold uppercase tracking-[0.08em] text-[color:var(--color-muted)]">{group.label}</p>
-            <ul className="m-0 flex list-none flex-col gap-px p-0">
-              {group.entries.map(entry => {
-                const isActive = active(entry);
-                const marks = marksOf(entry);
-                return (
-                  <li key={entry.id}>
-                    <button
-                      type="button"
-                      aria-current={isActive ? 'page' : undefined}
-                      onClick={() => { if (!isActive || !entry.tabs) open(entry); }}
-                      onMouseEnter={() => warm(entry)}
-                      onFocus={() => warm(entry)}
-                      className={cn(
-                        'relative flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-[8px] border-0 px-2.5 py-2 text-left text-[14px] transition-colors',
-                        isActive
-                          ? "bg-[color:var(--color-accent-soft)] font-semibold text-[color:var(--color-ink)] before:absolute before:left-[-5px] before:top-1/2 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-[2px] before:bg-[color:var(--color-accent)] before:content-['']"
-                          : 'bg-transparent font-medium text-[color:var(--color-ink-soft)] hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-ink)]'
-                      )}
-                    >
-                      <EntryIcon entry={entry} active={isActive} />
-                      <span className={cn('min-w-0 flex-1 truncate', entry.hidden && 'text-[color:var(--color-muted)] line-through decoration-[color:var(--color-border-strong)]')}>{entry.label}</span>
-                      {entry.hidden && (
-                        <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-[color:var(--color-surface-2)] px-2 py-0.5 text-[11.5px] font-semibold text-[color:var(--color-ink-soft)]">
-                          <SvgIcon src={eyeOffIcon} size={12} tint />
-                          Oculto
-                        </span>
-                      )}
-                      <Mark errors={marks.errors} pending={marks.pending} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
-    </div>
-  );
-}
-
 /** Cambiar el nombre del espacio abierto: un diálogo pequeño, no una pestaña para un solo campo. */
 function RenameSpace({ name }: { name: string }) {
   const [open, setOpen] = useState(false);
@@ -204,53 +146,6 @@ function RenameSpace({ name }: { name: string }) {
         </Modal>
       )}
     </>
-  );
-}
-
-/** Un icono por sección, para encontrarla de un vistazo. */
-const SECTION_ICONS: Record<SectionKey, LucideIcon> = {
-  menu: UtensilsCrossed, hours: Clock, cover: PanelTop, home: LayoutGrid, photos: Images, about: BookOpen,
-  groups: Users, faq: CircleHelp, contact: Phone, languages: Languages, search: Search, legal: Scale,
-  spaces: Store, media: ImageOff
-};
-
-function EntryIcon({ entry, active }: { entry: NavEntry; active: boolean }) {
-  // Con varios espacios: la página de inicio y cada espacio llevan su propio icono.
-  const Icon = entry.id === 'home' ? Home : entry.e ? Store : SECTION_ICONS[entry.key];
-  return <Icon aria-hidden className={cn('h-4 w-4 flex-shrink-0', active ? 'text-[color:var(--color-accent)]' : 'text-[color:var(--color-muted)]')} />;
-}
-
-/** Las partes de una página de la web (la de inicio o la de un espacio), siempre las mismas. */
-function PageTabs({ page }: { page: NavEntry }) {
-  const { section, goTo, spaces } = useEditor();
-  const kind = localKindOf(spaces);
-  const { pending, errors } = useSectionMarks();
-  return (
-    <nav aria-label={`Partes de ${page.label}`} className="mt-4 border-b border-[color:var(--color-border)]">
-      <ul className="m-0 -mb-px flex list-none flex-wrap gap-x-1 p-0">
-        {page.tabs!.map(key => {
-          const active = key === section;
-          return (
-            <li key={key}>
-              <button
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => { if (!active) goTo(key, page.e ? { e: page.e } : {}); }}
-                className={cn(
-                  'inline-flex min-h-11 cursor-pointer items-center gap-2 border-0 border-b-[3px] bg-transparent px-3 text-[14px] transition-colors motion-reduce:transition-none',
-                  active
-                    ? 'border-[color:var(--color-accent)] font-semibold text-[color:var(--color-ink)]'
-                    : 'border-transparent font-medium text-[color:var(--color-ink-soft)] hover:border-[color:var(--color-border)] hover:text-[color:var(--color-ink)]'
-                )}
-              >
-                {sectionMeta(key, kind).label}
-                <Mark errors={errors[key]} pending={pending[key]} />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
   );
 }
 
@@ -289,6 +184,8 @@ function SectionContent({ section }: { section: SectionKey }) {
   }
 
   switch (section) {
+    case 'overview':
+      return <OverviewSection />;
     case 'cover': case 'hours':
       return <SpaceSection show={section} />;
     case 'photos':

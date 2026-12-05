@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { useClipIndicator } from '@/lib/motion';
 
-export interface UnderlineTab { id: string; label: string; count?: number }
+export interface UnderlineTab { id: string; label: string; count?: number; mark?: React.ReactNode }
 
 /** Cada pestaña es un enlace o un botón (`hrefOf` o `onSelect`). */
 export function UnderlineTabs({ label, tabs, value, onSelect, hrefOf }: {
@@ -30,11 +30,11 @@ export function UnderlineTabs({ label, tabs, value, onSelect, hrefOf }: {
           const on = t.id === value;
           return hrefOf ? (
             <a key={t.id} href={hrefOf(t.id)} aria-current={on ? 'page' : undefined} onClick={onSelect ? e => { e.preventDefault(); onSelect(t.id); } : undefined} className={cls(on)}>
-              {t.label}{count(t.count)}
+              {t.label}{count(t.count)}{t.mark}
             </a>
           ) : (
             <button key={t.id} type="button" aria-current={on ? 'page' : undefined} onClick={() => onSelect?.(t.id)} className={cls(on)}>
-              {t.label}{count(t.count)}
+              {t.label}{count(t.count)}{t.mark}
             </button>
           );
         })}

@@ -191,7 +191,7 @@ export function MediaUploader({ restaurantSlug, purpose = 'any', multiple = true
             : 'border-[color:var(--color-border-strong)] bg-[color:var(--color-surface-2)]'
         )}
       >
-        <ImagePlus aria-hidden className="h-6 w-6 text-[color:var(--color-accent)]" />
+        <ImagePlus aria-hidden className="h-6 w-6 text-[color:var(--color-accent-fg)]" />
         <p className="m-0 text-[14px] font-semibold text-[color:var(--color-ink)]">
           {allowVideo
             ? (multiple ? 'Arrastra aquí fotos o vídeos, o elígelos de tu dispositivo' : 'Arrastra aquí una foto o un vídeo, o elígelo de tu dispositivo')

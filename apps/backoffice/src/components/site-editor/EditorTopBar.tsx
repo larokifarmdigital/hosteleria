@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { AlertCircle, Check, ChevronRight, ExternalLink, Loader2 } from 'lucide-react';
 import type { PendingTask, SiteChanges } from '@hosteleria/api-client';
@@ -18,7 +19,6 @@ import { useEditor, useFlushAll, useGoToField, useRestaurantDraft, useSpaceDraft
 import { spaceSectionOf } from './sections';
 import { StatusContent } from './StatusContent';
 import type { SaveStatus } from './useAutosave';
-import { RestaurantAvatar } from '@/components/shared/RestaurantAvatar';
 
 type Unpublished = Extract<PendingTask, { type: 'unpublished' }>;
 
@@ -66,26 +66,11 @@ export function useEditorStatus() {
   return { saving, failed, invalid, saved, unpublished, otherChanges: other, tasks: tasks ?? [], web };
 }
 
-/** Cabecera del editor: nombre del restaurante, los dos estados y una sola acción. */
-export function EditorTopBar() {
-  const { restaurant } = useEditor();
-  return (
-    <div className="sticky top-[var(--header-h)] z-20 -mx-4 mb-6 [@media(max-height:500px)]:static border-b border-[color:var(--color-border)] bg-[color:var(--color-bg)]/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 lg:-mx-8 lg:-mt-8 lg:px-8">
-      <div className="flex items-center gap-3">
-        <RestaurantAvatar restaurant={restaurant} size={40} className="hidden sm:grid" />
-        <div className="min-w-0 flex-1">
-          <h1 className="m-0 truncate text-[17px] font-bold leading-[1.25] tracking-[-0.015em] sm:text-[19px]">{restaurant.name}</h1>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
-            <SaveIndicator />
-            <span className="hidden sm:inline-flex"><WebIndicator /></span>
-          </div>
-        </div>
-        <div className="hidden sm:block">
-          <MainAction />
-        </div>
-      </div>
-    </div>
-  );
+export function HeaderPublish() {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setSlot(document.getElementById('header-editor-slot')); }, []);
+  if (!slot) return null;
+  return createPortal(<span className="max-sm:hidden"><MainAction inHeader /></span>, slot);
 }
 
 /** En móvil: estado de la web y la acción, siempre a mano abajo. */
@@ -98,7 +83,7 @@ export function EditorMobileBar() {
   );
 }
 
-function SaveIndicator() {
+export function SaveIndicator() {
   const { saving, failed, invalid, saved } = useEditorStatus();
   const restaurantDraft = useRestaurantDraft();
   const spaceDraft = useSpaceDraft();
@@ -146,7 +131,7 @@ function SaveIndicator() {
 }
 
 /** Estado de la web; al pulsarlo, el detalle: cómo está la web, lo que falta y deshacer lo no publicado. */
-function WebIndicator() {
+export function WebIndicator() {
   const { restaurant } = useEditor();
   const { web, tasks } = useEditorStatus();
   const { data: site } = useSiteStatus(restaurant.slug);
@@ -188,22 +173,37 @@ function WebIndicator() {
   );
 }
 
-function MainAction() {
+function MainAction({ inHeader = false }: { inHeader?: boolean }) {
   const { restaurant } = useEditor();
-  const { web, saving } = useEditorStatus();
+  const { web, saving, unpublished, otherChanges } = useEditorStatus();
   const [open, setOpen] = useState(false);
   const flushAll = useFlushAll();
   const [preparing, setPreparing] = useState(false);
+  const count = unpublished.length + otherChanges.length;
+  const start = async () => {
+    // Primero se guarda lo que esté a medias: se publica lo que se ve.
+    setPreparing(true);
+    try { await flushAll(); setOpen(true); } finally { setPreparing(false); }
+  };
+  // El Resumen abre el mismo diálogo con el evento `open-publish`.
+  useEffect(() => {
+    if (!inHeader) return;
+    const onOpen = () => { void start(); };
+    window.addEventListener('open-publish', onOpen);
+    return () => window.removeEventListener('open-publish', onOpen);
+  });
 
   // Mientras se comprueba, nada: un botón que cambia al momento confunde.
   if (web === 'loading') return null;
+  // «Ver mi web» ya está en la cabecera: aquí no se repite.
+  if (web === 'up_to_date' && inHeader) return null;
   if (web === 'up_to_date') {
     return (
       <a
         href={`https://${restaurant.domain}`}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex min-h-11 items-center gap-2 rounded-[8px] border border-[color:var(--color-border-strong)] bg-[color:var(--color-surface)] px-4 text-[14px] font-semibold text-[color:var(--color-ink-soft)] transition-colors hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-ink)] sm:min-h-9"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[color:var(--color-border-strong)] bg-transparent px-4 text-[14px] font-medium text-[color:var(--color-ink)] transition-colors hover:bg-[color:var(--color-surface-2)] sm:min-h-10"
       >
         Ver mi web
         <ExternalLink aria-hidden className="h-4 w-4" />
@@ -214,16 +214,13 @@ function MainAction() {
 
   return (
     <>
-      <Button
-        variant="primary"
-        disabled={preparing || saving}
-        onClick={async () => {
-          // Primero se guarda lo que esté a medias: se publica lo que se ve.
-          setPreparing(true);
-          try { await flushAll(); setOpen(true); } finally { setPreparing(false); }
-        }}
-      >
-        {preparing ? 'Guardando…' : web === 'never' ? 'Publicar la web' : 'Publicar cambios'}
+      <Button variant="primary" disabled={preparing || saving} onClick={() => void start()} className={inHeader ? 'pr-2' : undefined}>
+        {preparing ? 'Guardando…' : web === 'never' ? 'Publicar la web' : inHeader ? 'Publicar' : 'Publicar cambios'}
+        {inHeader && count > 0 && !preparing && (
+          <span className="tabular grid h-6 min-w-6 place-items-center rounded-full bg-[color:var(--color-on-accent)] px-1.5 text-[12px] font-bold text-[color:var(--color-accent)]">
+            <span aria-hidden>{count}</span><span className="sr-only">{count === 1 ? ', 1 cambio' : `, ${count} cambios`}</span>
+          </span>
+        )}
       </Button>
       {open && <PublishDialog onClose={() => setOpen(false)} />}
     </>

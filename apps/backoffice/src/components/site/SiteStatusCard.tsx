@@ -50,7 +50,7 @@ export function SiteStatusCard({ restaurant }: { restaurant: Restaurant }) {
               href={site.siteUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-1 text-[13.5px] font-semibold text-[color:var(--color-accent)] underline underline-offset-2"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-1 text-[13.5px] font-semibold text-[color:var(--color-accent-fg)] underline underline-offset-2"
             >
               Abrir la web
               <ExternalLink aria-hidden className="h-3.5 w-3.5" />

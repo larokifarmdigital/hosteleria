@@ -24,7 +24,8 @@ function PillNav() {
         { id: 'restaurants', label: 'Restaurantes', href: '/restaurants', on: pathname === '/restaurants' },
         ...(admin ? [{ id: 'users', label: 'Usuarios', href: '/settings', on: pathname.startsWith('/settings') }] : [])
       ];
-  const homeOn = pathname === home && !part;
+  const homeHref = restaurant && (part || single) ? sectionHref(restaurant.slug, 'overview') : home;
+  const homeOn = restaurant && (part || single) ? part === 'resumen' : pathname === home && !part;
   const activeKey = items.find(i => i.on)?.id ?? (homeOn ? 'home' : 'none');
   useClipIndicator(ref, '[aria-current="page"]:not(.pill-home)', `${activeKey}:${items.map(i => i.id).join()}`);
 
@@ -35,8 +36,8 @@ function PillNav() {
       className="relative flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-[color:var(--color-secondary)] p-1 text-[color:var(--color-on-secondary)] [scrollbar-width:none]"
     >
       <Link
-        href={home}
-        aria-label="Inicio"
+        href={homeHref}
+        aria-label={restaurant && (part || single) ? `Resumen de ${restaurant.name}` : 'Inicio'}
         aria-current={homeOn ? 'page' : undefined}
         className="pill-home grid h-[34px] focus-visible:outline-[color:var(--color-on-secondary)] w-[34px] flex-shrink-0 place-items-center rounded-full bg-[color:var(--color-bg)] text-[color:var(--color-ink)]"
       >
@@ -101,6 +102,8 @@ export function AppHeader() {
         </div>
 
         <div className="col-start-2 row-start-1 flex items-center justify-end gap-2 min-[1180px]:col-start-3">
+          {/* El editor pone aquí «Publicar» (portal): necesita su contexto, que vive dentro de la página. */}
+          <div id="header-editor-slot" className="contents" />
           <button type="button" onClick={() => setSearchOpen(true)} aria-label="Buscar (⌘K)" aria-haspopup="dialog" className={ICON_BUTTON}>
             <Search aria-hidden className="h-[18px] w-[18px]" />
           </button>

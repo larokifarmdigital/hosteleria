@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Plus, Search } from 'lucide-react';
 import type { MediaAsset, MenuPart, SiteChanges } from '@hosteleria/api-client';
 import { CategoryDialog } from '@/components/menu/CategoryDialog';
-import { CategoryNav } from '@/components/menu/CategoryNav';
 import { DishSheet } from '@/components/menu/DishSheet';
+import { InlineSheetContext } from '@/components/menu/ItemSheetShell';
+import { MenuDesk } from '@/components/menu/MenuDesk';
 import { PartDialog, type BuiltInPart } from '@/components/menu/PartDialog';
 import { MenuList, type MenuRow, type RemovedMenuRow } from '@/components/menu/MenuList';
 import { WineSheet } from '@/components/menu/WineSheet';
@@ -20,6 +21,7 @@ import { Field } from '@/components/ui/Field';
 import { Select, TextInput } from '@/components/ui/inputs';
 import { RowMenu } from '@/components/ui/Sortable';
 import { showSuccessToast } from '@/lib/api';
+import { useClipIndicator } from '@/lib/motion';
 import { formatPrice } from '@/lib/forms/price';
 import { missingLocales } from '@/lib/forms/translations';
 import {
@@ -133,6 +135,7 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
   const missingKinds = KIND_ORDER.filter(k => !builtIns.includes(k));
   const active: Tab = tabs.find(t => t.param === tipo) ?? tabs.find(t => t.param === null) ?? tabs[0];
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const partTabs = useRef<HTMLDivElement>(null);
 
   const setParam = (next: Record<string, string | null>) => {
     const q = new URLSearchParams(params.toString());
@@ -142,6 +145,7 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
   };
 
   const filtering = search.trim() !== '' || visibility !== 'all';
+  useClipIndicator(partTabs, '[aria-selected="true"]', `${active.key}:${filtering}:${spaceId}`, { clone: false, round: 2, className: 'clip-line', line: true });
   const selectTab = (tab: Tab, focus = false) => {
     setParam({ tipo: tab.param, cat: null });
     if (focus) tabRefs.current[tab.key]?.focus();
@@ -258,7 +262,7 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
                 ) : (
                   <div>
                     <div className="mb-5 flex flex-wrap items-end gap-x-4 gap-y-2 border-b border-[color:var(--color-border)]">
-                      <div role="tablist" aria-label="Partes de la carta" className="-mb-px flex max-w-full flex-wrap gap-1">
+                      <div ref={partTabs} role="tablist" aria-label="Partes de la carta" className="flex max-w-full flex-wrap gap-1">
                         {tabs.map((tab, index) => (
                           <button
                             key={tab.key}
@@ -272,14 +276,12 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
                             onClick={() => selectTab(tab)}
                             onKeyDown={e => onTabKey(e, index)}
                             className={
-                              'inline-flex min-h-11 cursor-pointer items-center gap-1.5 border-0 border-b-2 bg-transparent px-3 text-[14.5px] font-semibold transition-colors ' +
-                              (tab.key === active.key
-                                ? 'border-[color:var(--color-accent)] text-[color:var(--color-ink)]'
-                                : 'border-transparent text-[color:var(--color-muted)] hover:text-[color:var(--color-ink)]')
+                              'inline-flex min-h-11 cursor-pointer items-center gap-2 border-0 bg-transparent px-3 pb-1 text-[14.5px] font-medium transition-colors focus-visible:[outline-offset:-3px] ' +
+                              (tab.key === active.key ? 'text-[color:var(--color-ink)]' : 'text-[color:var(--color-muted)] hover:text-[color:var(--color-ink)]')
                             }
                           >
                             {tab.title}
-                            <span className="tabular text-[13px] font-medium text-[color:var(--color-muted)]">{tab.count}</span>
+                            <span className="tabular rounded-full bg-[color:var(--color-surface-2)] px-1.5 text-[12px] text-[color:var(--color-ink-soft)]">{tab.count}</span>
                           </button>
                         ))}
                       </div>
@@ -363,6 +365,15 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
   );
 }
 
+const WIDE = '(min-width: 1024px)';
+function useWide(): boolean {
+  return useSyncExternalStore(
+    cb => { const m = window.matchMedia(WIDE); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
+    () => window.matchMedia(WIDE).matches,
+    () => false
+  );
+}
+
 const anchorOf = (tab: Tab) => (tab.part ? `carta-${tab.key}` : KINDS[tab.kind].anchor);
 
 interface KindProps {
@@ -404,6 +415,16 @@ function MenuKindSection({ tab, scope, search, visibility, filtering, media, cha
 
   const [editing, setEditing] = useState<Editing>(null);
   const [deleting, setDeleting] = useState<MenuCategory | null>(null);
+  const wide = useWide();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [rev, setRev] = useState(0);
+  const dirty = useRef(false);
+  const newFrom = useRef<Set<string> | null>(null);
+  const guarded = (next: () => void) => {
+    if (dirty.current && !window.confirm('Tienes cambios sin guardar. Si sigues, se perderán. ¿Seguir de todos modos?')) return;
+    dirty.current = false;
+    next();
+  };
 
   const partCategories = useMemo(
     () => (dishCategoriesQuery.data ?? []).filter(c => !part || c.partId === part.id),
@@ -487,6 +508,54 @@ function MenuKindSection({ tab, scope, search, visibility, filtering, media, cha
   const headingId = `${info.anchor}-titulo`;
   const asTab = !!onSelectCategory;
   const selected = categories.find(c => c.id === selectedCategoryId) ?? categories[0];
+  const inline = asTab && wide;
+  const selectedItems = allRows.filter(r => r.categoryId === selected?.id);
+  // Tras crear uno, se abre el nuevo en cuanto llega en la lista.
+  useEffect(() => {
+    if (!newFrom.current) return;
+    const created = allRows.find(r => !newFrom.current!.has(r.id));
+    if (created) { newFrom.current = null; setOpenId(created.id); }
+  }, [allRows]);
+  const shownId = openId === 'new' || selectedItems.some(r => r.id === openId) ? openId : selectedItems[0]?.id ?? null;
+  const inlineContext = useMemo(() => ({
+    onDirty: (d: boolean) => { dirty.current = d; },
+    onCancel: () => { dirty.current = false; if (openId === 'new') setOpenId(null); else setRev(n => n + 1); }
+  }), [openId]);
+  const onInlineClose = () => {
+    dirty.current = false;
+    if (shownId === 'new') { newFrom.current = new Set(allRows.map(r => r.id)); setOpenId(null); }
+  };
+  const openDish = shownId && shownId !== 'new' ? dishes.find(d => d.id === shownId) ?? null : null;
+  const openWine = shownId && shownId !== 'new' ? wines.find(w => w.id === shownId) ?? null : null;
+  const detail = !inline || !selected ? null : (
+    <InlineSheetContext.Provider value={inlineContext}>
+      {shownId === null ? (
+        <p className="m-0 text-[14px] text-[color:var(--color-muted)]">Añade {info.noun === 'bebida' ? 'la primera' : 'el primer'} {info.noun} para verlo aquí.</p>
+      ) : !isWines ? (
+        <DishSheet
+          key={`${shownId}:${rev}:${JSON.stringify(openDish)}`}
+          scope={scope}
+          drink={kind === 'drinks'}
+          item={kind === 'custom'}
+          categories={partCategories}
+          dish={openDish}
+          initialCategoryId={selected.id}
+          nextOrder={nextItemOrder(selected.id)}
+          onClose={onInlineClose}
+        />
+      ) : (
+        <WineSheet
+          key={`${shownId}:${rev}:${JSON.stringify(openWine)}`}
+          scope={scope}
+          categories={wineCategoriesQuery.data ?? []}
+          wine={openWine}
+          initialCategoryId={selected.id}
+          nextOrder={nextItemOrder(selected.id)}
+          onClose={onInlineClose}
+        />
+      )}
+    </InlineSheetContext.Provider>
+  );
 
   return (
     <section
@@ -526,43 +595,30 @@ function MenuKindSection({ tab, scope, search, visibility, filtering, media, cha
         ) : filtering && rows.length === 0 ? (
           <p className="m-0 text-[13.5px] text-[color:var(--color-muted)]">Nada coincide con lo que buscas.</p>
         ) : asTab && selected ? (
-          <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(200px,260px)_minmax(0,1fr)] md:items-start md:gap-8">
-            <CategoryNav
+            <MenuDesk
               plural={info.plural}
-              categories={categories}
-              selectedId={selected.id}
-              onSelect={onSelectCategory!}
-              totals={totals}
-              locales={locales}
-              defaultLocale={defaultLocale}
-              unpublished={unpublishedCategories}
-              onRename={category => setEditing({ type: 'category', category })}
-              onAdd={() => setEditing({ type: 'category', category: null })}
-              onDelete={setDeleting}
-              onReorder={ids => reorder.mutate({ menu: reorderMenu, level: 'categories', ids })}
-            />
-            <MenuList
-              categories={categories}
-              locales={locales}
-              rows={rows}
-              totals={totals}
-              filtering={false}
-              defaultLocale={defaultLocale}
               itemNoun={info.noun}
-              categoryHeading={embedded ? 'h3' : 'h2'}
-              onlyCategoryId={selected.id}
-              onAdd={categoryId => setEditing({ type: 'item', id: null, categoryId })}
-              onEdit={id => setEditing({ type: 'item', id })}
-              onToggle={(id, active) => (isWines ? setWineActive : setDishActive).mutate({ id, active })}
-              onRenameCategory={category => setEditing({ type: 'category', category })}
-              onDeleteCategory={setDeleting}
-              onReorderItems={ids => reorder.mutate({ menu: reorderMenu, level: 'items', ids })}
-              onReorderCategories={ids => reorder.mutate({ menu: reorderMenu, level: 'categories', ids })}
+              categories={categories}
+              selected={selected}
+              onSelectCategory={id => guarded(() => { setOpenId(null); onSelectCategory!(id); })}
+              rows={allRows}
+              totals={totals}
+              locales={locales}
+              defaultLocale={defaultLocale}
               unpublishedCategories={unpublishedCategories}
               removed={removed}
               onRestore={id => restoreRow.mutateAsync({ kind: isWines ? 'wine' : 'dish', id }).then(() => showSuccessToast('Recuperado'), () => {})}
+              onAddCategory={() => setEditing({ type: 'category', category: null })}
+              onRenameCategory={category => setEditing({ type: 'category', category })}
+              onDeleteCategory={setDeleting}
+              onReorderCategories={ids => reorder.mutate({ menu: reorderMenu, level: 'categories', ids })}
+              onReorderItems={ids => reorder.mutate({ menu: reorderMenu, level: 'items', ids })}
+              openId={inline ? shownId : null}
+              onOpen={id => (inline ? guarded(() => setOpenId(id)) : setEditing({ type: 'item', id }))}
+              onAdd={() => (inline ? guarded(() => setOpenId('new')) : setEditing({ type: 'item', id: null, categoryId: selected.id }))}
+              onToggle={(id, active) => (isWines ? setWineActive : setDishActive).mutate({ id, active })}
+              detail={detail}
             />
-          </div>
         ) : (
           <MenuList
             categories={categories}

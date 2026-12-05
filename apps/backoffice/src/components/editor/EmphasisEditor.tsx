@@ -70,7 +70,7 @@ export function EmphasisEditor({ control, label, lang, mode, value, onChange, on
   }, [editor, value, mode]);
 
   const tools = [
-    { name: 'Destacar', hint: 'Destacar las palabras elegidas (⌘I)', active: editor?.isActive('italic') ?? false, run: () => editor && toggleHighlight(editor, rich), sample: <em className="font-semibold text-[color:var(--color-accent)]">Destacar</em> },
+    { name: 'Destacar', hint: 'Destacar las palabras elegidas (⌘I)', active: editor?.isActive('italic') ?? false, run: () => editor && toggleHighlight(editor, rich), sample: <em className="font-semibold text-[color:var(--color-accent-fg)]">Destacar</em> },
     ...(rich ? [{ name: 'Negrita', hint: 'Negrita (⌘B)', active: editor?.isActive('bold') ?? false, run: () => editor && toggleBold(editor), sample: <strong>Negrita</strong> }] : [])
   ];
 
@@ -87,7 +87,7 @@ export function EmphasisEditor({ control, label, lang, mode, value, onChange, on
         editor={editor}
         className={cn(
           'min-w-0 flex-1',
-          '[&_em]:font-semibold [&_em]:text-[color:var(--color-accent)] [&_strong]:font-bold [&_p+p]:mt-3'
+          '[&_em]:font-semibold [&_em]:text-[color:var(--color-accent-fg)] [&_strong]:font-bold [&_p+p]:mt-3'
         )}
       />
     </div>

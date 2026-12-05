@@ -78,7 +78,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
       className="relative flex min-h-11 cursor-pointer select-none items-center rounded-[6px] py-2 pl-8 pr-3 text-[16px] text-[color:var(--color-ink-soft)] outline-none data-[disabled]:cursor-default data-[disabled]:opacity-45 data-[highlighted]:bg-[color:var(--color-surface-2)] data-[highlighted]:text-[color:var(--color-ink)] data-[state=checked]:font-semibold data-[state=checked]:text-[color:var(--color-ink)] sm:min-h-9 sm:text-[14px]"
     >
       <RadixSelect.ItemIndicator className="absolute left-2.5 inline-flex">
-        <Check aria-hidden className="h-4 w-4 text-[color:var(--color-accent)]" />
+        <Check aria-hidden className="h-4 w-4 text-[color:var(--color-accent-fg)]" />
       </RadixSelect.ItemIndicator>
       <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
     </RadixSelect.Item>

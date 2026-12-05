@@ -115,7 +115,8 @@ export function RowMenu({ name, actions, className, triggerLabel }: { name: stri
   const visible = actions.filter(Boolean);
   if (visible.length === 0) return null;
   return (
-    <DropdownMenu.Root>
+    // Sin modal: el modo modal oculta la página con aria-hidden y la deja enfocable.
+    <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
         {triggerLabel ? (
           <button

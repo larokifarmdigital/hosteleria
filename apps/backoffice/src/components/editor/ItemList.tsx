@@ -245,7 +245,7 @@ function Row({ id, domKey, sortable, title, icon, missingIn, fallback, detail, h
   return (
     <li ref={container.ref} style={container.style} className={sortableRowClass(isDragging)}>
       {sortable && <DragHandle handle={handle} name={name} />}
-      {icon && <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[color:var(--color-surface-2)] text-[color:var(--color-accent)]">{icon}</span>}
+      {icon && <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[color:var(--color-surface-2)] text-[color:var(--color-accent-fg)]">{icon}</span>}
       <button type="button" data-item-key={domKey} onClick={onEdit} aria-label={`Editar ${name}`} className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center rounded-[6px] border-0 bg-transparent px-2 py-1 text-left">
         <span className={cn('line-clamp-2 text-[14px] font-semibold leading-snug', title ? 'text-[color:var(--color-ink)]' : 'font-medium text-[color:var(--color-muted)]')}>{title || fallback}</span>
         {detail && <span className="mt-0.5 hidden w-full truncate text-[13px] leading-tight text-[color:var(--color-muted)] sm:block">{detail}</span>}

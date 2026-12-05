@@ -26,7 +26,7 @@ export function LegalSection() {
         <button
           type="button"
           onClick={() => goTo('legal', { p: null })}
-          className="-ml-2 mb-4 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 text-[13.5px] font-semibold text-[color:var(--color-muted)] hover:text-[color:var(--color-accent)]"
+          className="-ml-2 mb-4 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 text-[13.5px] font-semibold text-[color:var(--color-muted)] hover:text-[color:var(--color-accent-fg)]"
         >
           <ArrowLeft aria-hidden className="h-3.5 w-3.5" />
           Todos los textos legales

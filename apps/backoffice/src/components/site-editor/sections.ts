@@ -5,6 +5,7 @@
  * y las direcciones antiguas enlazan a ella.
  */
 export type SectionKey =
+  | 'overview'
   | 'hours' | 'contact' | 'languages'
   | 'cover' | 'home'
   | 'menu' | 'photos' | 'about' | 'groups' | 'faq'
@@ -20,6 +21,7 @@ export interface SectionMeta {
 }
 
 export const SECTIONS: SectionMeta[] = [
+  { key: 'overview', label: 'Resumen', hint: 'Cómo está tu web, lo que falta y lo último que ha cambiado.' },
   { key: 'hours', label: 'Horario', hint: 'Los días y las horas en que abre. Un día sin turnos sale como cerrado.', perSpace: true },
   { key: 'contact', label: 'Contacto y reservas', hint: 'Nombre, dirección, teléfono, redes y cómo se reserva.' },
   { key: 'languages', label: 'Idiomas', hint: 'En qué idiomas se puede leer la web.' },
@@ -31,7 +33,7 @@ export const SECTIONS: SectionMeta[] = [
   { key: 'groups', label: 'Grupos y celebraciones', hint: 'Comidas de grupo, celebraciones y empresas. En la página de inicio va hacia el final, justo antes de las preguntas frecuentes.' },
   { key: 'faq', label: 'Preguntas frecuentes', hint: 'Respuestas a las dudas habituales. Google también puede mostrarlas.' },
   // Fuera del menú: describir y borrar fotos se hace al elegirlas. Solo se llega desde el aviso de fotos en uso sin descripción.
-  { key: 'media', label: 'Fotos sin descripción', hint: 'Fotos que ya salen en la web y no tienen descripción en todos los idiomas. La descripción es lo que oye quien no puede verlas.' },
+  { key: 'media', label: 'Fotos', hint: 'Todas las fotos del restaurante. La descripción es lo que oye quien no puede verlas: tiene que estar en todos los idiomas.' },
   { key: 'legal', label: 'Textos legales', hint: 'Aviso legal, privacidad y cookies. Salen en tu web al pulsar «Publicar cambios».' },
   { key: 'search', label: 'Google y buscadores', hint: 'Cómo aparece la web en Google, su icono y lo que leen los asistentes de IA.' },
   { key: 'spaces', label: 'Espacios', hint: 'Comedor, terraza, barra…: cada uno con su portada, horario y carta.' }
@@ -121,8 +123,6 @@ export function sectionMeta(key: SectionKey, kind: LocalKind = 'restaurant'): Se
 
 /** Direcciones antiguas de la ficha (`?tab=`) y del espacio que siguen funcionando. */
 const ALIAS: Record<string, SectionKey> = {
-  // «Resumen» ya no existe: lo que decía está en el estado de la web, arriba.
-  overview: 'menu',
   data: 'contact', content: 'about', hours: 'hours', photos: 'photos', cover: 'cover',
   // El texto de presentación se edita ahora dentro de Portada.
   intro: 'cover',
@@ -135,9 +135,9 @@ const ALIAS: Record<string, SectionKey> = {
 };
 
 export function sectionFromParam(value: string | null | undefined): SectionKey {
-  if (!value) return 'menu';
+  if (!value) return 'overview';
   if (value in SECTION_BY_KEY) return value as SectionKey;
-  return ALIAS[value] ?? 'menu';
+  return ALIAS[value] ?? 'overview';
 }
 
 /** Sección en la que se edita cada campo de primer nivel de la ficha. */

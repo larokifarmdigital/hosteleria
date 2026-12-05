@@ -8,7 +8,7 @@ import { api } from '@/lib/api/browser';
 const INPUT =
   'h-[46px] w-full rounded-[14px] border border-[color:var(--color-control)] bg-[color:var(--color-surface-2)] px-3.5 text-[16px] text-[color:var(--color-ink)] transition-[border-color,box-shadow] focus:border-[color:var(--color-focus)] focus:outline-none focus:ring-[3px] focus:ring-[color:var(--accent-ring)]';
 
-const LINK = 'inline-flex min-h-11 items-center font-semibold text-[color:var(--color-accent)] underline underline-offset-2';
+const LINK = 'inline-flex min-h-11 items-center font-semibold text-[color:var(--color-accent-fg)] underline underline-offset-2';
 
 const COPY = {
   // Desde una invitación: la cuenta aún no tiene contraseña.

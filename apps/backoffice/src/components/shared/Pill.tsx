@@ -17,7 +17,7 @@ const VARIANT: Record<PillVariant, string> = {
   danger: 'bg-[color:var(--color-danger-soft)] text-[color:var(--color-danger)]',
   accent: 'bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-fg)]',
   plain:  'bg-[color:var(--color-surface-2)] text-[color:var(--color-muted)] border border-[color:var(--color-border)]',
-  role:   'bg-transparent text-[color:var(--color-accent)] border border-[color:var(--color-accent)]'
+  role:   'bg-transparent text-[color:var(--color-accent-fg)] border border-[color:var(--color-accent-fg)]'
 };
 
 export function Pill({ variant = 'plain', dot, live, className, children }: PillProps) {
