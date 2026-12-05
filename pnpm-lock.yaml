@@ -452,11 +452,11 @@ importers:
 
   apps/roure:
     dependencies:
-      '@fontsource-variable/space-grotesk':
-        specifier: ^5.3.0
+      '@fontsource-variable/commissioner':
+        specifier: 5.3.0
         version: 5.3.0
-      '@fontsource/marcellus':
-        specifier: ^5.3.0
+      '@fontsource/federant':
+        specifier: 5.3.0
         version: 5.3.0
       '@hosteleria/booking-form':
         specifier: workspace:*
@@ -1670,6 +1670,9 @@ packages:
   '@fontsource-variable/bodoni-moda@5.3.0':
     resolution: {integrity: sha512-yTDXk4+/J8I20KjtkHBbXDQNeE5PR3BZa0gv/YRza+kyxsz+mmg0la/n/hsr6+WvSfVP7Lc8lRTjHGIYwBW43A==}
 
+  '@fontsource-variable/commissioner@5.3.0':
+    resolution: {integrity: sha512-0IEvi8SO1slc5Pc9tA4OtA01I8UiCcEq/uh12oNjfHuABU9Lnz61l2V8o2cMPUUo3BAo5MbISVK2I/DSpBRw7Q==}
+
   '@fontsource-variable/cormorant-garamond@5.3.0':
     resolution: {integrity: sha512-rgZJ/5w3hi60swAPnrOXpZf5wEH6NTrvm4H8D9Y4b1QIFUqlX14eM3QTMU/eAznjfh0eXpO1QUqsFhiy58aoMg==}
 
@@ -1691,14 +1694,11 @@ packages:
   '@fontsource-variable/playfair-display@5.3.0':
     resolution: {integrity: sha512-IHdzTvE8eGIXHteZql7KXoqdc3Gfm+Zs1u4XlSC3MeplkwviT3sx/P6gI0tLwg/xIYLF4ZJYveZ5V+bl9cnDwA==}
 
-  '@fontsource-variable/space-grotesk@5.3.0':
-    resolution: {integrity: sha512-2IxmvfB08i9vnGB3Ym/AXvhRE+8XOjWMXIyDum03c+tPwH0FUoMNQfGpU8NXPxjbws0Vvss3AH0Zqt4oJBBAdw==}
+  '@fontsource/federant@5.3.0':
+    resolution: {integrity: sha512-QCqoWrrXTsRsBO7V3y7Z/t+kdUO4ZBDSf3WrHwzHvRDm/9zw3bhZ4cwb62aldPR3pV23+OkU84lTzYUIHD558g==}
 
   '@fontsource/libre-baskerville@5.3.0':
     resolution: {integrity: sha512-IA6OLq36/JWMX70Fha15sri2qWsijFh7hgdDXCRZHjKUHtWarLQoiGilvm7iMqm7HiYFEv9acF3+IuRHO9kUiA==}
-
-  '@fontsource/marcellus@5.3.0':
-    resolution: {integrity: sha512-cMnanjpiPIC7Rq4GXIA/Zal5WLSoDV5Mc681tMkWsWfKHXnRnLGlhuGeBnLF6HrqtFkiSdiuy4NCSPfOrz266w==}
 
   '@hono/zod-validator@0.4.3':
     resolution: {integrity: sha512-xIgMYXDyJ4Hj6ekm9T9Y27s080Nl9NXHcJkOvkXPhubOLj8hZkOL8pDnnXfvCf5xEE8Q4oMFenQUZZREUY2gqQ==}
@@ -5968,6 +5968,8 @@ snapshots:
 
   '@fontsource-variable/bodoni-moda@5.3.0': {}
 
+  '@fontsource-variable/commissioner@5.3.0': {}
+
   '@fontsource-variable/cormorant-garamond@5.3.0': {}
 
   '@fontsource-variable/figtree@5.3.0': {}
@@ -5982,11 +5984,9 @@ snapshots:
 
   '@fontsource-variable/playfair-display@5.3.0': {}
 
-  '@fontsource-variable/space-grotesk@5.3.0': {}
+  '@fontsource/federant@5.3.0': {}
 
   '@fontsource/libre-baskerville@5.3.0': {}
-
-  '@fontsource/marcellus@5.3.0': {}
 
   '@hono/zod-validator@0.4.3(hono@4.13.12)(zod@3.25.76)':
     dependencies:

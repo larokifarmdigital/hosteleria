@@ -1,0 +1,145 @@
+---
+import { responsive } from '../lib/images';
+import { t } from '@hosteleria/i18n-utils';
+import { resolveBlockLink } from '@hosteleria/utils/blockLink';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import SplitText from '../components/SplitText.astro';
+import type { Restaurant } from '../lib/queries';
+import { img } from '../lib/content';
+import { altOf } from '../lib/media';
+import { spacesOf } from '../lib/site';
+import { copyFor, fill } from '../lib/copy';
+import Icon from '../components/Icon.astro';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import arrowUpRightIcon from '../assets/icons/arrow-up-right.svg?raw';
+
+interface Props {
+  restaurant: Restaurant;
+  locale: string;
+  defaultLocale: string;
+  single?: boolean;
+}
+
+const { restaurant, locale, defaultLocale, single = false } = Astro.props;
+const slugs = spacesOf(restaurant).map(e => e.slug!.current);
+const linkOptions = {
+  locale, defaultLocale, single,
+  anchors: { menu: 'menu', gallery: 'gallery', groups: 'groups', faq: 'faq', visit: 'visit', about: 'about', hours: 'visit' },
+  spaceSections: ['menu', 'gallery'] as ('menu' | 'gallery')[],
+  mainSpace: slugs[0],
+  spaces: slugs
+};
+const c = copyFor(locale);
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const blocks = (await Promise.all((restaurant.bloquesHome ?? [])
+  .map(async (b, i) => ({
+    key: b._key,
+    title: tt(b.titulo),
+    text: tt(b.texto),
+    photo: await responsive(img.url(b.imagen), i === 0 ? '(min-width: 961px) 52vw, 100vw' : '(min-width: 961px) 18vw, 40vw'),
+    alt: altOf(b.imagen, locale, defaultLocale),
+    cta: tt(b.ctaTexto),
+    link: resolveBlockLink(b.ctaHref, linkOptions)
+  }))))
+  .filter(b => b.title || b.text);
+const [lead, ...rest] = blocks;
+---
+
+{lead && (
+  <section id='day' aria-labelledby='day-title' class='section-y px-(--gap) bg-surface border-y border-line'>
+    <div class='mx-auto max-w-[var(--max)]'>
+      <h2 id='day-title' class='h-section split mb-[clamp(36px,5vw,64px)] max-w-[16ch]'><SplitText text={fill(c.dayTitle, { name: restaurant.nombre })} /></h2>
+
+      <div class:list={['grid gap-[clamp(28px,4vw,56px)]', rest.length > 0 && 'min-[961px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]']}>
+        <article class='block-card group reveal flex flex-col gap-6'>
+          {lead.photo && (
+            <div class='oak-frame'>
+              <div class='overflow-clip'>
+                <img src={lead.photo.src} srcset={lead.photo.srcset} sizes={lead.photo.sizes} width={lead.photo.width} height={lead.photo.height} alt={lead.alt} loading='lazy' decoding='async' class='zoom w-full aspect-[16/11] object-cover' />
+              </div>
+            </div>
+          )}
+          <div class='flex flex-col gap-3'>
+            <h3 class='font-serif text-ink text-[clamp(30px,3vw,44px)] leading-[1.08]'>
+              {lead.link ? (
+                <a href={lead.link.href} target={lead.link.external ? '_blank' : undefined} rel={lead.link.external ? 'noopener' : undefined} class='block-link'>
+                  <Rich text={lead.title} em='text-accent' />
+                  {lead.link.external && <span class='sr-only'> {c.newTab}</span>}
+                </a>
+              ) : <Rich text={lead.title} em='text-accent' />}
+            </h3>
+            {lead.text && <p class='text-ink-soft text-[18px] leading-[1.65] max-w-[52ch]'><Rich text={lead.text} strong='font-semibold text-ink' em='text-accent' /></p>}
+            {lead.link && (
+              <span aria-hidden='true' class='block-cta'>
+                {lead.cta || c.seeCarta}
+                <Icon svg={lead.link.external ? arrowUpRightIcon : arrowRightIcon} size={17} class='transition-[translate] duration-300 group-hover:translate-x-1' />
+              </span>
+            )}
+          </div>
+        </article>
+
+        {rest.length > 0 && (
+          <div class='flex flex-col gap-[clamp(28px,3vw,40px)] min-[961px]:justify-center'>
+            {rest.map((b, i) => (
+              <article class='block-card group reveal grid grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] items-center gap-[clamp(18px,2.4vw,32px)] border-t border-line-strong pt-[clamp(28px,3vw,40px)] first:border-t-0 first:pt-0' style={`--d:${(i + 1) * 90}ms`}>
+                {b.photo ? (
+                  <div class='oak-frame'>
+                    <div class='overflow-clip'>
+                      <img src={b.photo.src} srcset={b.photo.srcset} sizes={b.photo.sizes} width={b.photo.width} height={b.photo.height} alt={b.alt} loading='lazy' decoding='async' class='zoom w-full aspect-[4/5] object-cover' />
+                    </div>
+                  </div>
+                ) : <span></span>}
+                <div class='flex flex-col gap-3'>
+                  <h3 class='font-serif text-ink text-[clamp(24px,2.2vw,32px)] leading-[1.1]'>
+                    {b.link ? (
+                      <a href={b.link.href} target={b.link.external ? '_blank' : undefined} rel={b.link.external ? 'noopener' : undefined} class='block-link'>
+                        <Rich text={b.title} em='text-accent' />
+                        {b.link.external && <span class='sr-only'> {c.newTab}</span>}
+                      </a>
+                    ) : <Rich text={b.title} em='text-accent' />}
+                  </h3>
+                  {b.text && <p class='text-ink-soft text-[16.5px] leading-[1.6]'><Rich text={b.text} strong='font-semibold text-ink' em='text-accent' /></p>}
+                  {b.link && (
+                    <span aria-hidden='true' class='block-cta'>
+                      {b.cta || c.seeCarta}
+                      <Icon svg={b.link.external ? arrowUpRightIcon : arrowRightIcon} size={17} class='transition-[translate] duration-300 group-hover:translate-x-1' />
+                    </span>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+)}
+
+<style>
+  .block-card { position: relative; }
+  /* Toda la tarjeta lleva al enlace: el ::after del título la cubre. */
+  .block-link::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+  .block-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
+  .block-card:has(.block-link) { cursor: pointer; }
+  .block-card .zoom { transition: scale .9s var(--ease-out); }
+  .block-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    margin-top: 4px;
+    padding-bottom: 4px;
+    border-bottom: 2px solid var(--color-oak);
+    font-weight: 650;
+    font-size: 13.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+    transition: color .2s, border-color .2s;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .block-card:has(.block-link):hover .zoom { scale: 1.05; }
+    .block-card:has(.block-link):hover h3 { color: var(--color-accent); }
+    .block-card:has(.block-link):hover .block-cta { color: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+  }
+</style>

@@ -2,7 +2,7 @@ import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  site: "https://roure-cat.vercel.app",
+  site: "https://barelroure.com",
   // Imagen para redes de R2: se genera al compilar (@hosteleria/seo/socialImage).
   image: { remotePatterns: [{ protocol: 'https', hostname: '**.r2.dev' }] },
   vite: {

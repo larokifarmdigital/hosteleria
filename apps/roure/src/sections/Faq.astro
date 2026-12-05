@@ -1,9 +1,13 @@
 ---
-import Rich from '@hosteleria/ui/components/Rich.astro';
-import { t, withLegacyAccent } from '@hosteleria/i18n-utils';
+import SplitText from '../components/SplitText.astro';
+import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant } from '../lib/queries';
-import IconChevronDown from '@hosteleria/ui/icons/IconChevronDown.astro';
-import Eyebrow from '@hosteleria/ui/components/Eyebrow.astro';
+
+import { telHref } from '../lib/location';
+import { copyFor } from '../lib/copy';
+import plusIcon from '../assets/icons/plus.svg?raw';
+import Icon from '../components/Icon.astro';
+import phoneIcon from '../assets/icons/phone.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -15,110 +19,68 @@ const { restaurant, locale, defaultLocale } = Astro.props;
 
 if (!restaurant.faq?.length) return null;
 
-const FALLBACK: Record<string, { eyebrow: string; title: string; titleAccent: string }> = {
-  es: { eyebrow: 'Preguntas frecuentes', title: 'Todo lo que', titleAccent: 'necesitas saber' },
-  en: { eyebrow: 'Frequently asked', title: 'Everything you', titleAccent: 'need to know' },
-  ca: { eyebrow: 'Preguntes freqüents', title: 'Tot el que', titleAccent: 'has de saber' }
-};
-const fb = FALLBACK[locale] ?? FALLBACK.es;
-const ownTitle = t(restaurant.faqTitulo, locale, defaultLocale);
-const tt = {
-  eyebrow: t(restaurant.faqEyebrow, locale, defaultLocale) || fb.eyebrow,
-  title: ownTitle || fb.title,
-  titleAccent: ownTitle ? t(restaurant.faqTituloAcento, locale, defaultLocale) : fb.titleAccent
-};
+const eyebrowText = t(restaurant.faqEyebrow, locale, defaultLocale) || (
+  locale === 'en' ? 'Frequently asked questions' :
+  locale === 'ca' ? 'Preguntes freqüents' :
+  'Preguntas frecuentes');
+
+const titleText = t(restaurant.faqTitulo, locale, defaultLocale) || (
+  locale === 'en' ? 'Good to know' :
+  locale === 'ca' ? 'Abans de venir' :
+                    'Antes de venir');
+
+const phone = restaurant.contacto?.telefono ?? '';
+const items = restaurant.faq.map((item, i) => ({ id: `faq-${i}`, q: t(item.pregunta, locale, defaultLocale), a: t(item.respuesta, locale, defaultLocale) })).filter(it => it.q && it.a);
+const c = copyFor(locale);
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import { accentTitle } from '../lib/title';
 ---
 
-<section id="faq" class="mx-auto py-[12vh] px-(--gap) max-w-[1000px] border-t border-line max-[700px]:py-[10vh]">
-  <div class="reveal text-center mb-[60px] max-[700px]:mb-10">
-    <Eyebrow class="block mb-5">{tt.eyebrow}</Eyebrow>
-    <h2 class="font-serif font-light leading-none tracking-[-0.01em] text-[clamp(34px,4.2vw,56px)]">
-      <Rich text={withLegacyAccent(tt.title, tt.titleAccent)} em='text-accent italic' />
-    </h2>
-  </div>
-  <div class="flex flex-col">
-    {restaurant.faq.map((item, i) => (
-      <details
-        class="reveal group border-b border-line first:border-t border-line px-[clamp(16px,3vw,32px)]
-               transition-colors duration-[350ms]
-               hover:bg-[rgb(212_166_85/0.04)]
-               open:bg-[rgb(212_166_85/0.06)]"
-      >
-        <summary
-          class="grid items-center grid-cols-[44px_1fr_20px] gap-5 py-[22px] cursor-pointer list-none
-                 [&::-webkit-details-marker]:hidden
-                 transition-colors duration-300 hover:text-accent
-                 max-[700px]:grid-cols-[34px_1fr_16px] max-[700px]:gap-3.5 max-[700px]:py-[18px]"
-        >
-          <span class="font-serif italic font-normal text-accent leading-none text-[22px] max-[700px]:text-[18px]">
-            {String(i + 1).padStart(2, '0')}
-          </span>
-          <span
-            class="font-serif text-ink font-normal leading-[1.35] tracking-[-0.005em] text-[clamp(17px,1.8vw,21px)]
-                   transition-colors duration-300 group-open:text-accent"
-          >
-            {t(item.pregunta, locale, defaultLocale)}
-          </span>
-          <span
-            aria-hidden="true"
-            class="flex items-center justify-center text-muted
-                   transition-[transform,color] duration-[450ms] ease-[cubic-bezier(.65,0,.35,1)]
-                   group-open:rotate-180 group-open:text-accent
-                   group-hover:text-accent motion-reduce:transition-none"
-          >
-            <IconChevronDown />
-          </span>
-        </summary>
-        <div
-          class="faq-body overflow-hidden opacity-0 -translate-y-1.5 h-0 will-change-[height]
-                 transition-[height,opacity,transform] duration-[420ms] ease-[cubic-bezier(.65,0,.35,1)]
-                 group-open:opacity-100 group-open:translate-y-0
-                 motion-reduce:transition-none"
-        >
-          <p class="text-muted text-[15.5px] leading-[1.7] max-w-[62ch] py-0 pb-6 pl-16 pr-5 m-0 max-[700px]:pl-12 max-[700px]:pr-0 max-[700px]:pb-5">
-            <Rich text={t(item.respuesta, locale, defaultLocale)} strong='font-semibold' />
-          </p>
+{items.length > 0 && (
+<section id='faq' aria-labelledby='faq-title' class='section-y px-(--gap)'>
+  <div class='mx-auto max-w-[var(--max)] grid gap-[clamp(36px,6vw,96px)] min-[961px]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]'>
+    <div class='reveal flex flex-col gap-8 min-[961px]:self-start'>
+      <header>
+        <p class='eyebrow mb-5'>{eyebrowText}</p>
+        <h2 id='faq-title' class='h-section split'><SplitText text={accentTitle(titleText)} /></h2>
+      </header>
+      {phone && (
+        <div class='rounded-[var(--radius-card)] bg-accent text-white p-[clamp(22px,3vw,32px)] max-w-[420px]'>
+          <p class='font-serif text-[30px] leading-[1.05]'>{c.moreQuestions}</p>
+          <p class='mt-2 text-white text-[16.5px] leading-[1.55]'>{c.moreQuestionsText}</p>
+          <a href={telHref(phone)} class='mt-5 inline-flex min-h-[48px] items-center gap-3 rounded-[var(--radius-sm)] bg-cream px-5 font-semibold text-accent tabular-nums transition-[background-color,scale] duration-200 hover:bg-white active:scale-[0.97]'>
+            <Icon svg={phoneIcon} size={18} />{phone}
+          </a>
         </div>
-      </details>
-    ))}
+      )}
+    </div>
+
+    <ol class='reveal list-none border-t-[1.5px] border-ink'>
+      {items.map((it, i) => (
+        <li class='border-b border-line-strong'>
+          <details class='faq group' name='faq'>
+            <summary class='flex items-start gap-5 py-6 cursor-pointer list-none [&::-webkit-details-marker]:hidden'>
+              <span aria-hidden='true' class='font-serif text-accent text-[26px] leading-[1.1] tabular-nums w-[1.6em] shrink-0'>{String(i + 1).padStart(2, '0')}</span>
+              <h3 class='flex-1 font-semibold text-ink text-[19px] leading-snug pt-0.5'>{it.q}</h3>
+              <span aria-hidden='true' class='grid place-items-center size-9 shrink-0 rounded-full border-[1.5px] border-ink text-ink transition-[rotate,background-color,color,border-color] duration-300 group-open:rotate-45 group-open:bg-accent group-open:border-accent group-open:text-white'><Icon svg={plusIcon} size={16} /></span>
+            </summary>
+            <div class='faq-body pl-[62px] pr-14 pb-6 -mt-1'>
+              <p class='text-ink-soft text-[17px] leading-[1.7] max-w-[62ch]'><Rich text={it.a} strong='font-semibold text-ink' /></p>
+            </div>
+          </details>
+        </li>
+      ))}
+    </ol>
   </div>
 </section>
+)}
 
-<script is:inline>
-  (function () {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Nota: `.faq-body` es la única class que persiste (para que el JS la localice).
-    // El resto son utilities Tailwind.
-    document.querySelectorAll('details.reveal').forEach((details) => {
-      const summary = details.querySelector('summary');
-      const body = details.querySelector('.faq-body');
-      if (!summary || !body) return;
-      summary.addEventListener('click', (e) => {
-        if (reduce) return;
-        e.preventDefault();
-        const isOpen = details.hasAttribute('open');
-        body.style.height = body.scrollHeight + 'px';
-        if (isOpen) {
-          requestAnimationFrame(() => { body.style.height = '0px'; });
-          body.addEventListener('transitionend', function once(ev) {
-            if (ev.propertyName !== 'height') return;
-            body.removeEventListener('transitionend', once);
-            details.removeAttribute('open');
-            body.style.height = '';
-          });
-        } else {
-          details.setAttribute('open', '');
-          body.style.height = '0px';
-          requestAnimationFrame(() => {
-            body.style.height = body.scrollHeight + 'px';
-          });
-          body.addEventListener('transitionend', function once(ev) {
-            if (ev.propertyName !== 'height') return;
-            body.removeEventListener('transitionend', once);
-            body.style.height = 'auto';
-          });
-        }
-      });
-    });
-  })();
-</script>
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .faq[open] .faq-body { animation: faq-open .35s var(--ease-out); }
+  }
+  @keyframes faq-open { from { opacity: 0; translate: 0 -6px; } }
+  @media (max-width: 640px) {
+    .faq-body { padding-left: 0; padding-right: 0; }
+  }
+</style>

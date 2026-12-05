@@ -1,0 +1,33 @@
+---
+// `*x*` → <em>, `**x**` → <strong>; los asteriscos nunca se ven.
+import { emphasisParts, stripEmphasis } from '@hosteleria/i18n-utils';
+
+interface Props {
+  text: string;
+  mode?: 'words' | 'chars';
+}
+
+const { text, mode = 'words' } = Astro.props;
+const words = emphasisParts(text).flatMap(part =>
+  part.text.split(/\s+/).filter(Boolean).map(w => ({ w, em: part.em, strong: part.strong }))
+);
+const plain = stripEmphasis(text);
+const chars = [...plain];
+---
+
+{
+  mode === 'words' ? (
+    words.map((word, i) => (
+      <Fragment>
+        <span class='w'><span style={`--w:${i}`}>{word.strong ? <strong>{word.w}</strong> : word.em ? <em>{word.w}</em> : word.w}</span></span>{i < words.length - 1 ? ' ' : ''}
+      </Fragment>
+    ))
+  ) : (
+    <Fragment>
+      <span class='sr-only'>{plain}</span>
+      <span class='chars' aria-hidden='true'>
+        {chars.map((ch, i) => <span style={`--c:${i}`}>{ch === ' ' ? ' ' : ch}</span>)}
+      </span>
+    </Fragment>
+  )
+}

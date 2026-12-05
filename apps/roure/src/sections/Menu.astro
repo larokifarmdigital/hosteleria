@@ -1,0 +1,359 @@
+---
+import { fixedWidth, responsive } from '../lib/images';
+import { t } from '@hosteleria/i18n-utils';
+import type { Restaurant, Espacio, Dish, DishCategory, Wine, WineCategory } from '../lib/queries';
+import type { CartaParte, Drink, DrinkCategory } from '@hosteleria/content-client';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import SplitText from '../components/SplitText.astro';
+import Icon from '../components/Icon.astro';
+import arrowLeftIcon from '../assets/icons/arrow-left.svg?raw';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import { img } from '../lib/content';
+import { copyFor, formatPrice } from '../lib/copy';
+import { altOf } from '../lib/media';
+
+interface Props {
+  restaurant: Restaurant;
+  espacio: Espacio;
+  dishCategories: DishCategory[];
+  dishes: Dish[];
+  drinkCategories: DrinkCategory[];
+  drinks: Drink[];
+  wineCategories?: WineCategory[];
+  wines?: Wine[];
+  parts?: CartaParte[];
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, dishCategories, dishes, drinkCategories, drinks, wineCategories = [], wines = [], parts = [], locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const sec = restaurant.textosSecciones ?? {};
+const byOrder = (a: { orden?: number }, b: { orden?: number }) => (a.orden ?? 0) - (b.orden ?? 0);
+
+type Row = { name: string; note: string; price?: string; glass?: string; bottle?: string; thumb?: string; alt: string };
+type Cat = { id: string; name: string; rows: Row[]; wine?: boolean };
+
+const rowsOf = async (items: Dish[]): Promise<Row[]> => Promise.all(items.map(async d => {
+  const name = tt(d.nombre);
+  return {
+    name,
+    note: tt(d.nota),
+    price: d.precio != null ? formatPrice(d.precio, locale) : undefined,
+    thumb: d.imagen ? await fixedWidth(img.url(d.imagen), 160) : undefined,
+    alt: altOf(d.imagen, locale, defaultLocale) || name
+  };
+}));
+
+const sortedCats = [...dishCategories].sort(byOrder);
+const activeIn = (cat: DishCategory) => dishes.filter(d => d.categoria?._id === cat._id && d.activo !== false).sort(byOrder);
+
+// Menú del día: 1.ª categoría de menús con un solo elemento con precio.
+const firstCat = sortedCats[0];
+const firstItems = firstCat ? activeIn(firstCat) : [];
+const lunch = firstCat && firstItems.length === 1 && firstItems[0].precio != null && /men[uú]/i.test(tt(firstCat.nombre))
+  ? { label: tt(firstCat.nombre), name: tt(firstItems[0].nombre), note: tt(firstItems[0].nota), price: formatPrice(firstItems[0].precio!, locale) }
+  : undefined;
+
+const cats: Cat[] = [];
+for (const cat of lunch ? sortedCats.slice(1) : sortedCats) {
+  const items = activeIn(cat);
+  if (items.length) cats.push({ id: `cat-${cat._id}`, name: tt(cat.nombre), rows: await rowsOf(items) });
+}
+for (const [i, part] of [...parts].sort(byOrder).entries()) {
+  for (const [j, cat] of [...part.categorias].sort(byOrder).entries()) {
+    const items = part.platos.filter(d => d.categoria?._id === cat._id && d.activo !== false).sort(byOrder);
+    if (items.length) cats.push({ id: `cat-parte-${i}-${j}`, name: tt(cat.nombre) || tt(part.nombre), rows: await rowsOf(items) });
+  }
+}
+for (const [j, cat] of [...wineCategories].sort(byOrder).entries()) {
+  const items = wines.filter(w => w.categoria?._id === cat._id && w.activo !== false).sort(byOrder);
+  if (items.length) cats.push({
+    id: `cat-vinos-${j}`,
+    name: tt(cat.nombre) || c.wines,
+    wine: true,
+    rows: items.map(w => ({
+      name: w.nombre,
+      note: [w.region, tt(w.nota)].filter(Boolean).join(' · '),
+      glass: w.precioCopa != null ? formatPrice(w.precioCopa, locale) : undefined,
+      bottle: w.precioBotella != null ? formatPrice(w.precioBotella, locale) : undefined,
+      alt: ''
+    }))
+  });
+}
+for (const [j, cat] of [...drinkCategories].sort(byOrder).entries()) {
+  const items = drinks.filter(d => d.categoria?._id === cat._id && d.activo !== false).sort(byOrder);
+  if (items.length) cats.push({
+    id: `cat-bebidas-${j}`,
+    name: tt(cat.nombre) || tt(sec.bebidasTitulo) || c.drinks,
+    rows: items.map(d => ({ name: tt(d.nombre), note: tt(d.nota), price: d.precio != null ? formatPrice(d.precio, locale) : undefined, alt: '' }))
+  });
+}
+
+const catOrder = new Map(dishCategories.map(cat => [cat._id, cat.orden ?? 0]));
+const house = (await Promise.all(
+  dishes
+    .filter(d => d.imagen && d.activo !== false)
+    .sort((a, b) => (catOrder.get(a.categoria?._id ?? '') ?? 0) - (catOrder.get(b.categoria?._id ?? '') ?? 0) || byOrder(a, b))
+    .slice(0, 10)
+    .map(async d => ({
+      name: tt(d.nombre),
+      price: d.precio != null ? formatPrice(d.precio, locale) : undefined,
+      photo: await responsive(img.url(d.imagen), '(min-width: 961px) 240px, 62vw', [400, 800]),
+      alt: altOf(d.imagen, locale, defaultLocale) || tt(d.nombre)
+    }))
+)).filter(d => d.photo);
+
+const anyPrice = cats.some(cat => cat.rows.some(r => r.price || r.glass || r.bottle));
+const sectionEyebrow = tt(sec.platosEyebrow) || c.navCarta;
+const sectionTitle = tt(sec.platosTitulo) || c.cartaTitle;
+---
+
+{(cats.length > 0 || lunch) && (
+<section id='menu' aria-labelledby='menu-title' class='section-y px-(--gap)'>
+  <div class='mx-auto max-w-[var(--max)]'>
+    <header class='reveal mb-[clamp(32px,5vw,56px)]'>
+      <p class='eyebrow mb-5'>{sectionEyebrow}</p>
+      <h2 id='menu-title' class='h-section split'><SplitText text={sectionTitle} /></h2>
+      {!anyPrice && <p class='mt-4 text-muted text-[16px] max-w-[40ch]'>{c.noPrices}</p>}
+    </header>
+
+    {(lunch || house.length >= 3) && (
+      <div class:list={['grid gap-[clamp(28px,4vw,48px)] mb-[clamp(56px,8vw,104px)]', lunch && house.length >= 3 && 'min-[1061px]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-stretch']}>
+        {lunch && (
+          <div class='oak-frame'>
+            <div class='lunch chalkboard h-full flex flex-col justify-between gap-8 p-[clamp(24px,3.4vw,44px)]'>
+              <div>
+                <h3 class='font-serif text-cream text-[clamp(28px,2.8vw,38px)] leading-[1.1]'>{lunch.label}</h3>
+                {lunch.name !== lunch.label && <p class='mt-2 text-cream/85 text-[16px]'>{lunch.name}</p>}
+              </div>
+              <p class='font-serif text-tile leading-none text-[clamp(64px,8vw,112px)] tabular-nums'>{lunch.price}</p>
+              {lunch.note && <p class='text-cream/90 text-[17px] leading-[1.6] max-w-[36ch] border-t border-dashed border-cream/30 pt-5'>{lunch.note}</p>}
+            </div>
+          </div>
+        )}
+
+        {house.length >= 3 && (
+          <div class='min-w-0 flex flex-col' aria-labelledby='house-title'>
+            <div class='flex items-center justify-between gap-4 mb-5'>
+              <h3 id='house-title' class='font-serif text-ink text-[clamp(26px,2.4vw,34px)] leading-none'><Rich text={c.classicsTitle} em='text-accent' /></h3>
+              <div class='flex gap-2' data-js-only hidden>
+                <button type='button' class='round-btn' aria-label={c.prev} aria-controls='house-rail' data-rail-prev><Icon svg={arrowLeftIcon} size={18} /></button>
+                <button type='button' class='round-btn' aria-label={c.next} aria-controls='house-rail' data-rail-next><Icon svg={arrowRightIcon} size={18} /></button>
+              </div>
+            </div>
+            <ul id='house-rail' class='rail list-none pb-2 [--rail-gap:18px]' data-rail tabindex='0' aria-labelledby='house-title'>
+              {house.map(d => (
+                <li class='w-[min(62vw,240px)]'>
+                  <figure>
+                    <div class='oak-frame !p-[7px]'>
+                      <img src={d.photo!.src} srcset={d.photo!.srcset} sizes={d.photo!.sizes} width={d.photo!.width} height={d.photo!.height} alt={d.alt} loading='lazy' decoding='async' class='w-full aspect-[4/5] object-cover' />
+                    </div>
+                    <figcaption class='mt-3 flex items-baseline justify-between gap-3'>
+                      <span class='font-serif text-[19px] leading-[1.2] text-ink'>{d.name}</span>
+                      {d.price && <span class='price text-[16px]'>{d.price}</span>}
+                    </figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    )}
+
+    {cats.length > 0 && (
+      <div class='carta grid gap-x-[clamp(32px,5vw,72px)] gap-y-8' data-carta>
+        {cats.length > 1 && (
+          <div class='min-w-0' data-js-only hidden>
+            <div role='tablist' aria-label={c.cartaIndex} class='carta-index min-[1061px]:sticky min-[1061px]:top-[calc(var(--nav-h)+24px)]'>
+              {cats.map((cat, i) => (
+                <button
+                  type='button'
+                  role='tab'
+                  id={`${cat.id}-tab`}
+                  aria-controls={cat.id}
+                  aria-selected={i === 0 ? 'true' : 'false'}
+                  tabindex={i === 0 ? 0 : -1}
+                  data-carta-tab
+                  class='carta-tab'
+                >
+                  <span class='font-serif'>{cat.name}</span>
+                  <span class='carta-count tabular-nums'>{cat.rows.length}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div class='min-w-0 grid gap-[clamp(40px,5vw,56px)]' data-carta-panels>
+          {cats.map(cat => (
+            <section id={cat.id} aria-labelledby={`${cat.id}-title`} data-carta-cat class='carta-panel'>
+              <h3 id={`${cat.id}-title`} class='flex items-baseline gap-4 font-serif text-ink text-[clamp(28px,2.8vw,40px)] leading-[1.05]'>
+                {cat.name}
+                <span aria-hidden='true' class='h-[2px] flex-1 translate-y-[-0.3em] bg-oak/60'></span>
+                {cat.wine && (
+                  <span class='flex gap-4 font-sans font-semibold text-[12px] tracking-[0.14em] uppercase text-muted'><span>{c.wineGlass}</span><span>{c.wineBottle}</span></span>
+                )}
+              </h3>
+              <ul class:list={['mt-5 list-none gap-x-12', cat.rows.length > 4 && 'min-[760px]:columns-2']}>
+                {cat.rows.map(r => (
+                  <li class='flex items-start gap-4 py-3 break-inside-avoid'>
+                    {r.thumb && <img src={r.thumb} alt={r.alt} width='160' height='160' loading='lazy' decoding='async' class='size-12 shrink-0 rounded-full object-cover ring-2 ring-oak/50' />}
+                    <span class='min-w-0 flex-1 self-center'>
+                      <span class='flex items-baseline gap-3'>
+                        <span class='font-semibold text-ink text-[17px] leading-snug'>{r.name}</span>
+                        {(r.price || cat.wine) && <span aria-hidden='true' class='flex-1 translate-y-[-0.25em] border-b-2 border-dotted border-line-strong min-w-4'></span>}
+                        {cat.wine ? (
+                          <span class='flex gap-4'>
+                            <span class='price text-[16.5px] min-w-[3em] text-right'>{r.glass ?? '-'}</span>
+                            <span class='price text-[16.5px] min-w-[3em] text-right'>{r.bottle ?? '-'}</span>
+                          </span>
+                        ) : r.price && <span class='price text-[17px]'>{r.price}</span>}
+                      </span>
+                      {r.note && <span class='block mt-1 text-[15px] leading-snug text-muted'>{r.note}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </div>
+    )}
+    <p class='mt-10 text-muted text-[14.5px] border-t border-line-strong pt-5'>{c.allergens}</p>
+  </div>
+</section>
+)}
+
+<style>
+  .lunch { border-radius: 2px; }
+  @media (min-width: 1061px) { .carta.js-tabs { grid-template-columns: minmax(220px, 0.32fr) minmax(0, 1fr); } }
+  .carta-index {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-left: 2px solid var(--color-line-strong);
+  }
+  .carta-tab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 52px;
+    padding: 8px 14px 8px 22px;
+    margin-left: -2px;
+    border-left: 2px solid transparent;
+    color: var(--color-ink-soft);
+    font-size: 22px;
+    line-height: 1.15;
+    text-align: left;
+    cursor: pointer;
+    transition: color .2s, border-color .25s, background-color .2s;
+  }
+  .carta-count {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+  .carta-tab[aria-selected='true'] {
+    color: var(--color-ink);
+    border-left-color: var(--color-accent);
+    background: linear-gradient(90deg, var(--color-warm-soft), transparent);
+  }
+  .carta-tab[aria-selected='true'] .carta-count { color: var(--color-accent); }
+  @media (hover: hover) and (pointer: fine) {
+    .carta-tab[aria-selected='false']:hover { color: var(--color-ink); background: var(--color-surface-2); }
+  }
+  @media (max-width: 1060px) {
+    .carta-index {
+      flex-direction: row;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-left: 0;
+      border-bottom: 2px solid var(--color-line-strong);
+      padding-bottom: 10px;
+    }
+    .carta-tab {
+      flex-shrink: 0;
+      min-height: 44px;
+      margin-left: 0;
+      padding: 6px 16px;
+      border: 1.5px solid var(--color-line-strong);
+      border-radius: var(--radius-sm);
+      font-size: 18px;
+      white-space: nowrap;
+    }
+    .carta-tab[aria-selected='true'] { background: var(--color-ink); color: var(--color-cream); border-color: var(--color-ink); }
+    .carta-tab[aria-selected='true'] .carta-count { color: var(--color-tile); }
+  }
+  .carta-panel:not([hidden]) { animation: panel-in .45s var(--ease-out); }
+  @keyframes panel-in { from { opacity: 0; translate: 0 10px; } }
+</style>
+
+<script>
+  // Sin JS se ven todas seguidas.
+  document.querySelectorAll<HTMLElement>('[data-carta]').forEach((root) => {
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-carta-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-carta-cat]'));
+    if (tabs.length < 2) return;
+    root.querySelectorAll<HTMLElement>('[data-js-only]').forEach((el) => (el.hidden = false));
+    root.classList.add('js-tabs');
+    const index = root.querySelector<HTMLElement>('.carta-index');
+    panels.forEach((panel) => {
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', `${panel.id}-tab`);
+      panel.tabIndex = 0;
+    });
+    const select = (i: number, focus = false) => {
+      tabs.forEach((tab, j) => {
+        const on = j === i;
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+      });
+      panels.forEach((panel, j) => (panel.hidden = j !== i));
+      // Si las pestañas no caben en fila, la elegida queda a la vista sin mover la página.
+      if (index && index.scrollWidth > index.clientWidth) {
+        const left = tabs[i].getBoundingClientRect().left - index.getBoundingClientRect().left + index.scrollLeft - 16;
+        index.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+      }
+      if (focus) tabs[i].focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(i));
+      tab.addEventListener('keydown', (e) => {
+        const last = tabs.length - 1;
+        const fwd = e.key === 'ArrowRight' || e.key === 'ArrowDown';
+        const back = e.key === 'ArrowLeft' || e.key === 'ArrowUp';
+        const next = fwd ? (i === last ? 0 : i + 1) : back ? (i === 0 ? last : i - 1) : e.key === 'Home' ? 0 : e.key === 'End' ? last : -1;
+        if (next < 0) return;
+        e.preventDefault();
+        select(next, true);
+      });
+    });
+    select(0);
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-rail]').forEach((rail) => {
+    const box = rail.parentElement!;
+    const prev = box.querySelector<HTMLButtonElement>('[data-rail-prev]');
+    const next = box.querySelector<HTMLButtonElement>('[data-rail-next]');
+    if (!prev || !next) return;
+    box.querySelectorAll<HTMLElement>('[data-js-only]').forEach((el) => (el.hidden = false));
+    const step = () => (rail.firstElementChild as HTMLElement | null)?.offsetWidth ?? 240;
+    const sync = () => {
+      const max = rail.scrollWidth - rail.clientWidth - 2;
+      prev.setAttribute('aria-disabled', String(rail.scrollLeft <= 2));
+      next.setAttribute('aria-disabled', String(rail.scrollLeft >= max));
+    };
+    prev.addEventListener('click', () => rail.scrollBy({ left: -step() - 18 }));
+    next.addEventListener('click', () => rail.scrollBy({ left: step() + 18 }));
+    rail.addEventListener('scroll', sync, { passive: true });
+    addEventListener('resize', sync);
+    sync();
+  });
+</script>

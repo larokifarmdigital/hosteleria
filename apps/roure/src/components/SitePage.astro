@@ -1,0 +1,99 @@
+---
+import { brandIcons } from '../lib/brand';
+import { brandIconPath } from '@hosteleria/seo/brandIcons';
+import { responsive, HERO_SIZES } from '../lib/images';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RestaurantPage from './RestaurantPage.astro';
+import { fetchLegalPages } from '../lib/queries';
+import type { RestaurantData, EspacioData } from '../lib/queries';
+import { img } from '../lib/content';
+import { homeHeroImage, isMultiSpace } from '../lib/site';
+import { buildRestaurantJsonLd, buildFaqJsonLd, buildMenuJsonLd, geoFromMapUrl } from '@hosteleria/seo';
+import { t, resolveActiveLocales, localizedPath, stripEmphasis } from '@hosteleria/i18n-utils';
+
+interface Props {
+  data: RestaurantData | EspacioData;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { data, locale, defaultLocale } = Astro.props;
+const { restaurant } = data;
+const espacio = 'espacio' in data ? data.espacio : undefined;
+const mode = espacio ? 'space' : isMultiSpace(restaurant) ? 'home' : 'single';
+const path = espacio ? `/${espacio.slug!.current}` : '/';
+
+const legalPages = await fetchLegalPages(restaurant._id);
+const activeLocales = restaurant.idiomasActivos?.length
+  ? restaurant.idiomasActivos
+  : [{ codigo: defaultLocale, nombre: defaultLocale }];
+
+const siteUrl = restaurant.dominio ?? 'https://barelroure.com';
+const canonical = `${siteUrl}${localizedPath(path, locale, defaultLocale)}`;
+const hreflangs = resolveActiveLocales(defaultLocale, activeLocales.map((l) => l.codigo)).map((l) => ({
+  locale: l,
+  url: `${siteUrl}${localizedPath(path, l, defaultLocale)}`
+}));
+
+const baseTitle = t(restaurant.seoTitulo, locale, defaultLocale) || restaurant.nombre;
+const seoTitle = espacio ? `${espacio.nombre} · ${restaurant.nombre}` : baseTitle;
+const seoDescription = espacio
+  ? stripEmphasis(t(espacio.heroSubtitulo, locale, defaultLocale)) || t(restaurant.seoDescripcion, locale, defaultLocale) || ''
+  : t(restaurant.seoDescripcion, locale, defaultLocale) || '';
+const heroSpace = espacio ?? restaurant.espacios?.[0];
+const heroImageUrl = img.url((mode === 'home' ? homeHeroImage(restaurant, heroSpace) : undefined) ?? heroSpace?.heroImagen);
+const heroPreload = await responsive(heroImageUrl, HERO_SIZES);
+const ogImage = espacio ? heroImageUrl : img.url(restaurant.seoImagen) ?? heroImageUrl;
+const ogImageAlt = t((((espacio ? undefined : restaurant.seoImagen) ?? heroSpace?.heroImagen) as { alt?: Parameters<typeof t>[0] } | undefined)?.alt, locale, defaultLocale);
+const { favicon: faviconUrl, appleTouch: appleTouchIconUrl } = brandIcons(restaurant);
+
+const menuId = `${canonical}#menu`;
+const withMenu = mode !== 'home';
+const restaurantLd = buildRestaurantJsonLd({ restaurant, locale, defaultLocale, canonical, img, servesCuisine: ['Catalana', 'Española', 'Tapas', 'Bocadillos'], menuId: withMenu ? menuId : undefined }) as Record<string, unknown>;
+// El logo de los datos para Google sale de la propia web, no del bucket.
+if (restaurantLd.logo && brandIcons(restaurant).logo && Astro.site) restaurantLd.logo = new URL(brandIconPath('icon-512'), Astro.site).href;
+const point = geoFromMapUrl(restaurant.mapaUrl);
+if (point && !restaurantLd.geo) restaurantLd.geo = { '@type': 'GeoCoordinates', ...point };
+const homeUrl = `${siteUrl}${localizedPath('/', locale, defaultLocale)}`;
+const breadcrumb = espacio && {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: restaurant.nombre, item: homeUrl },
+    { '@type': 'ListItem', position: 2, name: espacio.nombre, item: canonical }
+  ]
+};
+const jsonLd = [
+  restaurantLd,
+  ...(breadcrumb ? [breadcrumb] : []),
+  ...(mode === 'space' ? [] : [buildFaqJsonLd(restaurant.faq, locale, defaultLocale)]),
+  ...(withMenu
+    ? [buildMenuJsonLd({ dishCategories: data.dishCategories, dishes: data.dishes, restaurantName: restaurant.nombre, canonical, locale, defaultLocale })]
+    : [])
+];
+---
+
+<BaseLayout
+  locale={locale}
+  title={seoTitle}
+  description={seoDescription}
+  canonical={canonical}
+  ogImage={ogImage}
+  ogImageAlt={ogImageAlt}
+  preloadImage={heroPreload}
+  hreflangs={hreflangs}
+  jsonLd={jsonLd}
+  faviconUrl={faviconUrl}
+  appleTouchIconUrl={appleTouchIconUrl}
+  cloudflareAnalyticsToken={restaurant.cloudflareAnalyticsToken}
+>
+  <RestaurantPage
+    locale={locale}
+    defaultLocale={defaultLocale}
+    activeLocales={activeLocales}
+    legalPages={legalPages}
+    mode={mode}
+    espacio={espacio}
+    {...data}
+  />
+</BaseLayout>

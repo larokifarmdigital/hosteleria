@@ -1,9 +1,18 @@
 ---
-import Rich from '@hosteleria/ui/components/Rich.astro';
-import { t } from '@hosteleria/i18n-utils';
-import { img } from '../lib/content';
+import SplitText from '../components/SplitText.astro';
+import { responsive } from '../lib/images';
+import { t, stripEmphasis } from '@hosteleria/i18n-utils';
+import type { CampoI18n } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
-import Eyebrow from '@hosteleria/ui/components/Eyebrow.astro';
+import { copyFor, fill } from '../lib/copy';
+import { img } from '../lib/content';
+import { videoOf } from '../lib/media';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import Icon from '../components/Icon.astro';
+import arrowLeftIcon from '../assets/icons/arrow-left.svg?raw';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import playIcon from '../assets/icons/play.svg?raw';
+import xIcon from '../assets/icons/x.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -13,82 +22,225 @@ interface Props {
 }
 
 const { restaurant, espacio, locale, defaultLocale } = Astro.props;
-
+const c = copyFor(locale);
 const sec = restaurant.textosSecciones ?? {};
+const eyebrow = t(sec.galeriaEyebrow, locale, defaultLocale) || c.galleryEyebrow;
+const title = t(sec.galeriaTitulo, locale, defaultLocale) || c.galleryTitle;
 
-const galeriaFallback = [
-  '/img/gal-table.jpg', '/img/gal-room.jpg', '/img/gal-soup.jpg',
-  '/img/gal-martini.jpg', '/img/cellar.jpg', '/img/pass.jpg',
-  '/img/glass.jpg', '/img/hire.jpg', '/img/kitchen.jpg',
-];
-const galeriaImgs = espacio.galeria?.length
-  ? espacio.galeria.map((g) => img.url(g) ?? '/img/gal-room.jpg')
-  : galeriaFallback;
+// Alto fijo y ancho según la foto: sin recortes extra.
+const photos = (await Promise.all((espacio.galeria ?? []).map(async (image) => {
+  const url = img.url(image);
+  if (!url) return null;
+  const [tile, full] = await Promise.all([responsive(url, '(min-width: 1061px) 30vw, (min-width: 640px) 46vw, 92vw', [400, 800, 1200]), responsive(url, '92vw')]);
+  if (!tile || !full) return null;
+  const ratio = tile.width && tile.height ? tile.width / tile.height : 1;
+  return {
+    tile,
+    full,
+    ratio,
+    alt: t((image as { alt?: CampoI18n }).alt, locale, defaultLocale),
+    video: videoOf(image)
+  };
+}))).filter((p): p is NonNullable<typeof p> => Boolean(p));
+const total = photos.length;
+const PREVIEW = 9;
+const label = (n: number) => c.slideOf.replace('{n}', String(n)).replace('{total}', String(total));
 ---
 
-<section id="gallery" class="mx-auto py-[12vh] px-(--gap) max-w-[var(--max)] max-[960px]:py-[8vh]">
-  <div class="reveal text-center mb-[60px]">
-    <Eyebrow class="block mb-4">{t(sec.galeriaEyebrow, locale, defaultLocale)}</Eyebrow>
-    <h2 class="font-serif font-light text-[clamp(32px,4vw,56px)]">
-      <Rich text={t(sec.galeriaTitulo, locale, defaultLocale) || 'Nuestro espacio'} em='text-accent italic font-light' />
-    </h2>
-  </div>
-  <div class="grid grid-cols-3 gap-3 auto-rows-[240px] max-[960px]:grid-cols-2 max-[960px]:gap-2.5 max-[960px]:auto-rows-[180px] max-[600px]:grid-cols-1 max-[600px]:auto-rows-[260px]">
-    {galeriaImgs.map((src) => (
-      <!-- group para hover-descendant. nth-child(6n+1) y (6n+4) span 2 rows en desktop -->
-      <div
-        data-gallery-item
-        class="group relative overflow-hidden bg-surface cursor-zoom-in rounded-md
-               shadow-[0_10px_30px_rgb(0_0_0/0.25)]
-               transition-[box-shadow,transform] duration-[400ms] ease-out
-               hover:shadow-[0_20px_50px_rgb(0_0_0/0.4)] hover:-translate-y-1
-               [&:nth-child(6n+1)]:row-span-2 [&:nth-child(6n+4)]:row-span-2
-               max-[960px]:[&:nth-child(6n+1)]:row-span-1 max-[960px]:[&:nth-child(6n+4)]:row-span-1
-               max-[960px]:hover:translate-y-0"
-      >
-        <img
-          src={src}
-          alt=""
-          loading="lazy"
-          class="w-full h-full object-cover brightness-[0.85] saturate-[0.92]
-                 transition-[transform,filter] duration-[1100ms] ease-[cubic-bezier(.2,.6,.2,1)]
-                 group-hover:scale-[1.06] group-hover:brightness-100 group-hover:saturate-100"
-        />
+{total > 0 && (
+<section id='gallery' aria-labelledby='gallery-title' class='section-y px-(--gap) bg-surface-2/70' data-wall data-count-template={c.slideOf}>
+  <div class='mx-auto max-w-[var(--max)]'>
+    <div class='reveal flex flex-wrap items-end justify-between gap-6 mb-[clamp(28px,4vw,48px)]'>
+      <div>
+        <p class='eyebrow mb-5'>{eyebrow}</p>
+        <h2 id='gallery-title' class='h-section split'><SplitText text={title} /></h2>
       </div>
-    ))}
+    </div>
+
+    <ul class='wall list-none' aria-label={stripEmphasis(title)}>
+      {photos.map((p, i) => (
+        <li class:list={['wall-item reveal-img', i >= PREVIEW && 'wall-extra']} style={`--d:${(i % 3) * 90}ms`}>
+          <button
+            type='button'
+            class='group relative block w-full overflow-clip rounded-[var(--radius-card)] bg-surface-2 cursor-pointer'
+            style={`aspect-ratio:${p.ratio.toFixed(3)}`}
+            data-open={i}
+            aria-label={p.video ? fill(c.watchVideo, { alt: p.alt || label(i + 1) }) : fill(c.zoomPhoto, { alt: p.alt || label(i + 1) })}
+            aria-haspopup='dialog'
+          >
+            <img src={p.tile.src} srcset={p.tile.srcset} sizes={p.tile.sizes} width={p.tile.width} height={p.tile.height} alt='' loading='lazy' decoding='async' class='h-full w-full object-cover transition-[scale] duration-700 ease-out group-hover:scale-[1.04]' />
+            <span aria-hidden='true' class='absolute inset-0 bg-night/0 transition-colors duration-300 group-hover:bg-night/15'></span>
+            {p.video && (
+              <span class='absolute inset-0 grid place-items-center' aria-hidden='true'>
+                <span class='grid place-items-center size-16 rounded-full bg-accent text-white'><Icon svg={playIcon} size={26} /></span>
+              </span>
+            )}
+          </button>
+        </li>
+      ))}
+    </ul>
+
+    {total > PREVIEW && (
+      <div class='mt-8 flex justify-center' data-js-only hidden>
+        <button type='button' class='inline-flex items-center gap-2.5 min-h-[52px] px-7 rounded-[var(--radius-sm)] border-[1.5px] border-ink font-semibold uppercase tracking-[0.14em] text-[14px] text-ink cursor-pointer transition-[background-color,color,scale] duration-200 hover:bg-ink hover:text-bg active:scale-[0.98]' aria-expanded='false' data-wall-toggle data-more={fill(c.showAllPhotos, { n: total })} data-less={c.showFewerPhotos}>
+          {fill(c.showAllPhotos, { n: total })}
+        </button>
+      </div>
+    )}
   </div>
+
+  <dialog class='viewer night' aria-label={c.viewer} data-viewer>
+    <div class='viewer-frame'>
+      <div class='flex items-center justify-between gap-4 px-5 py-3'>
+        <span class='text-[14px] tabular-nums text-cream/80' data-viewer-count aria-live='polite'></span>
+        <button type='button' class='round-btn' data-viewer-close aria-label={c.close}><Icon svg={xIcon} size={20} /></button>
+      </div>
+      <figure class='viewer-stage'>
+        <img alt='' class='viewer-media' data-viewer-img />
+        <video controls playsinline class='viewer-media hidden' data-viewer-video></video>
+        <figcaption class='viewer-caption' data-viewer-caption></figcaption>
+      </figure>
+      <div class='flex items-center justify-center gap-4 py-3'>
+        <button type='button' class='round-btn' data-viewer-prev aria-label={c.prev}><Icon svg={arrowLeftIcon} size={20} /></button>
+        <button type='button' class='round-btn' data-viewer-next aria-label={c.next}><Icon svg={arrowRightIcon} size={20} /></button>
+      </div>
+    </div>
+    <script type='application/json' data-viewer-items set:html={JSON.stringify(photos.map(p => ({ src: p.full.src, srcset: p.full.srcset, alt: p.alt, video: p.video?.url, poster: p.full.src })))} />
+  </dialog>
 </section>
+)}
 
-<!-- Lightbox: data-open attr en vez de class .open -->
-<div
-  id="lightbox"
-  data-open="false"
-  class="fixed inset-0 z-[200] grid place-items-center cursor-zoom-out
-         invisible opacity-0
-         bg-[rgb(9_8_7/0.94)]
-         transition-[opacity,visibility] duration-[400ms] delay-[400ms]
-         data-[open='true']:visible data-[open='true']:opacity-100 data-[open='true']:delay-0"
->
-  <img src="" alt="" class="w-auto max-w-[88vw] h-auto max-h-[86vh] object-contain" />
-</div>
+<style>
+  .wall { columns: 2; column-gap: 12px; }
+  @media (min-width: 640px) { .wall { column-gap: 16px; } }
+  @media (min-width: 1061px) { .wall { columns: 3; column-gap: 20px; } }
+  .wall-item { break-inside: avoid; margin-bottom: 12px; }
+  @media (min-width: 1061px) { .wall-item { margin-bottom: 20px; } }
+  /* Solo con JS se pliega el muro: sin JS se ven todas. */
+  :global([data-wall].is-collapsed) .wall-extra { display: none; }
 
-<script is:inline>
-  (function () {
-    const lb = document.getElementById('lightbox');
-    if (!lb) return;
-    const lbi = lb.querySelector('img');
-    const setOpen = (open) => { lb.dataset.open = open ? 'true' : 'false'; };
-    document.querySelectorAll('[data-gallery-item]').forEach((c) => {
-      const inner = c.querySelector('img');
-      if (!inner) return;
-      c.addEventListener('click', () => {
-        lbi.src = inner.src;
-        setOpen(true);
-      });
+  .viewer {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .viewer-frame {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100%;
+  }
+  .viewer-stage {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 0 clamp(12px, 5vw, 72px);
+  }
+  /* Alto en dvh: un max-height en % dentro de la rejilla no limitaba la foto y el visor hacía scroll. */
+  .viewer-media {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: min(100%, 1400px);
+    max-height: calc(100dvh - 190px);
+    min-height: 0;
+    object-fit: contain;
+    border-radius: 8px;
+  }
+  .viewer-media.hidden { display: none; }
+  /* El pie no encoge: es la foto la que cede sitio si ocupa dos líneas. */
+  .viewer-caption {
+    flex-shrink: 0;
+    max-width: 60ch;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.4;
+    color: rgb(251 248 244 / 0.9);
+  }
+  .viewer-caption:empty { display: none; }
+  :global(html.viewer-open) { overflow: hidden; }
+  .viewer[open] { animation: viewer-in .28s var(--ease-out); }
+  .viewer::backdrop { background: rgb(14 10 10 / 0.9); }
+  @keyframes viewer-in { from { opacity: 0; scale: 0.98; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-wall]').forEach((wall) => {
+    const toggle = wall.querySelector<HTMLButtonElement>('[data-wall-toggle]');
+    if (!toggle) return;
+    wall.querySelectorAll<HTMLElement>('[data-js-only]').forEach((el) => (el.hidden = false));
+    wall.classList.add('is-collapsed');
+    toggle.addEventListener('click', () => {
+      const open = wall.classList.toggle('is-collapsed') === false;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = (open ? toggle.dataset.less : toggle.dataset.more) ?? '';
+      if (open) wall.querySelector<HTMLElement>('.wall-extra button')?.focus();
     });
-    lb.addEventListener('click', () => setOpen(false));
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') setOpen(false);
+  });
+
+  document.querySelectorAll<HTMLElement>('#gallery').forEach((section) => {
+    const dialog = section.querySelector<HTMLDialogElement>('[data-viewer]');
+    if (!dialog) return;
+    const items = JSON.parse(dialog.querySelector('[data-viewer-items]')?.textContent || '[]') as { src: string; srcset?: string; alt: string; video?: string; poster: string }[];
+    const image = dialog.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+    const video = dialog.querySelector<HTMLVideoElement>('[data-viewer-video]')!;
+    const caption = dialog.querySelector<HTMLElement>('[data-viewer-caption]')!;
+    const counter = dialog.querySelector<HTMLElement>('[data-viewer-count]')!;
+    const template = section.dataset.countTemplate ?? '{n} / {total}';
+    let index = 0;
+    let opener: HTMLElement | null = null;
+
+    const show = (i: number) => {
+      index = (i + items.length) % items.length;
+      const item = items[index];
+      video.pause();
+      if (item.video) {
+        image.classList.add('hidden');
+        video.classList.remove('hidden');
+        video.src = item.video;
+        video.poster = item.poster;
+        video.setAttribute('aria-label', item.alt);
+      } else {
+        video.classList.add('hidden');
+        video.removeAttribute('src');
+        image.classList.remove('hidden');
+        image.src = item.src;
+        if (item.srcset) image.srcset = item.srcset;
+        image.sizes = '92vw';
+        image.alt = item.alt;
+      }
+      caption.textContent = item.alt;
+      counter.textContent = template.replace('{n}', String(index + 1)).replace('{total}', String(items.length));
+    };
+
+    section.addEventListener('click', (e) => {
+      const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-open]');
+      if (!button) return;
+      opener = button;
+      show(Number(button.dataset.open));
+      document.documentElement.classList.add('viewer-open');
+      dialog.showModal();
     });
-  })();
+    dialog.querySelector('[data-viewer-close]')?.addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-viewer-prev]')?.addEventListener('click', () => show(index - 1));
+    dialog.querySelector('[data-viewer-next]')?.addEventListener('click', () => show(index + 1));
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') show(index + 1);
+      if (e.key === 'ArrowLeft') show(index - 1);
+    });
+    dialog.addEventListener('close', () => { video.pause(); document.documentElement.classList.remove('viewer-open'); opener?.focus(); });
+    let startX = 0;
+    dialog.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
+    dialog.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
+    });
+  });
 </script>

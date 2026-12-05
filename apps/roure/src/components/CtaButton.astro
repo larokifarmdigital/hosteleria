@@ -4,29 +4,47 @@ interface Props {
   rel?: string;
   href?: string;
   type?: 'submit' | 'button';
+  variant?: 'primary' | 'ghost' | 'onDark' | 'ghostOnDark' | 'link';
   class?: string;
 }
-const { href, type = 'button', target, rel, class: cls = '' } = Astro.props;
+const {
+  href,
+  type = 'button',
+  target,
+  rel,
+  variant = 'primary',
+  class: cls = ''
+} = Astro.props;
 
 const base = [
-  'inline-flex items-center gap-3 py-4 px-7',
-  'bg-accent text-bg rounded-sm border border-accent',
-  'font-sans font-medium uppercase text-[13px] tracking-[0.14em]',
-  'cursor-pointer border-none',
-  'transition-[background-color,transform] duration-[350ms] ease-out',
-  'hover:bg-accent-hover hover:-translate-y-0.5',
-  '[&>.arrow]:transition-transform [&>.arrow]:duration-[350ms] hover:[&>.arrow]:translate-x-1',
+  'btn-sweep inline-flex items-center justify-center gap-2.5',
+  'font-sans font-semibold text-[14px] leading-none uppercase tracking-[0.16em]',
+  'cursor-pointer select-none',
+  'transition-[background-color,color,border-color,transform,box-shadow] duration-200 ease-out',
+  'hover:-translate-y-0.5 hover:shadow-[0_12px_26px_-14px_rgb(74_44_18/0.6)] motion-reduce:hover:translate-y-0',
+  'active:scale-[0.98] motion-reduce:active:scale-100',
+  '[&>.arrow]:transition-transform [&>.arrow]:duration-200 hover:[&>.arrow]:translate-x-1'
 ];
+
+const pill = 'min-h-[52px] py-3.5 px-7 rounded-[var(--radius-sm)] border-[1.5px]';
+
+const variants = {
+  primary: [pill, 'bg-ink text-cream border-ink hover:border-accent [--sweep:var(--color-accent)]'],
+  ghost: [pill, 'bg-transparent text-ink border-ink/70 hover:text-bg hover:border-ink [--sweep:var(--color-ink)]'],
+  onDark: [pill, 'bg-cream text-night border-cream hover:text-night hover:border-tile [--sweep:var(--color-tile)]'],
+  ghostOnDark: [pill, 'bg-transparent text-cream border-cream/60 hover:text-night hover:border-cream [--sweep:var(--color-cream)]'],
+  link: ['[&::before]:hidden hover:!translate-y-0 hover:!shadow-none py-2 border-b border-accent text-accent hover:text-accent-hover hover:border-accent-hover']
+} as const;
 ---
 
 {href ? (
-  <a href={href} target={target} rel={rel} class:list={[...base, cls]}>
+  <a href={href} target={target} rel={rel} class:list={[...base, ...variants[variant], cls]}>
     <slot />
-    <span class="arrow">→</span>
+    <span class="arrow" aria-hidden="true">→</span>
   </a>
 ) : (
-  <button type={type} class:list={[...base, cls]}>
+  <button type={type} class:list={[...base, ...variants[variant], cls]}>
     <slot />
-    <span class="arrow">→</span>
+    <span class="arrow" aria-hidden="true">→</span>
   </button>
 )}

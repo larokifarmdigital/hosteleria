@@ -1,78 +1,206 @@
 ---
-import Rich from '@hosteleria/ui/components/Rich.astro';
-import { t, stripEmphasis } from '@hosteleria/i18n-utils';
+import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant, Espacio } from '../lib/queries';
+import type { HoursUi } from '../lib/hours';
+import { getLocation, telHref } from '../lib/location';
+import { copyFor, fill, formatPrice } from '../lib/copy';
+import { bookingOf } from '../lib/booking';
+import { altOf, videoOf } from '../lib/media';
+import { homeHeroImage } from '../lib/site';
+import { responsive, HERO_SIZES } from '../lib/images';
 import CtaButton from '../components/CtaButton.astro';
-import { resolveBookingAction } from '@hosteleria/utils';
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import SplitText from '../components/SplitText.astro';
+import Icon from '../components/Icon.astro';
+import HeroVideo from '../components/HeroVideo.astro';
+import VideoToggle from '../components/VideoToggle.astro';
+import mapPinIcon from '../assets/icons/map-pin.svg?raw';
+import phoneIcon from '../assets/icons/phone.svg?raw';
+import clockIcon from '../assets/icons/clock.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
   espacio: Espacio;
+  hours: HoursUi;
   locale: string;
   defaultLocale: string;
+  secondary?: { href: string; label: string };
+  home?: boolean;
+  menuPrice?: number;
 }
 
-const { restaurant, espacio, locale, defaultLocale } = Astro.props;
-const heroImgUrl = img.url(espacio.heroImagen) ?? '/img/hero.jpg';
-const bookingAction = resolveBookingAction(restaurant, locale);
-const ctaLabel = bookingAction?.label ?? (t(espacio.heroCta, locale, defaultLocale) || t(restaurant.textosNav?.linkReservar, locale, defaultLocale) || (locale === 'en' ? 'Book' : 'Reservar'));
-const subtitulo = t(espacio.heroSubtitulo, locale, defaultLocale);
-const nota = t(espacio.heroNota, locale, defaultLocale);
+const { restaurant, espacio, hours, locale, defaultLocale, secondary, home = false, menuPrice } = Astro.props;
+const c = copyFor(locale);
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const heroImage = (home ? homeHeroImage(restaurant, espacio) : undefined) ?? espacio.heroImagen;
+const hasVideo = !home && Boolean(videoOf(espacio.heroImagen));
+const hero = await responsive(img.url(heroImage), HERO_SIZES);
+const heroAlt = altOf(heroImage, locale, defaultLocale);
+
+const nota = home ? tt(restaurant.seoDescripcion) : tt(espacio.heroNota);
+const titulo = home ? restaurant.nombre : tt(espacio.heroTitulo);
+const subtitle = home ? tt(restaurant.sobreTitulo) : tt(espacio.heroSubtitulo);
+const booking = bookingOf(restaurant, locale);
+const ownCta = home ? '' : tt(espacio.heroCta);
+const ctaLabel = booking ? ownCta || c.book : ownCta || c.call;
+
+const { dir, mapsUrl, area } = getLocation(restaurant, locale);
+const phone = restaurant.contacto?.telefono ?? '';
+const menuLabel = menuPrice != null ? `${c.todayTitle} · ${formatPrice(menuPrice, locale)}` : c.seeCarta;
+const facts = home ? [] : [tt(espacio.heroMetaIzq), tt(espacio.heroMetaDer)].filter(Boolean);
+const showDay = hours.hasHours && !home;
+const year = restaurant.anyoFundacion;
+const plaque = [restaurant.nombre, year && fill(c.since, { y: year })].filter(Boolean).join(' · ');
 ---
 
-<section
-  id='top'
-  class='grid relative pt-20 h-svh overflow-hidden grid-cols-[55%_45%] max-[960px]:grid-cols-1 max-[960px]:h-auto max-[960px]:overflow-visible'
->
-  <!-- Media con gradient overlay via after: -->
-  <div
-    class="relative overflow-hidden bg-surface max-[960px]:aspect-[4/3] max-[960px]:order-2
-           after:content-[''] after:absolute after:inset-0 after:pointer-events-none after:opacity-40
-           after:bg-[linear-gradient(90deg,transparent_0%,var(--color-bg)_100%)]
-           max-[960px]:after:opacity-60 max-[960px]:after:bg-[linear-gradient(180deg,var(--color-bg)_0%,transparent_20%,transparent_80%,var(--color-bg)_100%)]"
-  >
-    <img
-      src={heroImgUrl}
-      alt={stripEmphasis(t(espacio.heroTitulo, locale, defaultLocale))}
-      class='w-full h-full object-cover'
-    />
-  </div>
+<section id='top' class='relative isolate overflow-x-clip px-(--gap) pt-[calc(var(--nav-h)+clamp(28px,5vw,64px))] pb-[clamp(40px,6vw,80px)]'>
+  <div class='mx-auto max-w-[var(--max)] grid items-center gap-[clamp(36px,5vw,80px)] min-[961px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]'>
+    <div class='flex flex-col gap-6 max-[960px]:order-2'>
+      <p style='--i:0' class='hero-in plaque self-start'>{plaque}</p>
+      <h1 data-now style='--split-delay:160ms' class='split font-serif text-ink leading-[1.02] tracking-[-0.01em] text-[clamp(46px,6.4vw,96px)] pb-[0.06em]'>
+        <SplitText text={titulo} />
+      </h1>
+      {subtitle && (
+        <p style='--i:2' class='hero-in -mt-1 font-serif text-accent text-[clamp(22px,2.2vw,30px)] leading-[1.25]'><Rich text={subtitle} /></p>
+      )}
+      {nota && (
+        <p style='--i:3' class='hero-in whitespace-pre-line text-ink-soft text-[clamp(17px,1.3vw,19px)] leading-[1.65] max-w-[50ch]'><Rich text={nota} strong='font-semibold text-ink' em='text-accent' /></p>
+      )}
+      <div style='--i:4' class='hero-in flex flex-wrap gap-3 mt-1'>
+        {booking ? (
+          <CtaButton href={booking.href} variant='primary' target={booking.external ? '_blank' : undefined} rel={booking.external ? 'noopener' : undefined}>
+            {ctaLabel}
+            {booking.external && <span class='sr-only'> {c.newTab}</span>}
+          </CtaButton>
+        ) : phone && (
+          <CtaButton href={telHref(phone)} variant='primary'>{ctaLabel}</CtaButton>
+        )}
+        <CtaButton href={secondary?.href ?? '#menu'} variant='ghost'>{secondary?.label ?? menuLabel}</CtaButton>
+      </div>
+    </div>
 
-  <div
-    class='flex flex-col justify-center gap-8 py-[6vh] px-(--gap) max-[960px]:pt-24 max-[960px]:pb-12 max-[960px]:gap-6 max-[960px]:order-1'
-  >
-    <h1 class='font-serif font-light leading-none tracking-[-0.02em] text-[clamp(48px,6.5vw,96px)]'>
-      <Rich text={t(espacio.heroTitulo, locale, defaultLocale)} em='text-accent italic font-light' />
-      {subtitulo && <br />}
-      {subtitulo && <em class='text-accent italic font-light'><Rich text={subtitulo} em='not-italic' /></em>}
-    </h1>
-    {nota && (
-      <p class='text-ink-soft text-[17px] leading-[1.7] max-w-[42ch] whitespace-pre-line'><Rich text={nota} strong='font-semibold' /></p>
-    )}
-    {bookingAction && (
-      <CtaButton
-        href={bookingAction.href}
-        target={bookingAction.external ? '_blank' : undefined}
-        rel={bookingAction.external ? 'noopener' : undefined}
-        class='w-fit'
-      >
-        {ctaLabel}
-      </CtaButton>
-    )}
+    <div class='relative max-[960px]:order-1'>
+      <div class='hero-frame oak-frame'>
+        <div class='relative overflow-clip aspect-[4/3] min-[961px]:aspect-[1/1] bg-surface-2'>
+          {hero && !hasVideo && (
+            <img
+              src={hero.src}
+              srcset={hero.srcset}
+              sizes={hero.sizes}
+              width={hero.width}
+              height={hero.height}
+              alt={heroAlt}
+              fetchpriority='high'
+              decoding='async'
+              class='hero-photo absolute inset-0 h-full w-full object-cover'
+            />
+          )}
+          {hasVideo && (
+            <HeroVideo image={espacio.heroImagen} id='heroVideo' locale={locale} defaultLocale={defaultLocale} decorative={!heroAlt} class='hero-photo absolute inset-0 h-full w-full object-cover' />
+          )}
+          {hasVideo && <VideoToggle target='heroVideo' locale={locale} class='absolute z-[2] right-3 top-3' />}
+        </div>
+      </div>
+      {showDay && (
+        <a href='#visit' data-open-status class='status-chip hero-in absolute left-[clamp(-8px,-1vw,-16px)] bottom-[clamp(20px,4vw,40px)] max-[960px]:left-3' style='--i:5'>
+          <span class='status-dot' aria-hidden='true'></span>
+          <span class='font-semibold' data-status-label></span>
+          <span data-status-detail></span>
+        </a>
+      )}
+    </div>
   </div>
-
-  <!-- Scroll indicator: fade in + animated line vertical -->
-  <a
-    href='#about'
-    aria-hidden='true'
-    class="absolute bottom-8 left-1/2 -translate-x-1/2 z-[2] flex flex-col items-center gap-2.5
-           text-[10px] tracking-[0.28em] uppercase text-muted pointer-events-none
-           opacity-0 animate-[heroScrollFade_1s_ease_1.4s_forwards]
-           after:content-[''] after:w-px after:h-10 after:bg-[linear-gradient(to_bottom,var(--color-accent),transparent)]
-           after:animate-[heroScrollLine_2.2s_ease-in-out_infinite]
-           max-[960px]:hidden"
-  >
-    <span>Scroll</span>
-  </a>
 </section>
+
+{(showDay || dir.calle || phone || facts.length > 0) && (
+  <div class='chalkboard px-(--gap)'>
+    <ul class='today-band mx-auto max-w-[var(--max)] grid list-none py-[clamp(18px,2.4vw,28px)] min-[720px]:grid-cols-2 min-[1061px]:grid-cols-[repeat(auto-fit,minmax(0,1fr))]'>
+      {showDay && (
+        <li class='band-item'>
+          <span class='band-icon'><Icon svg={clockIcon} size={20} /></span>
+          <span class='min-w-0'>
+            <span class='band-label'>{c.todayLabel}</span>
+            <a href='#visit' class='block font-semibold text-cream tabular-nums underline decoration-cream/30 underline-offset-4 hover:decoration-tile' data-today-hours>{hours.strings.hours}</a>
+          </span>
+        </li>
+      )}
+      {facts.map(f => (
+        <li class='band-item'>
+          <span class='min-w-0'>
+            <span class='block font-serif text-[clamp(19px,1.5vw,22px)] leading-[1.2] text-cream'>{f}</span>
+          </span>
+        </li>
+      ))}
+      {dir.calle && (
+        <li class='band-item'>
+          <span class='band-icon'><Icon svg={mapPinIcon} size={20} /></span>
+          <span class='min-w-0'>
+            <span class='band-label'>{area || c.addressTitle}</span>
+            <a href={mapsUrl || '#visit'} target={mapsUrl ? '_blank' : undefined} rel={mapsUrl ? 'noopener' : undefined} class='block font-semibold text-cream underline decoration-cream/30 underline-offset-4 hover:decoration-tile'>
+              {dir.calle}
+              {mapsUrl && <span class='sr-only'> {c.newTab}</span>}
+            </a>
+          </span>
+        </li>
+      )}
+      {phone && (
+        <li class='band-item'>
+          <span class='band-icon'><Icon svg={phoneIcon} size={20} /></span>
+          <span class='min-w-0'>
+            <span class='band-label'>{c.phoneTitle}</span>
+            <a href={telHref(phone)} class='block font-semibold text-cream tabular-nums underline decoration-cream/30 underline-offset-4 hover:decoration-tile'>{phone}</a>
+          </span>
+        </li>
+      )}
+    </ul>
+  </div>
+)}
+
+<style>
+  h1 :global(em) { color: var(--color-accent); }
+  .hero-frame { rotate: 0.6deg; }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-frame { animation: frame-in 1.2s var(--ease-out) both .1s; }
+    .hero-photo { animation: hero-settle 1.8s var(--ease-out) both; }
+  }
+  @keyframes frame-in { from { opacity: 0; translate: 0 24px; rotate: 2deg; } }
+  @keyframes hero-settle { from { scale: 1.08; } }
+
+  .band-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 64px;
+    padding: 10px clamp(0px, 1.6vw, 24px);
+  }
+  @media (min-width: 1061px) {
+    .band-item + .band-item { border-left: 1px dashed rgb(245 239 227 / 0.28); }
+    .band-item:first-child { padding-left: 0; }
+  }
+  @media (max-width: 1060px) {
+    .band-item { border-top: 1px dashed rgb(245 239 227 / 0.2); padding-inline: 0; }
+    .band-item:first-child { border-top: 0; }
+  }
+  @media (min-width: 720px) and (max-width: 1060px) {
+    .band-item:nth-child(2) { border-top: 0; }
+  }
+  .band-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 1.5px solid rgb(217 163 90 / 0.6);
+    color: var(--color-tile);
+  }
+  .band-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-tile);
+  }
+</style>
