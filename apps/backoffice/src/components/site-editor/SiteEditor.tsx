@@ -17,11 +17,14 @@ import { cn } from '@/lib/utils';
 import { DishesPageClient } from '@/app/(app)/dishes/DishesPageClient';
 import { MediaPageClient } from '@/app/(app)/media/MediaPageClient';
 import { useEditor, useRestaurantDraft, useSpaceDraft } from './EditorContext';
-import { EditorMobileBar, HeaderPublish, SaveIndicator, WebIndicator } from './EditorTopBar';
+import { HeaderPublish, SaveIndicator, WebIndicator } from './EditorTopBar';
 import { LegalSection } from './LegalSection';
 import { RestaurantSection, UiTextsFold } from './RestaurantSections';
 import { GALLERY_TITLES } from '@/app/(app)/restaurants/[slug]/form/model';
 import { usePrefetchSpaceMenu } from '@/lib/query/hooks';
+import { useQueryClient } from '@tanstack/react-query';
+import { qk } from '@/lib/query/keys';
+import { api } from '@/lib/api/browser';
 import { SECTION_BY_KEY, localKindOf, sectionHref, sectionMeta, restaurantSectionOf, spaceSectionOf, type SectionKey } from './sections';
 import { SpaceSection } from './SpaceSections';
 import { OverviewSection } from './OverviewSection';
@@ -34,6 +37,18 @@ export function SiteEditor() {
   const perSpace = SECTION_BY_KEY[section].perSpace && spaces.length > 1;
   const { pending, errors } = useSectionMarks();
   const prefetchMenu = usePrefetchSpaceMenu();
+  const qc = useQueryClient();
+  // Precarga la carta (lo que más se abre) con el navegador libre.
+  useEffect(() => {
+    if (!space) return;
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 600));
+    const id = idle(() => {
+      prefetchMenu(space.id, restaurant.slug);
+      void qc.prefetchQuery({ queryKey: qk.media.list({ restaurantSlug: restaurant.slug }), queryFn: () => api.media.list({ restaurantSlug: restaurant.slug }) });
+    });
+    return () => (window.cancelIdleCallback ?? window.clearTimeout)(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [space?.id, restaurant.slug]);
   useEffect(() => {
     document.title = `${part.label === meta.label ? part.label : `${meta.label} · ${part.label}`} · ${restaurant.name} · Hosteleria Studio`;
   }, [part.label, meta.label, restaurant.name]);
@@ -47,10 +62,10 @@ export function SiteEditor() {
   return (
     <>
       <HeaderPublish />
-      <div className="pb-24 sm:pb-10">
+      <div className="pb-10">
         <header className="mb-6">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <SplitTitle key={part.id} text={part.label} className="page-title m-0 text-[clamp(32px,4vw,44px)] font-medium leading-[1.1] tracking-[-0.025em]" />
+            <SplitTitle key={part.id} text={part.label} className="page-title m-0 text-[28px] sm:text-[clamp(32px,4vw,44px)] font-medium leading-[1.1] tracking-[-0.025em]" />
           </div>
           <div data-enter="fade" className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
             <SaveIndicator />
@@ -99,7 +114,6 @@ export function SiteEditor() {
           </EditorSectionTitleProvider>
         </SectionHeadingLevel>
       </div>
-      <EditorMobileBar />
     </>
   );
 }
@@ -133,7 +147,7 @@ function RenameSpace({ name }: { name: string }) {
     <>
       <Button size="sm" variant="ghost" onClick={() => setOpen(true)} aria-label={`Cambiar el nombre de ${name}`}>
         <Pencil aria-hidden className="h-3.5 w-3.5" />
-        Cambiar nombre
+        <span className="max-sm:hidden">Cambiar nombre</span>
       </Button>
       {open && (
         <Modal open onClose={() => setOpen(false)} title="Nombre del espacio" description="Cómo se llama en el menú y en la web. Se guarda solo y sale al publicar.">

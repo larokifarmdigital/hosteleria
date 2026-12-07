@@ -89,6 +89,38 @@ export function EditorProvider({ restaurant, spaces, localeNames, isAdmin, child
     window.scrollTo({ top: 0 });
   }, [restaurant.slug]);
 
+  // Un Link de Next pediría la página otra vez al servidor: aquí basta cambiar la URL.
+  const [announcement, setAnnouncement] = useState('');
+  useEffect(() => {
+    // Si el enlace pulsado desaparece, el foco va al título; la página se anuncia.
+    const afterNav = () => setTimeout(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || !document.contains(active)) {
+        const title = document.querySelector<HTMLElement>('main h1');
+        if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+      }
+      setAnnouncement(document.title.replace(/ · Hosteleria Studio$/, ''));
+    }, 80);
+    const onPop = () => { window.scrollTo({ top: 0 }); afterNav(); };
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+      const url = new URL(link.href, window.location.href);
+      // Misma query o un ancla («Saltar al contenido»): lo resuelve el navegador.
+      if (url.origin !== window.location.origin || url.pathname !== window.location.pathname || url.search === window.location.search) return;
+      // Sin stopPropagation: los onClick de React (cerrar un panel…) siguen; el Link de Next respeta defaultPrevented.
+      e.preventDefault();
+      window.history.pushState(null, '', url.pathname + url.search + url.hash);
+      if (url.hash) setTimeout(() => document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView(), 50);
+      else window.scrollTo({ top: 0 });
+      afterNav();
+    };
+    document.addEventListener('click', onClick, true);
+    window.addEventListener('popstate', onPop);
+    return () => { document.removeEventListener('click', onClick, true); window.removeEventListener('popstate', onPop); };
+  }, []);
+
   const value: Nav = {
     restaurant, spaces: ordered, space, localeNames, locales, defaultLocale, isAdmin,
     locale, setLocale, section, goTo, legalPage: params.get('p')
@@ -96,6 +128,7 @@ export function EditorProvider({ restaurant, spaces, localeNames, isAdmin, child
 
   return (
     <NavContext.Provider value={value}>
+      <p role="status" className="sr-only">{announcement}</p>
       {/* Otros idiomas = otros campos: los borradores se montan de nuevo. */}
       <RestaurantDraftHost key={`${locales.join(',')}:${defaultLocale}`}>
         {space ? <SpaceDraftHost key={`${space.id}:${locales.join(',')}`} space={space}>{children}</SpaceDraftHost> : children}

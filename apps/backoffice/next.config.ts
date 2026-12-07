@@ -7,7 +7,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: [],
   // Sin empaquetar: su logger carga `node:process` con un import dinámico que webpack no sabe seguir.
-  serverExternalPackages: ['hono']
+  serverExternalPackages: ['hono'],
+  // Volver a una página visitada hace poco (o precargada) la enseña al momento, sin esqueleto.
+  // Los datos vivos son los de TanStack Query: lo que trae la página guardada no pisa nada más nuevo.
+  experimental: { staleTimes: { dynamic: 60, static: 300 } }
 };
 
 export default nextConfig;

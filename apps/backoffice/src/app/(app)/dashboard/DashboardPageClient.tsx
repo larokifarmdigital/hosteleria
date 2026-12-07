@@ -47,7 +47,7 @@ export function DashboardPageClient() {
         </EmptyState>
       ) : (
         <>
-          <div className="mb-[18px] grid grid-cols-2 gap-[18px] xl:grid-cols-4">
+          <div role="region" aria-label="Cifras" tabIndex={0} className="-mx-4 mb-[18px] flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-[18px] sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-4">
             <Kpi label={restaurants.length === 1 ? 'Web publicada' : 'Webs publicadas'} value={published} hint={`de ${restaurants.length} ${restaurants.length === 1 ? 'restaurante' : 'restaurantes'}`} />
             <Kpi label="Con cambios sin publicar" value={changes} hint={changes ? 'Pulsa «Publicar» en cada uno' : 'Todo al día'} />
             <Kpi label="Por resolver" value={checking ? '…' : total} hint={checking ? 'Comprobando…' : total ? `en ${pending.length === 1 ? '1 restaurante' : `${pending.length} restaurantes`}` : 'Nada pendiente'} />

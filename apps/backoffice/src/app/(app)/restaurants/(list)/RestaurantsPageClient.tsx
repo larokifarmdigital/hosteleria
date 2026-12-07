@@ -17,6 +17,7 @@ import { Segmented } from '@/components/ui/Segmented';
 import { UnderlineTabs } from '@/components/ui/UnderlineTabs';
 import { TextInput } from '@/components/ui/inputs';
 import { usePendingTasksOf, useRestaurants, useSession } from '@/lib/query/hooks';
+import { useIntentPrefetch } from '@/lib/navigation/useIntentPrefetch';
 import { RestaurantAvatar } from '@/components/shared/RestaurantAvatar';
 import { DeleteRestaurantDialog } from '@/components/restaurant/DeleteRestaurantDialog';
 import { SvgIcon } from '@/components/ui/SvgIcon';
@@ -42,6 +43,7 @@ export function RestaurantsPageClient() {
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<Restaurant | null>(null);
   const isAdmin = user?.role === 'admin';
+  const intent = useIntentPrefetch();
   const [view, setView] = useState<'all' | 'changes'>('all');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<'name' | 'pending' | 'published'>('name');
@@ -68,9 +70,9 @@ export function RestaurantsPageClient() {
       <PageHeader
         title="Restaurantes"
         action={isAdmin && (
-          <Button variant="primary" data-add-restaurant onClick={() => setAdding(true)}>
+          <Button variant="primary" data-add-restaurant className="max-sm:w-11 max-sm:px-0" onClick={() => setAdding(true)}>
             <Plus aria-hidden className="h-4 w-4" />
-            Añadir restaurante
+            <span className="max-sm:sr-only">Añadir restaurante</span>
           </Button>
         )}
       >
@@ -98,7 +100,7 @@ export function RestaurantsPageClient() {
           onSelect={id => setView(id as 'all' | 'changes')}
           tabs={[{ id: 'all', label: 'Todos', count: restaurants.length }, { id: 'changes', label: 'Con cambios', count: withChanges.length }]}
         />
-        <div className="mb-[18px] grid grid-cols-2 gap-[18px] xl:grid-cols-4">
+        <div role="region" aria-label="Cifras" tabIndex={0} className="-mx-4 mb-[18px] flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-[18px] sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-4">
           <Kpi label="Restaurantes" value={restaurants.length} hint={`${published} con la web publicada`} />
           <Kpi label="Cambios sin publicar" value={withChanges.length} hint={withChanges.length ? withChanges.map(r => r.name).join(', ') : 'Todas las webs al día'} />
           <Kpi label="Espacios" value={spaces} hint={`${restaurants.filter(r => r.spacesCount > 1).length} con varios espacios`} />
@@ -109,12 +111,14 @@ export function RestaurantsPageClient() {
             <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--color-muted)]" />
             <TextInput id="buscar-restaurante" type="search" autoComplete="off" aria-label="Buscar restaurante" placeholder="Buscar restaurante" className="rounded-full pl-10" value={query} onChange={e => setQuery(e.target.value)} />
           </div>
+          <div className="max-sm:hidden">
           <Segmented
             label="Ordenar por"
             value={sort}
             onChange={v => setSort(v as typeof sort)}
             options={[{ value: 'name', label: 'Nombre' }, { value: 'pending', label: 'Pendiente' }, { value: 'published', label: 'Publicado' }]}
           />
+          </div>
           <p role="status" className="m-0 ml-auto text-[13.5px] text-[color:var(--color-muted)]">{rows.length === 1 ? '1 restaurante' : `${rows.length} restaurantes`}</p>
         </div>
         {rows.length === 0 ? (
@@ -122,7 +126,33 @@ export function RestaurantsPageClient() {
             {view === 'changes' && !query ? 'Todas las webs están al día.' : `Ningún restaurante con «${query}».`}
           </p>
         ) : (
-        <Table caption="Restaurantes" columns={COLUMNS}>
+        <>
+        <ul aria-label="Restaurantes" className="m-0 flex list-none flex-col gap-2.5 p-0 md:hidden">
+          {rows.map(r => (
+            <li key={r.id} data-enter="row" className="surface-card relative flex items-center gap-3 rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-3.5">
+              <RestaurantAvatar restaurant={r} size={44} />
+              <div className="min-w-0 flex-1">
+                <Link href={`/restaurants/${r.slug}`} {...intent(`/restaurants/${r.slug}`)} className="block truncate font-semibold text-[color:var(--color-ink)] after:absolute after:inset-0 after:rounded-[var(--radius-lg)]">{r.name}</Link>
+                <span className="slug block truncate">{r.domain}</span>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
+                  <StatePill publication={restaurantPublication(r)} />
+                  {!!pendingOf[r.slug] && <span className="font-medium text-[color:var(--color-warn-fg)]">{pendingOf[r.slug] === 1 ? '1 cosa pendiente' : `${pendingOf[r.slug]} pendientes`}</span>}
+                </div>
+              </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  aria-label={`Eliminar ${r.name}`}
+                  onClick={() => setDeleting(r)}
+                  className={`${ROW_ICON_BUTTON} relative z-[1] hover:bg-[color:var(--color-danger-soft)] hover:text-[color:var(--color-danger)]`}
+                >
+                  <SvgIcon src={trashIcon} size={16} tint />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <Table caption="Restaurantes" columns={COLUMNS} className="max-md:hidden">
           {rows.map(r => (
             <tr key={r.id}>
               <Td>
@@ -147,7 +177,7 @@ export function RestaurantsPageClient() {
               <Td className="slug whitespace-nowrap">{r.lastPublishedAt ? formatDate(r.lastPublishedAt) : 'Nunca'}</Td>
               <Td>
                 <div className="flex items-center justify-end gap-1">
-                <Link href={`/restaurants/${r.slug}`} aria-label={`Editar ${r.name}`} title="Editar" className={ROW_ICON_BUTTON}>
+                <Link href={`/restaurants/${r.slug}`} {...intent(`/restaurants/${r.slug}`)} aria-label={`Editar ${r.name}`} title="Editar" className={ROW_ICON_BUTTON}>
                   <SvgIcon src={pencilIcon} size={18} tint />
                 </Link>
                 {isAdmin && (
@@ -166,6 +196,7 @@ export function RestaurantsPageClient() {
             </tr>
           ))}
         </Table>
+        </>
         )}
         </>
       )}

@@ -30,11 +30,11 @@ export function Kpi({ label, value, hint, icon, href, className }: KpiProps) {
     <>
       {icon && <span aria-hidden className="mb-auto grid h-9 w-9 place-items-center rounded-full bg-[color:var(--color-surface-2)] [&_svg]:h-[18px] [&_svg]:w-[18px]">{icon}</span>}
       <span className="text-[14px]">{label}</span>
-      <span className="text-[30px] font-medium leading-tight">{typeof value === 'number' ? <CountUp value={value} /> : value}</span>
+      <span className="text-[26px] font-medium leading-tight sm:text-[30px]">{typeof value === 'number' ? <CountUp value={value} /> : value}</span>
       {hint && <span className="text-[13px] leading-snug text-[color:var(--color-muted)] [overflow-wrap:anywhere]">{hint}</span>}
     </>
   );
-  const cls = cn(CARD, 'flex min-w-0 flex-col gap-1', icon && 'min-h-[150px]', className);
+  const cls = cn(CARD, 'flex min-w-[158px] flex-shrink-0 snap-start flex-col gap-1 max-sm:p-4 sm:min-w-0', icon && 'min-h-[150px]', className);
   return href
     ? <Link data-enter="card" href={href} className={cn(cls, 'transition-colors hover:border-[color:var(--color-border-strong)]')}>{body}</Link>
     : <div data-enter="card" className={cls}>{body}</div>;

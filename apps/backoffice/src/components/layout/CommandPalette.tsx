@@ -25,7 +25,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const all = useMemo<Result[]>(() => [
     ...(restaurant ? PAGE_MAP.flatMap(g => g.pages.map(p => ({ group: `Ir a · ${restaurant.name}`, label: g.pages.length > 1 ? `${g.label} › ${p.label}` : g.label, href: sectionHref(restaurant.slug, p.key) }))) : []),
     ...restaurants.filter(r => r.slug !== restaurant?.slug).map(r => ({ group: 'Restaurantes', label: r.name, hint: r.domain ?? undefined, href: `/restaurants/${r.slug}` })),
-    { group: 'Tu cuenta', label: 'Mi cuenta', href: '/account?tab=cuenta' },
+    { group: 'Tu cuenta', label: 'Mi cuenta', href: '/account' },
     { group: 'Tu cuenta', label: 'Contraseña', href: '/account?tab=contrasena' },
     { group: 'Tu cuenta', label: 'Apariencia', href: '/account?tab=apariencia' },
     ...(admin ? [

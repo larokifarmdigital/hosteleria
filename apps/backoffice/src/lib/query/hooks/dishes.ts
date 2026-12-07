@@ -151,7 +151,13 @@ export function useRemoveMenuPart() {
 /** Al apuntar a un espacio en el menú, ya tiene la carta cargada al abrirlo. */
 export function usePrefetchSpaceMenu() {
   const qc = useQueryClient();
-  return (spaceId: string) => {
+  return (spaceId: string, restaurantSlug?: string) => {
+    if (restaurantSlug) {
+      for (const filters of [{ restaurantSlug }, { restaurantSlug, kind: 'drink' as const }, { restaurantSlug, kind: 'custom' as const }]) {
+        void qc.prefetchQuery({ queryKey: qk.dishes.list(filters), queryFn: () => api.dishes.list(filters) });
+      }
+      void qc.prefetchQuery({ queryKey: qk.wines.list({ restaurantSlug }), queryFn: () => api.wines.list({ restaurantSlug }) });
+    }
     for (const kind of [undefined, 'drink', 'custom'] as const) {
       void qc.prefetchQuery({ queryKey: qk.dishes.categories(spaceId, kind), queryFn: () => api.dishes.categories.list(spaceId, kind) });
     }

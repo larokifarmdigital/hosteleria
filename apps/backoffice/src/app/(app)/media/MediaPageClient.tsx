@@ -8,6 +8,7 @@ import { MediaDeleteDialog } from '@/components/media/MediaDeleteDialog';
 import { MediaUploader } from '@/components/media/MediaUploader';
 import { mediaLabel, missingAltLocales, type MediaScope } from '@/components/media/types';
 import { Button } from '@/components/shared/Button';
+import { RowMenu } from '@/components/ui/Sortable';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Pill } from '@/components/shared/Pill';
@@ -105,42 +106,54 @@ export function MediaPageClient({ slug: fixedSlug, embedded = false }: { slug?: 
                 {media.length === 0 ? (
                   <EmptyState title="Todavía no hay fotos">Sube la primera con el recuadro de arriba.</EmptyState>
                 ) : (
-                  <ul className="m-0 grid list-none grid-cols-2 gap-3.5 p-0 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
+                  <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-3.5">
                     {visible.map(m => {
                       const label = mediaLabel(m, scope.defaultLocale);
                       const needsAlt = missingAltLocales(m, scope.locales).length > 0;
                       return (
-                        <li key={m.id} className="flex flex-col overflow-hidden rounded-[var(--radius)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]">
-                          {broken.has(m.id) ? (
-                            <p className="m-0 grid aspect-square w-full place-items-center bg-[color:var(--color-surface-2)] px-3 text-center text-[12.5px] leading-[1.45] text-[color:var(--color-ink-soft)]">
-                              No se puede mostrar. Seguramente la subida no terminó: bórrala y súbela de nuevo.
-                            </p>
-                          ) : (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={m.publicUrl}
-                              alt={m.altText?.[scope.defaultLocale] ?? ''}
-                              loading="lazy"
-                              decoding="async"
-                              onError={() => setBroken(prev => new Set(prev).add(m.id))}
-                              className="aspect-square w-full bg-[color:var(--color-copper-100)] object-cover"
-                            />
+                        <li key={m.id} className="relative flex flex-col overflow-hidden rounded-[var(--radius)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)]">
+                          <button
+                            type="button"
+                            aria-label={`${needsAlt ? 'Describir' : 'Cambiar la descripción de'} ${label}`}
+                            onClick={() => setAction({ type: 'describe', asset: m })}
+                            className="block cursor-pointer border-0 bg-transparent p-0"
+                          >
+                            {broken.has(m.id) ? (
+                              <span className="grid aspect-square w-full place-items-center bg-[color:var(--color-surface-2)] px-2 text-center text-[12px] leading-[1.4] text-[color:var(--color-ink-soft)]">
+                                No se puede mostrar: bórrala y súbela de nuevo.
+                              </span>
+                            ) : (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={m.publicUrl}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                onError={() => setBroken(prev => new Set(prev).add(m.id))}
+                                className="aspect-square w-full bg-[color:var(--color-well)] object-cover"
+                              />
+                            )}
+                          </button>
+                          {needsAlt && (
+                            <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-[color:var(--color-surface)] px-2 py-0.5 text-[11.5px] font-semibold text-[color:var(--color-warn-fg)] shadow-[var(--shadow-sm)]">
+                              <span aria-hidden className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-[color:var(--color-warn)] align-middle" />Sin descripción
+                            </span>
                           )}
-                          <div className="flex flex-1 flex-col gap-1 px-3 py-2.5">
+                          <div className="absolute right-1 top-1 rounded-full bg-[color:var(--color-surface)] shadow-[var(--shadow-sm)]">
+                            <RowMenu
+                              name={label}
+                              actions={[
+                                { label: needsAlt ? 'Describir' : 'Cambiar la descripción', onSelect: () => setAction({ type: 'describe', asset: m }) },
+                                { label: 'Borrar', danger: true, separated: true, onSelect: () => setAction({ type: 'delete', asset: m }) }
+                              ]}
+                            />
+                          </div>
+                          <div className="hidden flex-col gap-0.5 px-3 py-2.5 sm:flex">
                             <p className="m-0 truncate text-[12.5px] font-semibold text-[color:var(--color-ink)]">{m.name}</p>
                             <p className="tabular m-0 text-[12px] text-[color:var(--color-muted)]">
                               {formatFileSize(m.sizeKb)}
                               {m.width && m.height ? ` · ${m.width} × ${m.height} px` : ''}
                             </p>
-                            {needsAlt && <Pill variant="warn" className="self-start">Falta descripción</Pill>}
-                            <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
-                              <Button size="sm" aria-label={`${needsAlt ? 'Describir' : 'Cambiar la descripción de'} ${label}`} onClick={() => setAction({ type: 'describe', asset: m })}>
-                                {needsAlt ? 'Describir' : 'Descripción'}
-                              </Button>
-                              <Button size="sm" variant="ghost" aria-label={`Borrar ${label}`} onClick={() => setAction({ type: 'delete', asset: m })}>
-                                Borrar
-                              </Button>
-                            </div>
                           </div>
                         </li>
                       );

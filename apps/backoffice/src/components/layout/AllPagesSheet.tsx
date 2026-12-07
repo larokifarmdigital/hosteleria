@@ -70,7 +70,7 @@ export function AllPagesSheet({ open, onClose, onSearch }: { open: boolean; onCl
             <div className="border-t border-[color:var(--color-border)] py-3">
               <p className="m-0 mb-1.5 font-semibold">Tu cuenta</p>
               <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-                <li><Link href="/account?tab=cuenta" onClick={onClose} className={SUB}>Mi cuenta</Link></li>
+                <li><Link href="/account" onClick={onClose} className={SUB}>Mi cuenta</Link></li>
                 <li><Link href="/account?tab=contrasena" onClick={onClose} className={SUB}>Contraseña</Link></li>
                 <li><Link href="/account?tab=apariencia" onClick={onClose} className={SUB}>Apariencia</Link></li>
               </ul>

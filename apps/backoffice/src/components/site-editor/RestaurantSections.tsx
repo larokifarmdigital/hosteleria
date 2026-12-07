@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Star, Trash2 } from 'lucide-react';
+import { Plus, Star, Trash2 } from 'lucide-react';
 import { AddLanguagesDialog } from '@/components/restaurant/AddLanguagesDialog';
 import { Pill } from '@/components/shared/Pill';
 import { Table, Td } from '@/components/shared/Table';
@@ -68,7 +68,7 @@ export function UiTextsFold({ title, summary }: { title: string; summary: string
   );
 }
 
-const LANGUAGE_COLUMNS = [{ label: 'Idioma' }, { label: 'Código' }, { label: 'En la web' }, { label: 'Acciones', hidden: true }];
+const LANGUAGE_COLUMNS = [{ label: 'Idioma' }, { label: 'Acciones', hidden: true }];
 
 /** Los idiomas de la web en una tabla: el principal marcado y, en cada fila, sus acciones con icono. */
 function Languages() {
@@ -92,16 +92,20 @@ function Languages() {
   return (
     <Section title="Idiomas" description="En qué idiomas se puede leer la web. El principal es el que se enseña primero.">
       <div className="mb-3 flex justify-end">
-        <Button variant="primary" onClick={() => setAdding(true)}>Añadir idioma</Button>
+        <Button variant="primary" onClick={() => setAdding(true)}><Plus aria-hidden className="h-4 w-4" />Añadir idioma</Button>
       </div>
       <Table caption="Idiomas de la web" columns={LANGUAGE_COLUMNS}>
         {active.map(code => {
           const isMain = code === main;
           return (
             <tr key={code}>
-              <Td><strong className="font-semibold text-[color:var(--color-ink)]">{nameOf(code)}</strong></Td>
-              <Td className="uppercase text-[color:var(--color-muted)]">{code}</Td>
-              <Td>{isMain ? <Pill variant="accent">Principal</Pill> : <span className="text-[13px] text-[color:var(--color-muted)]">Sí</span>}</Td>
+              <Td>
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="font-semibold text-[color:var(--color-ink)]">{nameOf(code)}</strong>
+                  <span className="text-[12.5px] uppercase text-[color:var(--color-muted)]">{code}</span>
+                  {isMain && <Pill variant="accent">Principal</Pill>}
+                </div>
+              </Td>
               <Td className="w-[1%] whitespace-nowrap text-right">
                 <div className="flex justify-end gap-1">
                   {!isMain && (

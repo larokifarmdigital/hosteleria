@@ -4,6 +4,7 @@ import { users, userRestaurants } from '@/core/shared/infrastructure/drizzle/sch
 import type { User, UserRole } from '../domain/models/user';
 import type { UserRepository } from '../domain/repositories/userRepository';
 import { rowToUser } from './userMapper';
+import { forgetUserSessions } from './sessionCache';
 
 export class DrizzleUserRepository implements UserRepository {
   constructor(private env: Env) {}
@@ -42,6 +43,8 @@ export class DrizzleUserRepository implements UserRepository {
   async update(id: string, patch: Partial<Pick<User, 'name' | 'role' | 'avatarColor' | 'appearance'>>): Promise<void> {
     if (Object.keys(patch).length === 0) return;
     await this.db.update(users).set(patch).where(eq(users.id, id));
+    // La sesión guardada lleva nombre, rol y apariencia: se vuelve a leer (después de escribir).
+    forgetUserSessions(id);
   }
 
   async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
@@ -50,6 +53,7 @@ export class DrizzleUserRepository implements UserRepository {
 
   async setSuspended(id: string, at: Date | null): Promise<void> {
     await this.db.update(users).set({ suspendedAt: at }).where(eq(users.id, id));
+    forgetUserSessions(id);
   }
 
   async touchLastAccess(id: string): Promise<void> {
@@ -61,6 +65,7 @@ export class DrizzleUserRepository implements UserRepository {
 
   async deleteById(id: string): Promise<void> {
     await this.db.delete(users).where(eq(users.id, id));
+    forgetUserSessions(id);
   }
 
   async setRestaurants(userId: string, restaurantIds: string[]): Promise<void> {

@@ -5,7 +5,7 @@ import { SearchButton } from './SearchButton';
 
 const LINKS = [
   { href: '/', label: 'Inicio', hint: 'Tus restaurantes y lo que falta' },
-  { href: '/account?tab=cuenta', label: 'Tu cuenta', hint: 'Tus datos y tu contraseña' },
+  { href: '/account', label: 'Tu cuenta', hint: 'Tus datos y tu contraseña' },
   { href: '/account?tab=apariencia', label: 'Apariencia', hint: 'Tema, colores y texto' }
 ];
 

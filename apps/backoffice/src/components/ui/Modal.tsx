@@ -30,8 +30,8 @@ export function Modal({ open, onClose, title, description, size = 'md', footer, 
         <Dialog.Content
           {...returnFocus}
           className={cn(
-            'dialog-pop fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-[var(--shadow-lg)] focus:outline-none',
-            size === 'lg' ? 'max-w-[760px]' : 'max-w-[560px]'
+            'dialog-pop fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-[24px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-lg)] focus:outline-none sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--radius-lg)] sm:pb-0',
+            size === 'lg' ? 'sm:max-w-[760px]' : 'sm:max-w-[560px]'
           )}
         >
           <div className="flex items-start justify-between gap-3 px-6 pb-2 pt-5">

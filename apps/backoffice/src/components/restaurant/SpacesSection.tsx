@@ -72,7 +72,7 @@ export function SpacesSection({ restaurant, spaces }: Props) {
         </div>
         <Button size="sm" className="ml-auto" onClick={() => setAdding(true)}>
           <Plus aria-hidden className="h-3.5 w-3.5" />
-          Añadir espacio
+          <span className="max-sm:sr-only">Añadir espacio</span>
         </Button>
       </div>
 
@@ -81,7 +81,47 @@ export function SpacesSection({ restaurant, spaces }: Props) {
           Añade el primero para poder poner su portada, su horario y su carta.
         </EmptyState>
       ) : (
-        <Table caption="Lista de espacios" columns={SPACE_COLUMNS}>
+        <>
+        <ul aria-label="Lista de espacios" className="m-0 flex list-none flex-col gap-2.5 p-0 md:hidden">
+          {ordered.map((space, index) => (
+            <li key={space.id} className="surface-card relative flex items-center gap-2 rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] py-2.5 pl-4 pr-2">
+              <div className="min-w-0 flex-1">
+                <Link href={`/restaurants/${slug}?s=cover&e=${space.id}`} className="block truncate text-[15px] font-semibold text-[color:var(--color-ink)] after:absolute after:inset-0 after:rounded-[var(--radius-lg)]">
+                  <span className="sr-only">Editar </span>{space.name}
+                </Link>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-[color:var(--color-muted)]">
+                  {spaceTypeLabel(space.type)}
+                  {space.isDefault && ordered.length > 1 && <Pill variant="accent">Principal</Pill>}
+                  <StatePill publication={spacePublication(space)} />
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                role="switch"
+                className={`${SWITCH_INPUT} relative z-[1]`}
+                checked={space.visible}
+                disabled={busy || space.isDefault}
+                aria-label={`En la web: ${space.name}`}
+                title={space.isDefault ? 'El espacio principal siempre se ve en la web' : undefined}
+                onChange={e => void setVisible(space, e.target.checked)}
+              />
+              {ordered.length > 1 && (
+                <div className="relative z-[1]">
+                  <RowMenu
+                    name={space.name}
+                    actions={[
+                      ...(space.isDefault ? [] : [{ label: space.visible ? 'Hacer principal' : 'Hacer principal (muéstralo antes)', disabled: busy || !space.visible, onSelect: () => void makeDefault(space) }]),
+                      { label: 'Subir', disabled: index === 0 || busy, onSelect: () => void move(index, index - 1) },
+                      { label: 'Bajar', disabled: index === ordered.length - 1 || busy, onSelect: () => void move(index, index + 1) },
+                      { label: 'Eliminar', danger: true, separated: true, disabled: busy, onSelect: () => setDeleting(space) }
+                    ]}
+                  />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        <Table caption="Lista de espacios" columns={SPACE_COLUMNS} className="max-md:hidden">
           {ordered.map((space, index) => (
             <tr key={space.id}>
               <Td>
@@ -138,6 +178,7 @@ export function SpacesSection({ restaurant, spaces }: Props) {
             </tr>
           ))}
         </Table>
+        </>
       )}
       <p role="status" className="sr-only">{announcement}</p>
 

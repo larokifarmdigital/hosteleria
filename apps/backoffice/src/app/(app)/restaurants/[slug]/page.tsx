@@ -4,7 +4,7 @@ import { ApiError } from '@hosteleria/api-client';
 import { getQueryClient } from '@/lib/query/server';
 import { getServerApi } from '@/lib/api/server';
 import { requireUser } from '@/lib/auth/guards';
-import { prefetchLanguages, prefetchMedia } from '@/lib/query/prefetch';
+import { prefetchLanguages } from '@/lib/query/prefetch';
 import { qk } from '@/lib/query/keys';
 import { RestaurantHubPageClient } from './RestaurantHubPageClient';
 
@@ -20,17 +20,13 @@ export default async function RestaurantHubPage({ params }: Props) {
   const qc = getQueryClient();
   const api = await getServerApi();
 
+  // Tareas, fotos y cambios los pide el navegador: mandarlos a medias desde aquí rompe la hidratación.
   // fetchQuery (no prefetch) para que el 404/403 propague a notFound() server-side.
   try {
     await Promise.all([
       prefetchLanguages(qc, api),
       qc.fetchQuery({ queryKey: qk.restaurants.detail(slug), queryFn: () => api.restaurants.get(slug) }),
-      qc.fetchQuery({ queryKey: qk.spaces.byRestaurant(slug), queryFn: () => api.spaces.list(slug) }),
-      // El estado de la web («Publicar cambios» o «Ver mi web») se ve nada más entrar.
-      qc.prefetchQuery({ queryKey: qk.pendingTasks.byRestaurant(slug), queryFn: () => api.pendingTasks(slug) }),
-      // La carta (sección por defecto) y los campos de foto los usan nada más entrar.
-      prefetchMedia(qc, api, { restaurantSlug: slug }),
-      qc.prefetchQuery({ queryKey: qk.siteChanges.byRestaurant(slug), queryFn: () => api.restaurants.changes(slug) })
+      qc.fetchQuery({ queryKey: qk.spaces.byRestaurant(slug), queryFn: () => api.spaces.list(slug) })
     ]);
   } catch (err) {
     if (err instanceof ApiError && (err.status === 404 || err.status === 403)) notFound();

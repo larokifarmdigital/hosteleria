@@ -8,6 +8,7 @@ import { toSessionUser } from '../domain/models/user';
 import type { Session, SessionMetadata } from '../domain/models/session';
 import type { SessionUser } from '../domain/models/user';
 import type { SessionRepository } from '../domain/repositories/sessionRepository';
+import { forgetSession, forgetUserSessions, readSession, rememberSession } from './sessionCache';
 
 // El nombre de la cookie no se toca: cambiarlo cierra las sesiones abiertas.
 function buildLucia(env: Env): Lucia {
@@ -48,6 +49,8 @@ export class LuciaSessionRepository implements SessionRepository {
     cookieHeader: string | null;
   } | null> {
     if (!sessionId) return null;
+    const cached = readSession(sessionId);
+    if (cached) return { ...cached, cookieHeader: null };
     const { session, user } = await this.lucia.validateSession(sessionId);
     if (!session || !user) return null;
 
@@ -67,8 +70,7 @@ export class LuciaSessionRepository implements SessionRepository {
       ipHash: null
     };
 
-    return {
-      user: toSessionUser({
+    const sessionUser = toSessionUser({
         id: user.id,
         email: (user as any).email,
         name: (user as any).name,
@@ -79,10 +81,9 @@ export class LuciaSessionRepository implements SessionRepository {
         createdAt: new Date(),
         lastAccessAt: null,
         suspendedAt: null
-      }),
-      session: domainSession,
-      cookieHeader
-    };
+      });
+    rememberSession(sessionId, sessionUser, domainSession);
+    return { user: sessionUser, session: domainSession, cookieHeader };
   }
 
   async create(userId: string): Promise<{ session: Session; cookieHeader: string }> {
@@ -113,10 +114,12 @@ export class LuciaSessionRepository implements SessionRepository {
   }
 
   async invalidate(sessionId: string): Promise<void> {
+    forgetSession(sessionId);
     await this.lucia.invalidateSession(sessionId);
   }
 
   async invalidateUser(userId: string): Promise<void> {
+    forgetUserSessions(userId);
     await this.lucia.invalidateUserSessions(userId);
   }
 

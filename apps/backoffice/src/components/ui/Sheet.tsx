@@ -13,16 +13,15 @@ interface Props {
   children: React.ReactNode;
 }
 
-/** Diálogo centrado para crear o editar un elemento de una lista, con cuerpo con scroll y pie fijo. */
 export function Sheet({ open, onRequestClose, title, description, children }: Props) {
   const returnFocus = useReturnFocus();
   return (
     <Dialog.Root open={open} onOpenChange={next => { if (!next) onRequestClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-[rgb(28_26_25/0.45)]" />
+        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-40 bg-[rgb(0_0_0/0.4)]" />
         <Dialog.Content
           {...returnFocus}
-          className="fixed left-1/2 top-1/2 z-40 flex max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-[580px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[var(--radius)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-[var(--shadow-lg)] focus:outline-none"
+          className="drawer fixed inset-x-0 bottom-0 z-40 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-[24px] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-[var(--shadow-lg)] focus:outline-none sm:inset-x-auto sm:bottom-3 sm:right-3 sm:top-3 sm:max-h-none sm:w-[min(560px,calc(100vw-24px))] sm:rounded-[24px]"
         >
           <div className="flex items-start justify-between gap-3 border-b border-[color:var(--color-border)] px-5 py-4">
             <div className="min-w-0">

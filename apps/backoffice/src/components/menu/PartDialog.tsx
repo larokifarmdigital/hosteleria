@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useReturnFocus } from '@/components/ui/useReturnFocus';
 import type { MenuPart } from '@hosteleria/api-client';
 import { Button } from '@/components/shared/Button';
 import { Field } from '@/components/ui/Field';
@@ -63,11 +64,12 @@ export function PartDialog({ scope, part, missing = [], onAddBuiltIn, onAdded, o
     }
   });
 
+  const returnFocus = useReturnFocus(() => document.querySelector<HTMLElement>('main h1'));
   return (
     <Dialog.Root open onOpenChange={open => { if (!open && !saving) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[460px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[var(--radius-lg)] bg-[color:var(--color-surface)] p-6 shadow-[var(--shadow-lg)] focus:outline-none">
+        <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-black/45" />
+        <Dialog.Content {...returnFocus} className="dialog-pop fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-[24px] bg-[color:var(--color-surface)] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-lg)] focus:outline-none sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--radius-lg)] sm:pb-6 sm:max-w-[460px]">
           <Dialog.Title className="m-0 text-[18px] font-bold tracking-[-0.01em] text-[color:var(--color-ink)]">
             {part ? 'Cambiar nombre de la parte' : 'Añadir una parte a la carta'}
           </Dialog.Title>

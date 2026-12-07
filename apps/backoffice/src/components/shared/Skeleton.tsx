@@ -22,11 +22,14 @@ export function Skeleton({ shape = 'block', rows = 4 }: { shape?: SkeletonShape;
         {shape === 'block' && <div className={cn(bar, 'h-40 rounded-[var(--radius)]')} />}
         {shape === 'table' && <TableShape rows={rows} />}
         {shape === 'menu' && (
-          <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(200px,260px)_minmax(0,1fr)] md:gap-8">
-            <div className="flex flex-col gap-1.5">
-              {Array.from({ length: 3 }, (_, i) => <div key={i} className={cn(bar, 'h-10')} />)}
+          <div className="lg:grid lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-8">
+            <div className="mb-4 flex gap-1.5 lg:mb-0 lg:flex-col">
+              {Array.from({ length: 4 }, (_, i) => <div key={i} className={cn(bar, 'h-10 w-24 lg:w-full')} />)}
             </div>
-            <TableShape rows={rows} />
+            <div className="flex flex-col gap-2">
+              <div className={cn(bar, 'mb-1 h-4 w-40')} />
+              {Array.from({ length: rows + 2 }, (_, i) => <div key={i} className={cn(bar, 'h-14')} />)}
+            </div>
           </div>
         )}
         {shape === 'grid' && (

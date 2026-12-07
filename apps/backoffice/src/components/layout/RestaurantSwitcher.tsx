@@ -8,6 +8,7 @@ import { RestaurantAvatar } from '@/components/shared/RestaurantAvatar';
 import { restaurantPublication } from '@/components/shared/StatePill';
 import { Pill } from '@/components/shared/Pill';
 import { useScope } from './nav';
+import { useIntentPrefetch } from '@/lib/navigation/useIntentPrefetch';
 
 const ITEM = 'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 text-[14.5px] text-[color:var(--color-ink)] no-underline outline-none data-[highlighted]:bg-[color:var(--color-surface-2)]';
 
@@ -16,6 +17,7 @@ export function RestaurantSwitcher() {
   const { restaurant, restaurants, admin, single } = useScope();
   const section = useSearchParams().get('s');
   const label = restaurant ? restaurant.name : 'Todos los restaurantes';
+  const intent = useIntentPrefetch();
 
   if (single && restaurant) {
     return (
@@ -45,7 +47,7 @@ export function RestaurantSwitcher() {
             const pub = restaurantPublication(r);
             return (
               <DropdownMenu.Item key={r.id} asChild>
-                <Link href={`/restaurants/${r.slug}${section ? `?s=${section}` : ''}`} aria-current={r.slug === restaurant?.slug ? 'page' : undefined} className={ITEM}>
+                <Link href={`/restaurants/${r.slug}${section ? `?s=${section}` : ''}`} {...intent(`/restaurants/${r.slug}${section ? `?s=${section}` : ''}`)} aria-current={r.slug === restaurant?.slug ? 'page' : undefined} className={ITEM}>
                   <RestaurantAvatar restaurant={r} size={28} className="!rounded-full !p-0.5" />
                   <span className="min-w-0 flex-1 truncate">{r.name}</span>
                   {r.slug === restaurant?.slug

@@ -9,14 +9,14 @@ export interface Column {
 /** Tabla con scroll horizontal propio para que en móvil no desborde la página.
  *  El contenedor es enfocable para poder desplazarlo con el teclado, y `relative`
  *  para que los `sr-only` (absolute) de dentro no ensanchen el documento. */
-export function Table({ caption, columns, children }: { caption: string; columns: Column[]; children: React.ReactNode }) {
+export function Table({ caption, columns, children, className }: { caption: string; columns: Column[]; children: React.ReactNode; className?: string }) {
   return (
     <div
       role="region"
       aria-label={caption}
       tabIndex={0}
       data-enter="card"
-      className="surface-card relative overflow-x-auto rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2"
+      className={cn('surface-card relative overflow-x-auto rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-2', className)}
     >
       <table className="w-full border-collapse text-[13.5px]">
         <caption className="sr-only">{caption}</caption>

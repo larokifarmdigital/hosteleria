@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/shared/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Sheet, SheetBody, SheetFooter } from '@/components/ui/Sheet';
@@ -16,13 +16,9 @@ interface Props {
   children: React.ReactNode;
 }
 
-export const InlineSheetContext = createContext<{ onDirty: (dirty: boolean) => void; onCancel: () => void } | null>(null);
-
 /** Marco común de los paneles de plato y vino: formulario, pie con Guardar y borrado con confirmación. */
 export function ItemSheetShell({ title, dirty, saving, onSubmit, onClose, deletion, children }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const inline = useContext(InlineSheetContext);
-  useEffect(() => { inline?.onDirty(dirty); }, [inline, dirty]);
 
   const requestClose = () => {
     if (saving) return;
@@ -58,21 +54,6 @@ export function ItemSheetShell({ title, dirty, saving, onSubmit, onClose, deleti
           <p className="m-0">Si sale en tu web, se quitará al publicar. Hasta entonces puedes recuperarlo.</p>
         </ConfirmDialog>
   );
-
-  if (inline) {
-    return (
-      <div className="min-w-0">
-        <h4 id="item-panel-title" className="m-0 mb-4 text-[18px] font-medium tracking-[-0.01em]">{title}</h4>
-        <form onSubmit={onSubmit} noValidate>
-          {children}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-2.5 border-t border-[color:var(--color-border)] pt-4">
-            {footer((dirty || !deletion) && <Button variant="secondary" disabled={saving} onClick={inline.onCancel}>{deletion ? 'Deshacer cambios' : 'Cancelar'}</Button>)}
-          </div>
-        </form>
-        {confirm}
-      </div>
-    );
-  }
 
   return (
     <Sheet open onRequestClose={requestClose} title={title}>

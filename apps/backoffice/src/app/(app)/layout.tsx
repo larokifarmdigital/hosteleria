@@ -1,5 +1,5 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
-import { AppHeader } from '@/components/layout/AppHeader';
+import { AppHeader, BottomNav } from '@/components/layout/AppHeader';
 import { requireUser } from '@/lib/auth/guards';
 import { getServerApi } from '@/lib/api/server';
 import { getQueryClient } from '@/lib/query/server';
@@ -8,6 +8,8 @@ import { qk } from '@/lib/query/keys';
 import { appearanceCss } from '@/lib/appearance';
 import { AppearanceProvider } from '@/components/appearance/AppearanceProvider';
 import { PageEnter } from '@/components/motion/PageEnter';
+import { NavProgress } from '@/components/layout/NavProgress';
+import { NavWarmup } from '@/components/layout/NavWarmup';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,11 +36,14 @@ export default async function AppLayout({
       >
         Saltar al contenido
       </a>
+      <NavProgress />
+      <NavWarmup />
       <div className="flex min-h-screen flex-col">
         <AppHeader />
-        <main id="contenido" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[1480px] flex-1 p-4 outline-none md:p-6 lg:p-8">
+        <main id="contenido" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[1480px] flex-1 p-4 pb-[calc(84px+env(safe-area-inset-bottom))] outline-none sm:pb-4 md:p-6 lg:p-8">
           <PageEnter>{children}</PageEnter>
         </main>
+        <BottomNav />
       </div>
       </AppearanceProvider>
     </HydrationBoundary>

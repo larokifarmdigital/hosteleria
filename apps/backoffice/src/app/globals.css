@@ -105,8 +105,8 @@
 @layer base {
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
-  /* Cabecera: una fila desde 1180 px, dos por debajo; la barra del editor va debajo. */
-  :root { --header-h: 118px; }
+  :root { --header-h: 60px; }
+  @media (min-width: 640px) { :root { --header-h: 118px; } }
   @media (min-width: 1180px) { :root { --header-h: 84px; } }
   /* La cabecera y la barra de publicar tapan lo enfocado: se reserva su alto. */
   html { scroll-padding-top: calc(var(--header-h) + 5rem); scroll-padding-bottom: 5.5rem; }
@@ -268,3 +268,22 @@ html.first-load [data-enter='row'] { animation: fade-in 0.6s ease-out 0.3s both;
 .auth-card { animation: card-in 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both; }
 .auth-card:has(.auth-error) { animation: shake 0.5s ease-out; }
 .auth-error { animation: fade-down 0.25s cubic-bezier(0.25, 1, 0.5, 1); }
+
+@keyframes skeleton-in { from { opacity: 0; } to { opacity: 1; } }
+.skeleton-in { animation: skeleton-in 200ms ease-out 150ms both; }
+@media (prefers-reduced-motion: reduce) { .skeleton-in { animation-duration: 1ms; } }
+
+.nav-progress { position: fixed; inset: 0 0 auto; z-index: 70; height: 3px; pointer-events: none; transform-origin: 0 50%; transform: scaleX(0); opacity: 0; background: var(--color-accent); }
+.nav-progress.is-loading { opacity: 1; animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.1, 1) 120ms both; }
+@keyframes nav-progress { from { transform: scaleX(0); } to { transform: scaleX(0.92); } }
+@media (prefers-reduced-motion: reduce) { .nav-progress.is-loading { animation: none; transform: scaleX(0.6); } }
+
+@keyframes drawer-up { from { transform: translateY(100%); } }
+.drawer[data-state='open'] { animation: drawer-up 0.5s cubic-bezier(0.32, 0.72, 0, 1); }
+@media (min-width: 640px) { .drawer[data-state='open'] { animation: sheet-in 0.6s cubic-bezier(0.16, 1, 0.3, 1); } }
+
+/* Pestañas que no caben: un degradado en el borde avisa de que hay más. */
+.tabs-fade-right { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.tabs-fade-left { mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+.tabs-fade-both { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+@media (max-width: 639px) { .dialog-pop[data-state='open'] { animation: drawer-up 0.5s cubic-bezier(0.32, 0.72, 0, 1); } }

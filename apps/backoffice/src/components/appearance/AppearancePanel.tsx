@@ -67,7 +67,7 @@ export function AppearancePanel() {
   const palette = PALETTES.some(p => p.id === a.palette) ? a.palette : 'custom';
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+    <div className="max-w-[860px]">
       <section data-enter="card" aria-label="Ajustes de apariencia" className="surface-card rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 sm:p-6">
         <Row label="Tema">
           <Segmented label="Tema" value={a.theme} onChange={(v, el) => set({ theme: v }, el)} options={[
@@ -133,22 +133,6 @@ export function AppearancePanel() {
         </div>
       </section>
 
-      <section data-enter="card" aria-label="Vista previa" className="surface-card rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 sm:p-6 xl:sticky xl:top-24">
-        <p className="m-0 text-[12px] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-muted)]">Vista previa</p>
-        <p className="m-0 mt-1 text-[17px] font-medium">La Pubilla</p>
-        <div className="my-3 grid grid-cols-[1.2fr_1fr] gap-2.5">
-          <div className="rounded-[var(--radius)] bg-[color:var(--color-accent)] p-4 text-[color:var(--color-on-accent)] shadow-[0_0_calc(var(--glow,0)*40px)_color-mix(in_srgb,var(--color-accent)_60%,transparent)]">
-            <p className="m-0 text-[13px]">Sin publicar</p><p className="m-0 text-[24px] font-medium">3 cambios</p>
-          </div>
-          <div className="rounded-[var(--radius)] border border-[color:var(--color-border)] p-4"><p className="m-0 text-[13px] text-[color:var(--color-muted)]">Platos</p><p className="m-0 text-[24px] font-medium">21</p></div>
-        </div>
-        <div className="flex flex-wrap gap-1.5"><Pill variant="ok" dot live>En la web</Pill><Pill variant="warn">Falta traducir</Pill><Pill variant="danger">Error</Pill><Pill variant="accent">Elegido</Pill></div>
-        <input aria-label="Buscar en la carta (vista previa)" placeholder="Buscar en la carta…" className="my-3 h-10 w-full rounded-[var(--radius-sm)] border border-[color:var(--color-control)] bg-[color:var(--color-surface)] px-3 text-[16px] sm:text-[14px]" />
-        <div className="rounded-[var(--radius)] bg-[color:var(--color-secondary)] p-4 text-[color:var(--color-on-secondary)]">
-          <p className="m-0 text-[13px]">Plato elegido</p><p className="m-0 text-[20px] font-medium">Croquetas caseras · 2,30 €</p>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2"><Button variant="primary">Publicar</Button><Button>Descartar</Button></div>
-      </section>
     </div>
   );
 }

@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { useRef, useState, useTransition } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Check, CircleHelp, LayoutList, LogOut, Monitor, Moon, Palette, Sun, UserRound, Users } from 'lucide-react';
+import { Check, CircleHelp, LogOut, Monitor, Moon, Palette, Sun, UserRound, Users } from 'lucide-react';
 import type { SessionUser } from '@hosteleria/api-client';
 import { logoutAction } from '@/lib/actions';
 import { useSession } from '@/lib/query/hooks';
 import { cn } from '@/lib/utils';
 import { useAppearance } from '@/components/appearance/AppearanceProvider';
 import { HelpDialog } from './HelpDialog';
+import { useIntentPrefetch } from '@/lib/navigation/useIntentPrefetch';
 
 const ROLE_LABEL: Record<SessionUser['role'], string> = { admin: 'Administración', editor: 'Gestor' };
 
@@ -33,6 +34,7 @@ export function AccountMenu() {
   const trigger = useRef<HTMLButtonElement>(null);
   const [leaving, startLeaving] = useTransition();
   const [helpOpen, setHelpOpen] = useState(false);
+  const intent = useIntentPrefetch();
   if (!user) return null;
 
   return (
@@ -65,8 +67,8 @@ export function AccountMenu() {
           ))}
         </DropdownMenu.RadioGroup>
         <DropdownMenu.Separator className={SEP} />
-        <DropdownMenu.Item asChild><Link href="/account?tab=cuenta" className={ITEM}><UserRound aria-hidden className={ICON} />Mi cuenta</Link></DropdownMenu.Item>
-        <DropdownMenu.Item asChild><Link href="/account?tab=apariencia" className={ITEM}><Palette aria-hidden className={ICON} />Apariencia</Link></DropdownMenu.Item>
+        <DropdownMenu.Item asChild><Link href="/account" {...intent('/account')} className={ITEM}><UserRound aria-hidden className={ICON} />Mi cuenta</Link></DropdownMenu.Item>
+        <DropdownMenu.Item asChild><Link href="/account?tab=apariencia" {...intent('/account?tab=apariencia')} className={ITEM}><Palette aria-hidden className={ICON} />Apariencia</Link></DropdownMenu.Item>
         {/* Se abre tras cerrarse el menú: así el foco vuelve bien al avatar al cerrar el diálogo. */}
         <DropdownMenu.Item onSelect={() => setTimeout(() => setHelpOpen(true), 0)} className={ITEM}>
           <CircleHelp aria-hidden className={ICON} />Ayuda y soporte
@@ -75,8 +77,7 @@ export function AccountMenu() {
           <>
             <DropdownMenu.Separator className={SEP} />
             <DropdownMenu.Label className="px-2.5 pb-1 pt-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-muted)]">Administración</DropdownMenu.Label>
-            <DropdownMenu.Item asChild><Link href="/restaurants" className={ITEM}><LayoutList aria-hidden className={ICON} />Todos los restaurantes</Link></DropdownMenu.Item>
-            <DropdownMenu.Item asChild><Link href="/settings" className={ITEM}><Users aria-hidden className={ICON} />Usuarios</Link></DropdownMenu.Item>
+            <DropdownMenu.Item asChild><Link href="/settings" {...intent('/settings')} className={ITEM}><Users aria-hidden className={ICON} />Usuarios</Link></DropdownMenu.Item>
           </>
         )}
         <DropdownMenu.Separator className={SEP} />

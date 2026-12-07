@@ -41,9 +41,9 @@ export function SettingsPageClient() {
       <PageHeader
         title="Usuarios"
         action={
-          <Button variant="primary" onClick={() => setEditing({ kind: 'user', user: null })}>
+          <Button variant="primary" className="max-sm:w-11 max-sm:px-0" onClick={() => setEditing({ kind: 'user', user: null })}>
             <Plus aria-hidden className="h-4 w-4" />
-            Añadir usuario
+            <span className="max-sm:sr-only">Añadir usuario</span>
           </Button>
         }
       >
@@ -51,7 +51,7 @@ export function SettingsPageClient() {
       </PageHeader>
 
       <QueryBoundary queries={[usersQuery, restaurantsQuery]} skeleton="table">
-      <div className="mb-[18px] grid grid-cols-2 gap-[18px] xl:grid-cols-4">
+      <div role="region" aria-label="Cifras" tabIndex={0} className="-mx-4 mb-[18px] flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-[18px] sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-4">
         <Kpi label="Personas" value={users.length} hint={`${users.filter(u => u.role === 'admin').length} con administración`} />
         <Kpi label="Activas" value={count('active')} hint="Ya han entrado alguna vez" />
         <Kpi label="Aún no han entrado" value={count('waiting')} hint={count('waiting') ? 'Pásales su enlace de invitación' : 'Nadie pendiente'} />
@@ -78,7 +78,32 @@ export function SettingsPageClient() {
       {shown.length === 0 ? (
         <p className="m-0 rounded-[var(--radius-lg)] border border-dashed border-[color:var(--color-border-strong)] p-6 text-center text-[14px] text-[color:var(--color-muted)]">Nadie coincide con lo que buscas.</p>
       ) : (
-      <Table caption="Usuarios" columns={USER_COLUMNS}>
+      <>
+      <ul aria-label="Usuarios" className="m-0 flex list-none flex-col gap-2.5 p-0 md:hidden">
+        {shown.map(u => (
+          <li key={u.id} data-enter="row" className="surface-card flex items-center gap-3 rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-3.5">
+            <div aria-hidden className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-full text-[13px] font-bold text-white" style={{ background: u.avatarColor }}>{u.initials}</div>
+            <div className="min-w-0 flex-1">
+              <strong className="block truncate font-semibold">{u.name}</strong>
+              <span className="slug block truncate">{u.email}</span>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                {u.role === 'admin' ? <Pill variant="accent">Administrador</Pill> : <Pill>Editor</Pill>}
+                {u.suspended ? <Pill variant="danger" dot>Suspendida</Pill> : u.lastAccessAt ? <Pill variant="ok" dot>Activa</Pill> : <Pill variant="warn" dot>Aún no ha entrado</Pill>}
+              </div>
+              <p className="m-0 mt-1 truncate text-[12.5px] text-[color:var(--color-muted)]">
+                {u.restaurants.includes('*') ? 'Todos los restaurantes' : u.restaurants.length === 0 ? 'Ningún restaurante' : u.restaurants.map(slug => restaurants.find(r => r.slug === slug)?.name ?? slug).join(', ')}
+              </p>
+            </div>
+            <div className="flex flex-shrink-0 flex-col items-center gap-0.5">
+              <button type="button" className={ROW_ICON_BUTTON} aria-label={`Editar a ${u.name}`} onClick={() => setEditing({ kind: 'user', user: u })}>
+                <Pencil aria-hidden className="h-[18px] w-[18px]" />
+              </button>
+              <UserRowActions user={u} isSelf={u.id === me?.id} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      <Table caption="Usuarios" columns={USER_COLUMNS} className="max-md:hidden">
         {shown.map(u => (
           <tr key={u.id}>
             <Td>
@@ -129,6 +154,7 @@ export function SettingsPageClient() {
           </tr>
         ))}
       </Table>
+      </>
       )}
       </QueryBoundary>
 

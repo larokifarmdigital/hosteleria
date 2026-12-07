@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useIntentPrefetch } from '@/lib/navigation/useIntentPrefetch';
 import type { Restaurant } from '@/lib/types';
 import { StatePill, restaurantPublication } from '@/components/shared/StatePill';
 import { LocaleChips } from '@/components/shared/LocaleChip';
@@ -13,9 +16,11 @@ interface Props {
 }
 
 export function RestaurantCard({ restaurant, href, pending }: Props) {
+  const intent = useIntentPrefetch();
   return (
     <Link
       href={href}
+      {...intent(href)}
       data-enter="card"
       className="surface-card flex h-full flex-col gap-3 rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 text-left transition-[border-color,box-shadow] hover:border-[color:var(--color-border-strong)] hover:shadow-[var(--shadow-lg)]"
     >

@@ -65,7 +65,7 @@ export function MultiSelect({ id, options, value, onChange, placeholder = 'Elegi
             aria-label={`Quitar ${o.label}`}
             title="Quitar"
             onClick={() => toggle(o.value)}
-            className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-current hover:bg-[color:color-mix(in_srgb,var(--color-surface)_70%,transparent)]"
+            className="-my-1.5 -mr-1 grid h-11 w-11 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-current hover:bg-[color:color-mix(in_srgb,var(--color-surface)_70%,transparent)]"
           >
             <X aria-hidden className="h-3.5 w-3.5" />
           </button>

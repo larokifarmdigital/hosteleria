@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { AlertCircle, Check, ChevronRight, ExternalLink, Loader2 } from 'lucide-react';
+import { AlertCircle, Check, ChevronRight, ExternalLink, Loader2, Upload } from 'lucide-react';
 import type { PendingTask, SiteChanges } from '@hosteleria/api-client';
 import { Button } from '@/components/shared/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -70,17 +70,7 @@ export function HeaderPublish() {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => { setSlot(document.getElementById('header-editor-slot')); }, []);
   if (!slot) return null;
-  return createPortal(<span className="max-sm:hidden"><MainAction inHeader /></span>, slot);
-}
-
-/** En móvil: estado de la web y la acción, siempre a mano abajo. */
-export function EditorMobileBar() {
-  return (
-    <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 [@media(max-height:500px)]:static [@media(max-height:500px)]:-mx-4 [@media(max-height:500px)]:mt-6 border-t border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-4 py-2.5 shadow-[0_-4px_16px_rgb(0_0_0/0.06)] sm:hidden">
-      <WebIndicator />
-      <MainAction />
-    </div>
-  );
+  return createPortal(<MainAction inHeader />, slot);
 }
 
 export function SaveIndicator() {
@@ -137,7 +127,7 @@ export function WebIndicator() {
   const { data: site } = useSiteStatus(restaurant.slug);
   const [open, setOpen] = useState(false);
   const dot = (color: string) => <span aria-hidden className="h-2 w-2 flex-shrink-0 rounded-full" style={{ background: color }} />;
-  const base = 'inline-flex min-h-7 items-center gap-1.5 text-[13px] font-medium text-[color:var(--color-ink-soft)]';
+  const base = 'inline-flex min-h-9 items-center gap-1.5 text-[13px] font-medium text-[color:var(--color-ink-soft)]';
   if (web === 'loading') return <span className={base}>Comprobando la web…</span>;
 
   const todo = tasks.filter(t => t.type !== 'unpublished').length;
@@ -214,8 +204,9 @@ function MainAction({ inHeader = false }: { inHeader?: boolean }) {
 
   return (
     <>
-      <Button variant="primary" disabled={preparing || saving} onClick={() => void start()} className={inHeader ? 'pr-2' : undefined}>
-        {preparing ? 'Guardando…' : web === 'never' ? 'Publicar la web' : inHeader ? 'Publicar' : 'Publicar cambios'}
+      <Button variant="primary" disabled={preparing || saving} onClick={() => void start()} className={inHeader ? 'pr-2 max-sm:min-h-10 max-sm:pl-3' : undefined}>
+        {inHeader && <Upload aria-hidden className="h-4 w-4 sm:hidden" />}
+        <span className={inHeader ? 'max-sm:sr-only' : undefined}>{preparing ? 'Guardando…' : web === 'never' ? 'Publicar la web' : inHeader ? 'Publicar' : 'Publicar cambios'}</span>
         {inHeader && count > 0 && !preparing && (
           <span className="tabular grid h-6 min-w-6 place-items-center rounded-full bg-[color:var(--color-on-accent)] px-1.5 text-[12px] font-bold text-[color:var(--color-accent)]">
             <span aria-hidden>{count}</span><span className="sr-only">{count === 1 ? ', 1 cambio' : `, ${count} cambios`}</span>
