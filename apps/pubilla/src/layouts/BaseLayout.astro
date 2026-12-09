@@ -1,4 +1,5 @@
 ---
+import { brandIconPath } from '@hosteleria/seo/brandIcons';
 import { socialImage, socialJsonLd } from '@hosteleria/seo/socialImage';
 import displayFontUrl from '@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-normal.woff2?url';
 import '../styles/global.css';
@@ -51,7 +52,6 @@ const cfBeaconConfig = cloudflareAnalyticsToken
 
 const xDefault = hreflangs[0]?.url ?? canonical;
 const preload = typeof preloadImage === 'string' ? { src: preloadImage } : preloadImage;
-const finalFavicon = faviconUrl ?? '/favicon.svg';
 const finalAppleTouch = appleTouchIconUrl ?? '/apple-touch-icon.png';
 
 const HTML_LANG: Record<string, string> = {
@@ -95,7 +95,12 @@ const jsonLdList = jsonLd
     </script>
 
     <link rel='preload' as='font' type='font/woff2' href={displayFontUrl} crossorigin />
-    <link rel='icon' href={finalFavicon} />
+    {faviconUrl && (
+      <>
+        <link rel='icon' type='image/png' sizes='48x48' href={brandIconPath('icon-48')} />
+        <link rel='icon' type='image/png' sizes='32x32' href={faviconUrl} />
+      </>
+    )}
     <link rel='apple-touch-icon' sizes='180x180' href={finalAppleTouch} />
     <link rel='manifest' href='/site.webmanifest' />
     <meta name='theme-color' content={accentColor} />

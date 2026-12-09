@@ -8,6 +8,8 @@ type Source = 'logo' | 'app';
 
 export const BRAND_ICONS = {
   'icon-32': { size: 32, from: 'app' },
+  /** Google solo acepta en los resultados iconos de 48 px o múltiplos: con 32 cogía otro del dominio. */
+  'icon-48': { size: 48, from: 'app' },
   /** Logo de la cabecera (se ve a ~32 px; 96 cubre pantallas de 3x). */
   'icon-96': { size: 96, from: 'logo' },
   'icon-180': { size: 180, from: 'app' },
@@ -64,4 +66,46 @@ export function createBrandIconRoute({ fetchRestaurantData, img }: Opts) {
   };
 
   return { getStaticPaths, GET };
+}
+
+/** ICO con PNG dentro (32 y 48 px), que lee cualquier navegador y Google. */
+function toIco(pngs: { size: number; data: Buffer }[]): Buffer {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(pngs.length, 4);
+  let offset = 6 + 16 * pngs.length;
+  const entries = pngs.map(({ size, data }) => {
+    const e = Buffer.alloc(16);
+    e.writeUInt8(size >= 256 ? 0 : size, 0);
+    e.writeUInt8(size >= 256 ? 0 : size, 1);
+    e.writeUInt16LE(1, 4);
+    e.writeUInt16LE(32, 6);
+    e.writeUInt32LE(data.length, 8);
+    e.writeUInt32LE(offset, 12);
+    offset += data.length;
+    return e;
+  });
+  return Buffer.concat([header, ...entries, ...pngs.map(p => p.data)]);
+}
+
+/** Para `src/pages/favicon.ico.ts`: `export const { GET } = createFaviconIcoRoute(...)`. */
+export function createFaviconIcoRoute({ fetchRestaurantData, img }: Opts) {
+  const GET: APIRoute = async () => {
+    const { restaurant } = await fetchRestaurantData();
+    const url = img.url(sourceOf(restaurant, 'app'));
+    if (!url) return new Response(null, { status: 404 });
+    const source = await download(url);
+    const pngs = await Promise.all(
+      [32, 48].map(async size => ({
+        size,
+        data: await sharp(source)
+          .resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+          .png({ compressionLevel: 9 })
+          .toBuffer()
+      }))
+    );
+    return new Response(new Uint8Array(toIco(pngs)), { headers: { 'Content-Type': 'image/x-icon' } });
+  };
+  return { GET };
 }
