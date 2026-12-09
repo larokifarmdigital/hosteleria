@@ -325,6 +325,63 @@ section:has(> * [data-reveal='left'], > * [data-reveal='right'], > [data-reveal=
 .reveal:has(:focus-visible), .reveal:focus-visible { opacity: 1; transform: none; }
 .reveal[data-reveal='img']:has(:focus-visible) img { clip-path: inset(0); transform: none; }
 
+/* ═════════════════════════════════════════════════════════════════ MOVIMIENTO CON EL SCROLL
+   Lo que fija secciones o mueve fotos va bajo `html.motion` o dentro de
+   `@supports` + `prefers-reduced-motion: no-preference`: si no, la página es la de siempre.
+*/
+:root { --ease-expo: cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* Parte de un gris con 3,6:1 (texto grande). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scrubbing { view-timeline: --para block; }
+    .scrubbing .sw {
+      animation: word-on linear both;
+      animation-timeline: --para;
+      animation-range: cover calc(12% + var(--p) * 38%) cover calc(18% + var(--p) * 38%);
+    }
+  }
+}
+@keyframes word-on { from { color: #7c8580; } }
+
+/* Profundidad: cada foto sube a su ritmo (`--depth` en px; negativo = más rápida). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-depth] {
+      animation: depth linear both;
+      animation-timeline: view();
+    }
+    [data-parallax] img {
+      scale: 1.12;
+      animation: photo-drift linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@media (max-width: 960px) { [data-depth] { --depth-k: 0.5; } }
+@keyframes depth {
+  from { translate: 0 calc(var(--depth) * var(--depth-k, 1) * 1px); }
+  to { translate: 0 calc(var(--depth) * var(--depth-k, 1) * -1px); }
+}
+@keyframes photo-drift { from { translate: 0 -5%; } to { translate: 0 5%; } }
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-hero-content] {
+      animation: hero-away linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 80vh;
+    }
+  }
+}
+/* Sin bajar la opacidad: el texto sobre la foto perdería contraste mientras aún se lee. */
+@keyframes hero-away { to { translate: 0 -72px; } }
+
+#nav { transition: translate 0.6s var(--ease-expo), background-color 0.3s ease-out, border-color 0.3s ease-out; }
+#nav[data-away='true'] { translate: 0 -110%; transition-timing-function: cubic-bezier(0.55, 0, 1, 0.45), ease-out, ease-out; }
+
+html.viewer-open { overflow: hidden; }
+
 /* ═════════════════════════════════════════════════════════════════ CAMBIO DE PÁGINA
    Entre la portada y las páginas legales: fundido suave en vez de corte seco.
    Es CSS puro (transiciones entre documentos); donde no hay soporte, la

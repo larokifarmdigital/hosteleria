@@ -170,9 +170,11 @@ const ownTitle = tt(sec.platosTitulo);
         {photos.length > 0 && (
           <div class:list={['grid gap-3', photos.length > 1 && 'grid-cols-2']}>
             {photos.map((p, i) => (
-              <figure class:list={['reveal overflow-clip rounded-[var(--radius-card)] bg-surface-2', i === 0 && photos.length === 3 && 'col-span-2']} data-reveal='img' style={`--d:${i * 90}ms`}>
-                <img src={p.img.src} srcset={p.img.srcset} sizes={p.img.sizes} width={p.img.width} height={p.img.height} alt={p.alt} loading='lazy' decoding='async' class:list={['w-full object-cover', i === 0 && photos.length === 3 ? 'aspect-[16/10]' : 'aspect-[4/5]']} />
-              </figure>
+              <div data-depth style={`--depth:${i % 2 ? -36 : 24}`} class:list={[i === 0 && photos.length === 3 && 'col-span-2']}>
+                <figure class='reveal overflow-clip rounded-[var(--radius-card)] bg-surface-2' data-reveal='img' style={`--d:${i * 90}ms`}>
+                  <img src={p.img.src} srcset={p.img.srcset} sizes={p.img.sizes} width={p.img.width} height={p.img.height} alt={p.alt} loading='lazy' decoding='async' class:list={['w-full object-cover', i === 0 && photos.length === 3 ? 'aspect-[16/10]' : 'aspect-[4/5]']} />
+                </figure>
+              </div>
             ))}
           </div>
         )}

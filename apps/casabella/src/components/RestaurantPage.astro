@@ -10,6 +10,7 @@ import HoursScript from './HoursScript.astro';
 import { buildHoursUi } from '../lib/hours';
 import WhatsAppFab from '@hosteleria/ui/components/WhatsAppFab.astro';
 import RevealScript from '@hosteleria/ui/components/RevealScript.astro';
+import MotionScript from './MotionScript.astro';
 
 import Hero from '../sections/Hero.astro';
 import Today from '../sections/Today.astro';
@@ -159,3 +160,4 @@ const waHref = buildWhatsAppHref(whatsappRaw, restaurant.nombre, locale);
 
 {hoursScripts.length > 0 && <HoursScript schedules={hoursScripts} />}
 <RevealScript />
+<MotionScript />

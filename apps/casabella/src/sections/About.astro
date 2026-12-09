@@ -106,13 +106,17 @@ import { accentTitle } from '../lib/title';
     <!-- Una foto, o dos solapadas: la segunda baja y monta sobre la primera. -->
     {images.length > 0 && (
     <div class:list={['relative', images.length > 1 && 'pb-[14%] pr-[12%]']}>
-      <figure data-reveal='img' class:list={['reveal', figureCls, 'aspect-[4/5]']}>
-        <img src={images[0].src} srcset={images[0].srcset} sizes={images[0].sizes} width={images[0].width} height={images[0].height} alt={alts[0] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
-      </figure>
-      {images.length > 1 && (
-        <figure data-reveal='img' style='--d:250ms' class:list={['reveal', figureCls, 'absolute bottom-0 right-0 w-[46%] aspect-square border-[6px] border-bg']}>
-          <img src={images[1].src} srcset={images[1].srcset} sizes={images[1].sizes} width={images[1].width} height={images[1].height} alt={alts[1] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
+      <div data-depth style='--depth:30'>
+        <figure data-reveal='img' data-parallax class:list={['reveal', figureCls, 'aspect-[4/5]']}>
+          <img src={images[0].src} srcset={images[0].srcset} sizes={images[0].sizes} width={images[0].width} height={images[0].height} alt={alts[0] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
         </figure>
+      </div>
+      {images.length > 1 && (
+        <div data-depth style='--depth:-80' class='absolute bottom-0 right-0 w-[46%]'>
+          <figure data-reveal='img' style='--d:250ms' class:list={['reveal', figureCls, 'aspect-square border-[6px] border-bg']}>
+            <img src={images[1].src} srcset={images[1].srcset} sizes={images[1].sizes} width={images[1].width} height={images[1].height} alt={alts[1] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
+          </figure>
+        </div>
       )}
     </div>
     )}

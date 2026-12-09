@@ -48,10 +48,11 @@ const blocks = (await Promise.all((restaurant.bloquesHome ?? [])
   <section id='highlights' aria-labelledby='highlights-title' class:list={['px-(--gap) pb-[clamp(72px,9vw,120px)] bg-surface', single && 'pt-[clamp(8px,2vw,24px)]']}>
     <h2 id='highlights-title' class='sr-only'>{HEADING[locale] ?? HEADING.es}</h2>
     <ul class:list={['mx-auto max-w-[var(--max)] grid list-none gap-6', blocks.length > 1 && 'min-[760px]:grid-cols-2', blocks.length > 2 && 'min-[1100px]:grid-cols-3']}>
-      {blocks.map(b => (
-        <li class='flex flex-col rounded-[var(--radius-card)] bg-bg border border-line overflow-clip'>
+      {blocks.map((b, i) => (
+        <li class='flex' data-depth style={`--depth:${[16, -28, 40][i % 3]}`}>
+          <div class='flex flex-1 flex-col rounded-[var(--radius-card)] bg-bg border border-line overflow-clip'>
           {b.photo && (
-            <div class='relative aspect-[16/10] bg-surface-2 overflow-clip'>
+            <div data-parallax class='relative aspect-[16/10] bg-surface-2 overflow-clip'>
               <img src={b.photo.src} srcset={b.photo.srcset} sizes={b.photo.sizes} width={b.photo.width} height={b.photo.height} alt={b.alt} loading='lazy' decoding='async' class='absolute inset-0 w-full h-full object-cover' />
             </div>
           )}
@@ -70,6 +71,7 @@ const blocks = (await Promise.all((restaurant.bloquesHome ?? [])
                 <Icon svg={b.link.external ? arrowUpRightIcon : arrowRightIcon} size={18} />
               </a>
             )}
+          </div>
           </div>
         </li>
       ))}

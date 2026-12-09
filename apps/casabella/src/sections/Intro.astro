@@ -22,7 +22,7 @@ const paragraphs = t(espacio.manifiestoTexto, locale, defaultLocale)
     <div class='reveal mx-auto max-w-[860px] text-center'>
       {eyebrow && <p class='eyebrow mb-5'>{eyebrow}</p>}
       {paragraphs.map((p, i) => (
-        <p class:list={[
+        <p data-scrub-words={i === 0 ? '' : undefined} class:list={[
           'text-balance',
           i === 0
             ? 'font-serif text-ink text-[clamp(24px,2.6vw,34px)] leading-[1.35] tracking-[-0.01em]'

@@ -251,6 +251,18 @@ const brandHref = mode === 'space' && homeHref ? homeHref : hrefPrefix || '#top'
       addEventListener('scroll', onScroll, { passive: true });
     }
 
+    // Nunca se esconde con el foco dentro ni con el menú móvil o el de idiomas abiertos.
+    let lastY = window.scrollY;
+    addEventListener('scroll', () => {
+      const y = window.scrollY;
+      const busy = nav.contains(document.activeElement) || document.body.classList.contains('overlay-open') || nav.querySelector('details[open]');
+      if (busy || y < 500) { nav.dataset.away = 'false'; lastY = y; return; }
+      if (Math.abs(y - lastY) < 8) return;
+      nav.dataset.away = y > lastY ? 'true' : 'false';
+      lastY = y;
+    }, { passive: true });
+    nav.addEventListener('focusin', () => { nav.dataset.away = 'false'; });
+
     // Marca en el nav la sección que se está leyendo. Este script corre antes de
     // que existan las secciones: hay que esperar al DOM completo.
     document.addEventListener('DOMContentLoaded', () => {

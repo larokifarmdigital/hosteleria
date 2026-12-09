@@ -28,12 +28,12 @@ const sec = restaurant.textosSecciones ?? {};
 const eyebrow = t(sec.galeriaEyebrow, locale, defaultLocale) || c.galleryEyebrow;
 const title = t(sec.galeriaTitulo, locale, defaultLocale) || c.galleryTitle;
 
-const TILE_SIZES = ['(min-width: 768px) 50vw, 100vw', '(min-width: 768px) 25vw, 50vw'];
+const TILE_SIZES = ['(min-width: 961px) 620px, (min-width: 768px) 50vw, 100vw', '(min-width: 961px) 360px, (min-width: 768px) 25vw, 50vw'];
 const photos = (await Promise.all((espacio.galeria ?? []).map(async (image, i) => {
   const url = img.url(image);
   if (!url) return null;
   const [tile, full, thumb] = await Promise.all([
-    i < 5 ? responsive(url, TILE_SIZES[i === 0 ? 0 : 1]) : Promise.resolve(undefined),
+    i < 10 ? responsive(url, TILE_SIZES[i === 0 ? 0 : 1]) : Promise.resolve(undefined),
     responsive(url, '90vw'),
     fixedWidth(url, 160)
   ]);
@@ -48,8 +48,10 @@ const photos = (await Promise.all((espacio.galeria ?? []).map(async (image, i) =
   };
 }))).filter((p): p is NonNullable<typeof p> => Boolean(p));
 const total = photos.length;
-const shown = photos.slice(0, 5);
-const n = shown.length;
+// Móvil y tableta: mosaico de 5. Escritorio: fila horizontal de hasta 10.
+const shown = photos.slice(0, 10);
+const n = Math.min(5, total);
+const nWide = shown.length;
 const cell = (i: number) => {
   if (n === 1) return 'col-span-2 row-span-2 md:col-span-4';
   if (i === 0) return 'col-span-2 row-span-2';
@@ -59,6 +61,7 @@ const cell = (i: number) => {
   return 'col-span-1';
 };
 const more = total - n;
+const moreWide = total - nWide;
 const openLabel = (p: (typeof photos)[number], i: number) =>
   p.video
     ? (p.alt ? fill(c.watchVideo, { alt: p.alt }) : fill(c.openVideo, { n: i + 1, total }))
@@ -67,8 +70,8 @@ import Rich from '@hosteleria/ui/components/Rich.astro';
 ---
 
 {total > 0 && (
-  <section id='gallery' aria-labelledby='gallery-title' class='section-y px-(--gap) bg-surface-2'>
-    <div class='mx-auto max-w-[var(--max)]'>
+  <section id='gallery' aria-labelledby='gallery-title' class='section-y px-(--gap) bg-surface-2' data-hgallery>
+    <div class='hg-sticky mx-auto max-w-[var(--max)]'>
       <div class='reveal flex flex-wrap items-end justify-between gap-6 mb-[clamp(32px,4vw,52px)]'>
         <div>
           <p class='eyebrow mb-4'>{eyebrow}</p>
@@ -83,31 +86,45 @@ import Rich from '@hosteleria/ui/components/Rich.astro';
         )}
       </div>
 
-      <ul class='gallery-grid grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 list-none'>
-        {shown.map((p, i) => (
-          <li class:list={['reveal tile', cell(i)]} data-reveal='img' style={`--d:${i * 80}ms`}>
+      <ul class='gallery-grid grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 list-none' data-hg-track>
+        {shown.map((p, i) => {
+          // Mosaico: la 5.ª lleva «+N». Fila de escritorio: la última. El nombre cambia con ella.
+          const moreNarrow = i === n - 1 && more > 0;
+          const moreWideHere = i === nWide - 1 && moreWide > 0;
+          return (
+          <li class:list={['reveal tile', cell(i), i >= n && 'wide-only']} data-reveal='img' style={`--d:${(i % 5) * 80}ms`}>
             <button
               type='button'
               class='group relative block size-full overflow-clip rounded-[var(--radius-card)] bg-bg cursor-pointer'
               data-gallery-open={i}
-              aria-label={i === n - 1 && more > 0 ? fill(c.morePhotos, { n: total }) : openLabel(p, i)}
               aria-haspopup='dialog'
             >
-              <img src={p.tile?.src ?? p.src} srcset={p.tile?.srcset} sizes={p.tile?.sizes} width={p.tile?.width} height={p.tile?.height} alt={p.alt} loading='lazy' decoding='async' class='size-full object-cover transition-[scale] duration-700 ease-[var(--ease-out)] group-hover:scale-[1.04]' />
-              {i === n - 1 && more > 0 ? (
-                <span class='absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[rgb(8_20_16/0.58)] text-white transition-colors duration-300 group-hover:bg-[rgb(8_20_16/0.45)]' aria-hidden='true'>
+              <span class='sr-only min-[961px]:hidden'>{moreNarrow ? fill(c.morePhotos, { n: total }) : openLabel(p, i)}</span>
+              <span class='sr-only max-[960px]:hidden'>{moreWideHere ? fill(c.morePhotos, { n: total }) : openLabel(p, i)}</span>
+              <img src={p.tile?.src ?? p.src} srcset={p.tile?.srcset} sizes={p.tile?.sizes} width={p.tile?.width} height={p.tile?.height} alt='' loading='lazy' decoding='async' class='size-full object-cover transition-[scale] duration-700 ease-[var(--ease-out)] group-hover:scale-[1.04]' />
+              {i === n - 1 && more > 0 && (
+                <span class='more-narrow absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[rgb(8_20_16/0.58)] text-white transition-colors duration-300 group-hover:bg-[rgb(8_20_16/0.45)]' aria-hidden='true'>
                   <span class='font-serif italic text-[clamp(44px,5vw,68px)] leading-none'>+{more}</span>
                   <Icon svg={squaresFourIcon} size={22} />
                 </span>
-              ) : p.video ? (
+              )}
+              {i === nWide - 1 && moreWide > 0 && (
+                <span class='more-wide absolute inset-0 flex-col items-center justify-center gap-2 bg-[rgb(8_20_16/0.58)] text-white transition-colors duration-300 group-hover:bg-[rgb(8_20_16/0.45)]' aria-hidden='true'>
+                  <span class='font-serif italic text-[clamp(44px,5vw,68px)] leading-none'>+{moreWide}</span>
+                  <Icon svg={squaresFourIcon} size={22} />
+                </span>
+              )}
+              {!(moreNarrow || moreWideHere) && (p.video ? (
                 <span class='play-badge' aria-hidden='true'><Icon svg={playIcon} size={26} /></span>
               ) : (
                 <span class='expand' aria-hidden='true'><Icon svg={arrowsOutIcon} size={18} /></span>
-              )}
+              ))}
             </button>
           </li>
-        ))}
+          );
+        })}
       </ul>
+      <div class='hg-progress' aria-hidden='true'><span data-hg-bar></span></div>
     </div>
 
     <dialog class='viewer' aria-label={c.viewer} data-gallery>
@@ -151,10 +168,36 @@ import Rich from '@hosteleria/ui/components/Rich.astro';
 )}
 
 <style>
+  /* Escritorio: fila horizontal. Sin JS o con movimiento reducido se desliza a mano;
+     con MotionScript (`.hg-on`) la sección se queda fija y la fila avanza al bajar. */
+  .wide-only, .more-wide { display: none; }
+  .hg-progress { display: none; }
+  @media (min-width: 961px) {
+    .wide-only { display: block; }
+    .more-narrow { display: none; }
+    .more-wide { display: flex; }
+    .gallery-grid {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      padding-bottom: 12px;
+    }
+    .gallery-grid > li { flex: none; width: 360px; height: clamp(360px, 52vh, 480px); scroll-snap-align: start; }
+    .gallery-grid > li:first-child { width: 620px; }
+    .gallery-grid > li:nth-child(even) { height: clamp(300px, 44vh, 400px); align-self: end; }
+
+    [data-hgallery].hg-on { padding-block: 0; overflow-x: clip; }
+    /* Arriba deja sitio a la cabecera, que vuelve al subir. */
+    .hg-on .hg-sticky { position: sticky; top: 0; height: 100svh; box-sizing: border-box; padding-top: 100px; display: flex; flex-direction: column; justify-content: center; }
+    .hg-on .gallery-grid { overflow: visible; padding-bottom: 0; will-change: transform; }
+    .hg-on .hg-progress { display: block; height: 2px; margin-top: 28px; background: var(--color-line-strong); }
+    .hg-on .hg-progress span { display: block; height: 100%; background: var(--color-accent); transform: scaleX(0); transform-origin: 0 50%; }
+  }
   .gallery-grid { grid-auto-rows: 160px; }
   @media (min-width: 768px) { .gallery-grid { grid-auto-rows: 240px; } }
   @media (min-width: 1280px) { .gallery-grid { grid-auto-rows: 270px; } }
-  .tile { overflow: clip; border-radius: var(--radius-card); }
+  .tile { border-radius: var(--radius-card); }
 
   .expand {
     position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center;
@@ -269,6 +312,7 @@ import Rich from '@hosteleria/ui/components/Rich.astro';
     document.querySelectorAll('[data-gallery-open]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         opener = btn;
+        document.documentElement.classList.add('viewer-open');
         dialog.showModal();
         show(Number(btn.dataset.galleryOpen), 'open');
       });
@@ -290,6 +334,7 @@ import Rich from '@hosteleria/ui/components/Rich.astro';
       if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1), dx < 0 ? 'next' : 'prev');
     });
     dialog.addEventListener('close', function () {
+      document.documentElement.classList.remove('viewer-open');
       video.pause();
       if (opener) opener.focus();
     });

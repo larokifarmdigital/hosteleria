@@ -82,9 +82,11 @@ import { accentTitle } from '../lib/title';
 <section id='groups' class='section-y px-(--gap)'>
   <div class:list={['mx-auto grid items-center gap-[clamp(40px,7vw,112px)] max-[960px]:grid-cols-1 max-[960px]:gap-10', photo ? 'max-w-[var(--max)] grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]' : 'max-w-[760px] grid-cols-1']}>
     {photo && (
-      <figure data-reveal='img' class='reveal overflow-clip bg-surface-2 rounded-[var(--radius-card)] aspect-[4/5] max-[960px]:aspect-[4/3]'>
-        <img src={photo.src} srcset={photo.srcset} sizes={photo.sizes} width={photo.width} height={photo.height} alt={photoAlt} class='w-full h-full object-cover' loading='lazy' decoding='async' />
-      </figure>
+      <div data-depth style='--depth:40'>
+        <figure data-reveal='img' data-parallax class='reveal overflow-clip bg-surface-2 rounded-[var(--radius-card)] aspect-[4/5] max-[960px]:aspect-[4/3]'>
+          <img src={photo.src} srcset={photo.srcset} sizes={photo.sizes} width={photo.width} height={photo.height} alt={photoAlt} class='w-full h-full object-cover' loading='lazy' decoding='async' />
+        </figure>
+      </div>
     )}
 
     <div class='flex flex-col'>

@@ -93,6 +93,11 @@ const jsonLdList = jsonLd
       })();
     </script>
 
+    <script is:inline>
+      // Las animaciones de entrada solo esconden contenido si hay JS y no se pide reducir movimiento.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
+    </script>
+
     <link rel='preload' as='font' type='font/woff2' href={frauncesUrl} crossorigin />
     <link rel='icon' href={finalFavicon} />
     <link rel='apple-touch-icon' sizes='180x180' href={finalAppleTouch} />
