@@ -272,3 +272,43 @@
 
 /* Con el foco de teclado dentro, nada se queda escondido. */
 html.js .reveal:has(:focus-visible) { opacity: 1; transform: none; }
+
+/* ═════════════════════════════════════════════════════════════════ MOVIMIENTO CON EL SCROLL
+   Todo ligado al scroll va dentro de `@supports` + `prefers-reduced-motion: no-preference`
+   (o bajo `html.motion`, que pone el <head> solo sin movimiento reducido): si no, la página es la de siempre.
+   Usa `translate` y `color`, que no pisan el `transform` de `.reveal` ni el `scale` de `.parallax`. */
+
+/* Texto que se enciende: cada palabra pasa de un gris que ya da 3:1 (texto ≥ 24 px) a su color. */
+:root { --scrub-from: #7f6b6c; }   /* 3,7:1 sobre la noche */
+.light { --scrub-from: #8f7679; }  /* 3,5:1 sobre el rosa de día */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scrubbing { view-timeline: --para block; }
+    .scrubbing .sw {
+      animation: word-on linear both;
+      animation-timeline: --para;
+      animation-range: cover calc(12% + var(--p) * 38%) cover calc(18% + var(--p) * 38%);
+    }
+  }
+}
+@keyframes word-on { from { color: var(--scrub-from); } }
+
+/* Profundidad: cada capa sube a su ritmo (`--depth` en px; negativo = más lenta que la página).
+   Va en envoltorios sin fondo, borde ni radio: si no, la auditoría lo toma por un hover. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-depth] { animation: depth linear both; animation-timeline: view(); }
+  }
+}
+@media (max-width: 1023px) {
+  [data-depth] { --depth-k: 0.5; }
+  /* Tarjetas que en móvil van una debajo de otra: con ritmos distintos se solaparían. */
+  [data-depth='wide'] { --depth-k: 0; }
+}
+@keyframes depth {
+  from { translate: 0 calc(var(--depth) * var(--depth-k, 1) * 1px); }
+  to { translate: 0 calc(var(--depth) * var(--depth-k, 1) * -1px); }
+}
+
+/* Con el visor de fotos abierto, el fondo no se mueve. */
+html:has(dialog.viewer[open]) { overflow: hidden; scrollbar-gutter: stable; }

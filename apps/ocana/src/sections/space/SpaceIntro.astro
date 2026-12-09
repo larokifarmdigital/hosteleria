@@ -24,7 +24,7 @@ const note = tt(espacio.heroNota);
         {statement && (
           <div>
             {eyebrow && <p class='label reveal mb-5'>{eyebrow}</p>}
-            <p class='display reveal text-[clamp(30px,3.4vw,46px)] font-normal leading-[1.22]'><Rich text={statement} /></p>
+            <p class='display reveal text-[clamp(30px,3.4vw,46px)] font-normal leading-[1.22]' data-scrub-words><Rich text={statement} /></p>
           </div>
         )}
         <div class='reveal' style='--i:1'>

@@ -42,8 +42,10 @@ const photos = (await Promise.all(
   })
 )).filter(p => p.src);
 const total = photos.length;
-const shown = photos.slice(0, 5);
-const n = shown.length;
+// Móvil y tableta: mosaico de 5. Escritorio: fila horizontal de hasta 10 (fijada al bajar si hay movimiento).
+const shown = photos.slice(0, 10);
+const n = Math.min(5, total);
+const nWide = shown.length;
 const cell = (i: number) => {
   if (n === 1) return 'col-span-2 row-span-2 md:col-span-4';
   if (i === 0) return 'col-span-2 row-span-2';
@@ -53,14 +55,15 @@ const cell = (i: number) => {
   return 'col-span-1';
 };
 const more = total - n;
+const moreWide = total - nWide;
 const openLabel = (p: (typeof photos)[number], i: number) =>
   p.video ? (p.alt ? fill(c.watchVideo, { alt: p.alt }) : fill(c.openVideo, { n: i + 1, total })) : fill(c.openPhoto, { n: i + 1, total });
 ---
 
 {
   total > 0 && (
-    <section id='galeria' aria-labelledby='gallery-title' class='py-24 md:py-32'>
-      <div class='wrap'>
+    <section id='galeria' aria-labelledby='gallery-title' class='py-24 md:py-32' data-hgallery>
+      <div class='hg-sticky wrap'>
         <div class='flex flex-wrap items-end justify-between gap-6'>
           <div>
             {galleryEyebrow && <p class='mb-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-accent'>{galleryEyebrow}</p>}
@@ -73,31 +76,45 @@ const openLabel = (p: (typeof photos)[number], i: number) =>
             </button>
           )}
         </div>
-        <ul class='gallery-grid mt-12 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4'>
-          {shown.map((p, i) => (
-            <li class:list={['reveal-img card', cell(i)]} style={`--i:${i}`}>
-              <button
-                type='button'
-                class='zoom group relative block size-full'
-                data-gallery-open={i}
-                aria-label={i === n - 1 && more > 0 ? fill(c.seeAllPhotos, { total }) : openLabel(p, i)}
-                aria-haspopup='dialog'
-              >
-                <Photo image={p.image} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={i === 0 ? 1280 : 800} class='size-full object-cover' sizes={i === 0 ? '(min-width: 768px) 50vw, 100vw' : '(min-width: 768px) 25vw, 50vw'} />
-                {i === n - 1 && more > 0 ? (
-                  <span class='absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[rgb(20_11_15/0.6)] text-ink transition-colors duration-300 group-hover:bg-[rgb(20_11_15/0.45)]' aria-hidden='true'>
-                    <span class='display text-[clamp(48px,5vw,72px)] italic leading-none'>+{more}</span>
-                    <Icon svg={squaresFourIcon} size={22} />
-                  </span>
-                ) : p.video ? (
-                  <span class='play-badge' aria-hidden='true'><Icon svg={playIcon} size={26} /></span>
-                ) : (
-                  <span class='expand' aria-hidden='true'><Icon svg={arrowsOutIcon} size={18} /></span>
-                )}
-              </button>
-            </li>
-          ))}
+        <ul class='gallery-grid mt-12 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4' data-hg-track>
+          {shown.map((p, i) => {
+            // Mosaico: la 5.ª lleva «+N». Fila de escritorio: la última. El nombre cambia con ella.
+            const moreNarrow = i === n - 1 && more > 0;
+            const moreWideHere = i === nWide - 1 && moreWide > 0;
+            return (
+              <li class:list={['reveal-img card', cell(i), i >= n && 'wide-only']} style={`--i:${i % 5}`}>
+                <button
+                  type='button'
+                  class='zoom group relative block size-full'
+                  data-gallery-open={i}
+                  aria-haspopup='dialog'
+                >
+                  <span class='sr-only min-[961px]:hidden'>{moreNarrow ? fill(c.seeAllPhotos, { total }) : openLabel(p, i)}</span>
+                  <span class='sr-only max-[960px]:hidden'>{moreWideHere ? fill(c.seeAllPhotos, { total }) : openLabel(p, i)}</span>
+                  <Photo image={p.image} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={i === 0 ? 1280 : 800} class='size-full object-cover' sizes={i === 0 ? '(min-width: 961px) 620px, (min-width: 768px) 50vw, 100vw' : '(min-width: 961px) 360px, (min-width: 768px) 25vw, 50vw'} />
+                  {moreNarrow && (
+                    <span class='more-narrow absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[rgb(20_11_15/0.6)] text-ink transition-colors duration-300 group-hover:bg-[rgb(20_11_15/0.45)]' aria-hidden='true'>
+                      <span class='display text-[clamp(48px,5vw,72px)] italic leading-none'>+{more}</span>
+                      <Icon svg={squaresFourIcon} size={22} />
+                    </span>
+                  )}
+                  {moreWideHere && (
+                    <span class='more-wide absolute inset-0 flex-col items-center justify-center gap-2 bg-[rgb(20_11_15/0.6)] text-ink transition-colors duration-300 group-hover:bg-[rgb(20_11_15/0.45)]' aria-hidden='true'>
+                      <span class='display text-[clamp(48px,5vw,72px)] italic leading-none'>+{moreWide}</span>
+                      <Icon svg={squaresFourIcon} size={22} />
+                    </span>
+                  )}
+                  {!(moreNarrow || moreWideHere) && (p.video ? (
+                    <span class='play-badge' aria-hidden='true'><Icon svg={playIcon} size={26} /></span>
+                  ) : (
+                    <span class='expand' aria-hidden='true'><Icon svg={arrowsOutIcon} size={18} /></span>
+                  ))}
+                </button>
+              </li>
+            );
+          })}
         </ul>
+        <div class='hg-progress' aria-hidden='true'><span data-hg-bar></span></div>
       </div>
 
       <dialog class='viewer' aria-label={c.gallery} data-gallery>
@@ -142,6 +159,44 @@ const openLabel = (p: (typeof photos)[number], i: number) =>
 }
 
 <style>
+  /* Escritorio: fila horizontal. Sin JS o con movimiento reducido se desliza a mano;
+     con MotionScript (`.hg-on`) la sección se queda fija y la fila avanza al bajar. */
+  .wide-only, .more-wide, .hg-progress { display: none; }
+  @media (min-width: 961px) {
+    .wide-only { display: block; }
+    .more-narrow { display: none; }
+    .more-wide { display: flex; }
+    .gallery-grid {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      padding-bottom: 12px;
+      scrollbar-color: var(--color-line-strong) transparent;
+    }
+    /* Sin JS, Tab no desplaza la fila si la foto ya asoma: el margen la trae entera. */
+    .gallery-grid { scroll-padding-inline-end: 380px; }
+    /* El alto sale del que queda bajo la cabecera y el título: en ventanas bajas cabe entera. */
+    .gallery-grid > li { flex: none; width: 360px; height: clamp(240px, calc(100svh - 300px), 480px); scroll-snap-align: start; }
+    .gallery-grid > li:first-child { width: 620px; }
+    .gallery-grid > li:nth-child(even) { height: clamp(200px, calc(100svh - 360px), 400px); align-self: end; }
+
+    /* `clip` y no `hidden`: con `hidden` el sticky deja de pegarse. Las fotos llegan al borde de la ventana. */
+    [data-hgallery].hg-on { padding-block: 0; overflow-x: clip; }
+    /* Arriba deja sitio a la cabecera, que vuelve al subir. */
+    .hg-on .hg-sticky { position: sticky; top: 0; height: 100svh; padding-top: calc(var(--header-h) + 28px); display: flex; flex-direction: column; justify-content: safe center; }
+    .hg-on .gallery-grid { overflow: visible; padding-bottom: 0; will-change: transform; }
+    .hg-on .hg-progress { display: block; height: 2px; margin-top: 28px; background: var(--color-line); border-radius: 2px; }
+    .hg-on .hg-progress span { display: block; height: 100%; background: var(--color-accent); transform: scaleX(0); transform-origin: 0 50%; }
+  }
+  /* El `li` recorta y la foto (con `scale`) pinta encima del `outline`: el anillo va en una capa
+     por encima de la foto, en dos tonos para que se vea sobre cualquier fotografía. */
+  .gallery-grid button:focus-visible { outline-offset: -4px; }
+  .gallery-grid button:focus-visible::after {
+    content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 0 0 3px var(--color-ink), inset 0 0 0 5px #120a0d;
+  }
+
   .gallery-grid { grid-auto-rows: 160px; }
   @media (min-width: 768px) { .gallery-grid { grid-auto-rows: 240px; } }
   @media (min-width: 1280px) { .gallery-grid { grid-auto-rows: 280px; } }

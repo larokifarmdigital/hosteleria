@@ -1,0 +1,111 @@
+---
+// Animaciones ligadas al scroll: texto que se enciende y galería horizontal fijada (escritorio).
+// Solo actúa con `html.motion` (lo pone el <head> si no se pide reducir movimiento): sin JS
+// o con movimiento reducido la página es la de siempre (la fila de la galería se desliza a mano).
+---
+
+<script is:inline>
+  (function () {
+    var root = document.documentElement;
+    var gallery = document.querySelector('[data-hgallery]');
+    var track = gallery && gallery.querySelector('[data-hg-track]');
+
+    // Fila de la galería con scroll propio (sin animación): la foto enfocada, entera a la vista.
+    if (track) {
+      track.addEventListener('focusin', function (e) {
+        if (gallery.classList.contains('hg-on')) return;
+        var li = e.target.closest('li');
+        if (!li) return;
+        var r = li.getBoundingClientRect(), box = track.getBoundingClientRect();
+        // Al inicio de la foto, que es punto de imán: si no, el imán la devuelve a medias.
+        if (r.left < box.left || r.right > box.right) track.scrollLeft += r.left - box.left;
+      });
+    }
+
+    if (!root.classList.contains('motion')) return;
+
+    // Texto que se enciende: parte el párrafo en palabras (respeta <em>/<strong>);
+    // los espacios quedan como texto suelto para que el lector de pantalla lea igual.
+    if (CSS.supports('animation-timeline: view()')) {
+      document.querySelectorAll('[data-scrub-words]').forEach(function (el) {
+        var spans = [];
+        var walk = function (node) {
+          Array.prototype.slice.call(node.childNodes).forEach(function (child) {
+            if (child.nodeType === 1) return walk(child);
+            if (child.nodeType !== 3 || !child.textContent.trim()) return;
+            var frag = document.createDocumentFragment();
+            child.textContent.split(/(\s+)/).forEach(function (part) {
+              if (!part) return;
+              if (/^\s+$/.test(part)) return frag.append(' ');
+              var s = document.createElement('span');
+              s.className = 'sw';
+              s.textContent = part;
+              spans.push(s);
+              frag.append(s);
+            });
+            child.replaceWith(frag);
+          });
+        };
+        walk(el);
+        spans.forEach(function (s, i) { s.style.setProperty('--p', String(i / Math.max(1, spans.length - 1))); });
+        el.classList.add('scrubbing');
+      });
+    }
+
+    // Galería en horizontal: la sección se queda fija y las fotos avanzan de lado al bajar.
+    if (!gallery || !track) return;
+    var bar = gallery.querySelector('[data-hg-bar]');
+    // En ventanas muy bajas no se fija: no cabrían título, fotos y barra.
+    var wide = matchMedia('(min-width: 961px) and (min-height: 560px)');
+    var top = 0, dist = 0, span = 1, ticking = false;
+    var paint = function () {
+      ticking = false;
+      var p = Math.min(1, Math.max(0, (window.scrollY - top) / span));
+      track.style.transform = 'translate3d(' + (-p * dist) + 'px, 0, 0)';
+      if (bar) bar.style.transform = 'scaleX(' + p + ')';
+    };
+    var off = function () {
+      gallery.classList.remove('hg-on');
+      gallery.style.height = '';
+      track.style.transform = '';
+    };
+    var measure = function () {
+      if (!wide.matches) return off();
+      gallery.classList.add('hg-on');
+      // Sin vaciar antes el alto: la página encogería y el scroll saltaría.
+      dist = Math.max(0, track.scrollWidth - track.clientWidth);
+      // Si casi todo cabe, no merece fijar la sección: fila normal.
+      if (dist < 120) return off();
+      gallery.style.height = (window.innerHeight + dist) + 'px';
+      top = gallery.getBoundingClientRect().top + window.scrollY;
+      span = Math.max(1, gallery.offsetHeight - window.innerHeight);
+      paint();
+    };
+    addEventListener('scroll', function () {
+      if (!ticking && gallery.classList.contains('hg-on')) { ticking = true; requestAnimationFrame(paint); }
+    }, { passive: true });
+    addEventListener('resize', measure);
+    addEventListener('load', measure);
+    wide.addEventListener('change', measure);
+    measure();
+    // Las pestañas de la carta (encima) cambian de alto: la posición de la galería también.
+    if ('ResizeObserver' in window) {
+      var queued = false, lastH = document.body.offsetHeight;
+      new ResizeObserver(function () {
+        var h = document.body.offsetHeight;
+        if (queued || h === lastH) return;
+        queued = true;
+        requestAnimationFrame(function () { queued = false; measure(); lastH = document.body.offsetHeight; });
+      }).observe(document.body);
+    }
+
+    // Con Tab, la foto enfocada podría estar fuera de la pantalla: se lleva el scroll hasta ella.
+    track.addEventListener('focusin', function (e) {
+      if (!gallery.classList.contains('hg-on')) return;
+      var tile = e.target.closest('li');
+      if (!tile) return;
+      var p = Math.min(1, Math.max(0, (tile.offsetLeft - 24) / Math.max(1, dist)));
+      window.scrollTo({ top: top + p * span, behavior: 'instant' });
+    });
+  })();
+</script>

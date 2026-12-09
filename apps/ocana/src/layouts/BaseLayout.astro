@@ -2,6 +2,7 @@
 import { socialImage, socialJsonLd } from '@hosteleria/seo/socialImage';
 import '../styles/global.css';
 import { accentColor } from '../lib/theme';
+import MotionScript from '../components/MotionScript.astro';
 
 interface Hreflang {
   locale: string;
@@ -81,6 +82,8 @@ const jsonLdList = jsonLd
     <meta name='viewport' content='width=device-width, initial-scale=1.0' />
     <!-- Con JS, las secciones entran al aparecer; sin él, todo se ve desde el principio. -->
     <script is:inline>document.documentElement.classList.add('js');</script>
+    <!-- Lo que fija secciones o se enciende con el scroll solo actúa con `motion` (sin movimiento reducido). -->
+    <script is:inline>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');</script>
 
     <link rel='icon' href={finalFavicon} type={finalFavicon.endsWith('.svg') ? 'image/svg+xml' : 'image/png'} sizes={finalFavicon.endsWith('.svg') ? 'any' : '32x32'} />
     <link rel='apple-touch-icon' sizes='180x180' href={finalAppleTouch} />
@@ -149,5 +152,6 @@ const jsonLdList = jsonLd
         els.forEach(function (el) { io.observe(el); });
       })();
     </script>
+    <MotionScript />
   </body>
 </html>

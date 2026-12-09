@@ -63,8 +63,10 @@ import SplitText from '../../components/SplitText.astro';
           {more.length > 0 && (
             <div class='mt-14 grid grid-cols-2 gap-4'>
               {more.slice(0, 2).map((image, i) => (
-                <div class='reveal-img card' style={`--i:${i}`}>
-                  <Photo image={image} locale={locale} defaultLocale={defaultLocale} maxWidth={1024} sizes='(min-width: 768px) 40vw, 100vw' class='aspect-[4/3] w-full object-cover' />
+                <div data-depth style={`--depth:${[24, -40][i]}`}>
+                  <div class='reveal-img card' style={`--i:${i}`}>
+                    <Photo image={image} locale={locale} defaultLocale={defaultLocale} maxWidth={1024} sizes='(min-width: 768px) 40vw, 100vw' class='aspect-[4/3] w-full object-cover' />
+                  </div>
                 </div>
               ))}
             </div>
