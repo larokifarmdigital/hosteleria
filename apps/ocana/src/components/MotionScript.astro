@@ -55,8 +55,8 @@
     // Galería en horizontal: la sección se queda fija y las fotos avanzan de lado al bajar.
     if (!gallery || !track) return;
     var bar = gallery.querySelector('[data-hg-bar]');
-    // En ventanas muy bajas no se fija: no cabrían título, fotos y barra.
-    var wide = matchMedia('(min-width: 961px) and (min-height: 560px)');
+    // No se fija en ventanas muy bajas (no cabrían título, fotos y barra) ni muy altas (hueco enorme).
+    var wide = matchMedia('(min-width: 961px) and (min-height: 560px) and (max-height: 1100px)');
     var top = 0, dist = 0, span = 1, ticking = false;
     var paint = function () {
       ticking = false;

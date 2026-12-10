@@ -30,7 +30,7 @@ const dir = restaurant.direccion ?? {};
 const place = [dir.calle?.split(',')[0], dir.ciudad].filter(Boolean).join(' · ');
 ---
 
-<section class='relative isolate flex min-h-[100svh] items-end overflow-hidden' aria-labelledby='hero-title'>
+<section class='relative isolate flex min-h-[min(100svh,1080px)] items-end overflow-hidden' aria-labelledby='hero-title'>
   <div class='hero-drift absolute inset-0 -z-10'>
     <Photo image={image} locale={locale} defaultLocale={defaultLocale} priority maxWidth={2000} class='hero-img size-full object-cover' sizes='100vw' />
     {hasVideo && <HeroVideo image={image} id='home-hero-video' locale={locale} defaultLocale={defaultLocale} class='hero-img absolute inset-0 size-full object-cover' />}

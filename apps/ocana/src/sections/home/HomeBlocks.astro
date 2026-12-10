@@ -71,7 +71,7 @@ import SplitText from '../../components/SplitText.astro';
       </section>
     ) : b.layout === 'bleed' ? (
       <section aria-labelledby={b.id} class='wrap py-6'>
-        <div class='reveal-img parallax card relative isolate flex min-h-[80svh] items-end'>
+        <div class='reveal-img parallax card relative isolate flex min-h-[min(80svh,760px)] items-end'>
         <div class='absolute inset-0 -z-10'>
           <Photo image={b.image} locale={locale} defaultLocale={defaultLocale} maxWidth={1600} sizes='(min-width: 1024px) 60vw, 100vw' class='size-full object-cover' />
           <div class='absolute inset-0 bg-[linear-gradient(to_top,rgb(20_11_15/0.9),rgb(20_11_15/0.25)_60%,transparent)]' />

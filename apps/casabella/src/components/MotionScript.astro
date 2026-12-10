@@ -51,7 +51,8 @@
     const track = gallery?.querySelector('[data-hg-track]');
     const bar = gallery?.querySelector('[data-hg-bar]');
     if (gallery && track) {
-      const wide = matchMedia('(min-width: 961px)');
+      // Con ventanas muy altas (zoom alejado, monitores grandes) fijarla deja un hueco enorme: fila normal.
+      const wide = matchMedia('(min-width: 961px) and (max-height: 1100px)');
       let top = 0, dist = 0, span = 1, ticking = false;
       const paint = () => {
         ticking = false;

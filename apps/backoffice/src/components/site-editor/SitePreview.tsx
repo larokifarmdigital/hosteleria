@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, Eye, Loader2, RotateCw, X } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Eye, Loader2, RotateCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api/browser';
 import { ApiError } from '@/lib/api';
@@ -15,7 +15,8 @@ import { useEditor, useFlushAll } from './EditorContext';
 /** Web real del restaurante (`/preview/`, con el borrador) junto al editor; se recarga al guardar. */
 
 const OPEN_KEY = 'bo-preview-open';
-const DESKTOP_WIDTH = 1280;
+// Alto fijo de portátil: con alto libre, las secciones de 100vh salen altísimas en paneles estrechos.
+const DESKTOP = { w: 1280, h: 800 };
 
 const PreviewOpen = createContext<{ open: boolean; setOpen: (v: boolean) => void } | null>(null);
 
@@ -73,7 +74,7 @@ export function SitePreview() {
   if (wide) {
     return (
       <aside aria-label="Vista previa de la web" className="sticky top-[calc(var(--header-h)+16px)] h-[calc(100vh-var(--header-h)-32px)] max-xl:hidden">
-        <PreviewFrame onClose={() => setOpen(false)} />
+        <PreviewFrame />
       </aside>
     );
   }
@@ -88,14 +89,14 @@ export function SitePreview() {
           className="fixed inset-2 z-50 focus:outline-none sm:inset-4"
         >
           <Dialog.Title className="sr-only">Vista previa de la web</Dialog.Title>
-          <PreviewFrame onClose={() => setOpen(false)} />
+          <PreviewFrame onBack={() => setOpen(false)} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
   );
 }
 
-function PreviewFrame({ onClose }: { onClose: () => void }) {
+function PreviewFrame({ onBack }: { onBack?: () => void }) {
   const { restaurant } = useEditor();
   const flushAll = useFlushAll();
   const qc = useQueryClient();
@@ -160,17 +161,28 @@ function PreviewFrame({ onClose }: { onClose: () => void }) {
     return () => ro.disconnect();
   }, []);
 
-  // En escritorio la web se pinta a 1280 px y se reduce.
-  const scale = device === 'desktop' && boxSize.w ? Math.min(1, boxSize.w / DESKTOP_WIDTH) : 1;
+  // Se reduce por ancho y por alto para que la pantalla quepa entera.
+  const scale = device === 'desktop' && boxSize.w ? Math.min(1, boxSize.w / DESKTOP.w, boxSize.h / DESKTOP.h) : 1;
   const frameStyle = device === 'desktop'
-    ? { width: DESKTOP_WIDTH, height: boxSize.h / scale, transform: `scale(${scale})`, transformOrigin: '0 0' }
+    ? {
+        width: DESKTOP.w,
+        height: DESKTOP.h,
+        transform: `scale(${scale})`,
+        transformOrigin: '0 0',
+        left: Math.max(0, (boxSize.w - DESKTOP.w * scale) / 2)
+      }
     : { width: Math.min(390, boxSize.w), height: '100%' };
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] shadow-[var(--shadow-md)]">
       <div className="flex flex-wrap items-center gap-2 border-b border-[color:var(--color-border)] p-2.5">
-        <p className="m-0 mr-auto pl-1.5 text-[14px] font-semibold" title="Con los cambios sin publicar">Vista previa</p>
-        <Segmented size="sm" label="Tamaño de la vista previa" value={device} onChange={v => setDevice(v)} options={[{ value: 'mobile', label: 'Móvil' }, { value: 'desktop', label: 'Escritorio' }]} />
+        {onBack && (
+          <button type="button" onClick={onBack} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[color:var(--color-border-strong)] bg-transparent pl-2.5 pr-3.5 text-[14px] font-semibold text-[color:var(--color-ink-soft)] transition-colors hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-ink)]">
+            <ArrowLeft aria-hidden className="h-4 w-4" />Volver
+          </button>
+        )}
+        <p className={cn('m-0 mr-auto text-[14px] font-semibold', !onBack && 'pl-1.5')} title="Con los cambios sin publicar">Vista previa</p>
+        <Segmented size="sm" className="max-sm:order-last max-sm:w-full max-sm:[&>[role=radio]]:flex-1 max-sm:[&>[role=radio]]:justify-center" label="Tamaño de la vista previa" value={device} onChange={v => setDevice(v)} options={[{ value: 'mobile', label: 'Móvil' }, { value: 'desktop', label: 'Escritorio' }]} />
         <button type="button" onClick={reload} aria-label="Actualizar la vista previa" title="Actualizar" className={TOOL}>
           <RotateCw aria-hidden className="h-4 w-4" />
         </button>
@@ -179,9 +191,6 @@ function PreviewFrame({ onClose }: { onClose: () => void }) {
             <ExternalLink aria-hidden className="h-4 w-4" />
           </a>
         )}
-        <button type="button" onClick={onClose} aria-label="Cerrar la vista previa" title="Cerrar" className={TOOL}>
-          <X aria-hidden className="h-4 w-4" />
-        </button>
       </div>
       <div ref={box} className="relative flex min-h-0 flex-1 justify-center overflow-hidden bg-[color:var(--color-well)]">
         {error ? (
@@ -193,7 +202,7 @@ function PreviewFrame({ onClose }: { onClose: () => void }) {
             title={`Vista previa de la web de ${restaurant.name}`}
             onLoad={() => setLoading(false)}
             style={frameStyle}
-            className={cn('block flex-shrink-0 border-0 bg-white', device === 'desktop' ? 'absolute left-0 top-0' : '')}
+            className={cn('block flex-shrink-0 border-0 bg-white', device === 'desktop' ? 'absolute top-0 rounded-[6px] shadow-[var(--shadow-md)]' : '')}
           />
         ) : null}
         {loading && !error && (

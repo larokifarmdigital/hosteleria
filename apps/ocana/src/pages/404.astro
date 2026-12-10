@@ -53,7 +53,7 @@ const texts = Object.fromEntries(
     path='/'
     booking={booking}
   />
-  <main id='main' class='flex min-h-[80svh] items-center pb-24 pt-[calc(var(--header-h)+64px)]'>
+  <main id='main' class='flex min-h-[min(80svh,760px)] items-center pb-24 pt-[calc(var(--header-h)+64px)]'>
     <div class='wrap max-w-[760px]'>
       <p class='display text-[clamp(96px,16vw,180px)] italic leading-none text-accent'>404</p>
       <h1 class='display mt-6 text-[clamp(36px,4.6vw,56px)]' data-404='title'>{c.notFoundTitle}</h1>
