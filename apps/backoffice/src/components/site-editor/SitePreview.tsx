@@ -15,7 +15,7 @@ import { useEditor, useFlushAll } from './EditorContext';
 /** Web real del restaurante (`/preview/`, con el borrador) junto al editor; se recarga al guardar. */
 
 const OPEN_KEY = 'bo-preview-open';
-// Alto fijo de portátil: con alto libre, las secciones de 100vh salen altísimas en paneles estrechos.
+// Ancho de portátil; el alto llena el panel (con un alto fijo quedaba un hueco vacío debajo).
 const DESKTOP = { w: 1280, h: 800 };
 
 const PreviewOpen = createContext<{ open: boolean; setOpen: (v: boolean) => void } | null>(null);
@@ -161,12 +161,11 @@ function PreviewFrame({ onBack }: { onBack?: () => void }) {
     return () => ro.disconnect();
   }, []);
 
-  // Se reduce por ancho y por alto para que la pantalla quepa entera.
-  const scale = device === 'desktop' && boxSize.w ? Math.min(1, boxSize.w / DESKTOP.w, boxSize.h / DESKTOP.h) : 1;
+  const scale = device === 'desktop' && boxSize.w ? Math.min(1, boxSize.w / DESKTOP.w) : 1;
   const frameStyle = device === 'desktop'
     ? {
         width: DESKTOP.w,
-        height: DESKTOP.h,
+        height: Math.max(DESKTOP.h, boxSize.h / scale),
         transform: `scale(${scale})`,
         transformOrigin: '0 0',
         left: Math.max(0, (boxSize.w - DESKTOP.w * scale) / 2)
@@ -192,7 +191,7 @@ function PreviewFrame({ onBack }: { onBack?: () => void }) {
           </a>
         )}
       </div>
-      <div ref={box} className="relative flex min-h-0 flex-1 justify-center overflow-hidden bg-[color:var(--color-well)]">
+      <div ref={box} className="relative flex min-h-0 flex-1 justify-center overflow-hidden overscroll-contain bg-[color:var(--color-well)]">
         {error ? (
           <p role="alert" className="m-auto max-w-[36ch] p-6 text-center text-[14px] text-[color:var(--color-danger)]">{error}</p>
         ) : src ? (
@@ -202,7 +201,7 @@ function PreviewFrame({ onBack }: { onBack?: () => void }) {
             title={`Vista previa de la web de ${restaurant.name}`}
             onLoad={() => setLoading(false)}
             style={frameStyle}
-            className={cn('block flex-shrink-0 border-0 bg-white', device === 'desktop' ? 'absolute top-0 rounded-[6px] shadow-[var(--shadow-md)]' : '')}
+            className={cn('block flex-shrink-0 border-0 bg-white', device === 'desktop' ? 'absolute top-0' : '')}
           />
         ) : null}
         {loading && !error && (

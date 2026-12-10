@@ -181,10 +181,10 @@ const jsonLdList = jsonLd && !preview
           // En el panel: sin franja; avisa al backoffice de la página y conserva el scroll al recargar.
           if (window.top === window.self) return;
           document.documentElement.classList.add('in-panel');
-          var key = 'preview-scroll:' + location.pathname;
+          var key = 'preview-scroll:' + innerWidth + location.pathname; // Móvil y escritorio guardan cada uno su posición.
           try {
             var y = Number(sessionStorage.getItem(key));
-            if (y) addEventListener('load', function () { scrollTo(0, y); });
+            if (y) addEventListener('load', function () { if (!scrollY) scrollTo(0, y); }); // Sin pisar el scroll de quien ya bajó.
             addEventListener('pagehide', function () { sessionStorage.setItem(key, String(scrollY)); });
           } catch (e) {}
           parent.postMessage({ type: 'site-preview', href: location.href }, '*');
