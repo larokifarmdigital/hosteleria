@@ -51,7 +51,7 @@ export function DataTab({ show, i18n, localeTabs, isAdmin }: Pick<TabProps, 'i18
         </div>
       </Section>
 
-      <Section title="Teléfono y correo" description="Con lo que te pueden llamar o escribir.">
+      <Section title="Teléfono y correo">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {text('r-phone', 'Teléfono', 'contact.phone', errors.contact?.phone?.message, { type: 'tel', inputMode: 'tel', required: needsPhone, warning: needsPhone ? 'Pon un teléfono o un WhatsApp: hace falta para poder publicar.' : undefined })}
           {text('r-whatsapp', 'WhatsApp', 'contact.whatsapp', errors.contact?.whatsapp?.message, { type: 'tel', inputMode: 'tel', hint: 'Con prefijo de país, por ejemplo +34 600 000 000.' })}

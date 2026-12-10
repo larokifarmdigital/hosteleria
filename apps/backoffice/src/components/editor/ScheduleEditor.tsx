@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { AlertTriangle, ChevronDown, Copy, Plus, Trash2 } from 'lucide-react';
-import { Button } from '@/components/shared/Button';
+import { AlertTriangle, ChevronDown, Copy, Trash2 } from 'lucide-react';
+import { Button, AddButton } from '@/components/shared/Button';
 import { SWITCH_INPUT } from '@/components/ui/inputs';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { DAY_LABEL, closesNextDay, type ScheduleValues } from '@/lib/forms/schedule';
@@ -162,15 +162,7 @@ export function ScheduleEditor() {
                   </div>
 
                   {shifts.length < MAX_SHIFTS && (
-                    <button
-                      type="button"
-                      aria-label={`Añadir otro horario al ${label.toLowerCase()}`}
-                      onClick={() => setShifts(i, [...shifts, { ...SEED[shifts.length] }])}
-                      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-dashed border-[color:var(--color-control)] bg-transparent text-[13px] font-medium text-[color:var(--color-ink-soft)] transition-colors hover:border-[color:var(--color-accent)] hover:bg-[color:var(--color-accent-soft)] hover:text-[color:var(--color-accent-fg)] sm:h-9"
-                    >
-                      <Plus aria-hidden className="h-3.5 w-3.5" />
-                      Añadir otro horario
-                    </button>
+                    <AddButton label={`Añadir otro horario al ${label.toLowerCase()}`} onClick={() => setShifts(i, [...shifts, { ...SEED[shifts.length] }])} />
                   )}
 
                   <div className="flex flex-wrap items-center gap-1">

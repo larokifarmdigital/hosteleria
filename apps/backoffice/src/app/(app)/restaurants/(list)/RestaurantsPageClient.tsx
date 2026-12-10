@@ -12,7 +12,8 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { StatePill, restaurantPublication } from '@/components/shared/StatePill';
 import { Table, Td } from '@/components/shared/Table';
 import { formatDate } from '@/lib/utils';
-import { Kpi } from '@/components/shared/Kpi';
+import { Kpi, KPI_GRID } from '@/components/shared/Kpi';
+import { cn } from '@/lib/utils';
 import { Segmented } from '@/components/ui/Segmented';
 import { UnderlineTabs } from '@/components/ui/UnderlineTabs';
 import { TextInput } from '@/components/ui/inputs';
@@ -100,7 +101,8 @@ export function RestaurantsPageClient() {
           onSelect={id => setView(id as 'all' | 'changes')}
           tabs={[{ id: 'all', label: 'Todos', count: restaurants.length }, { id: 'changes', label: 'Con cambios', count: withChanges.length }]}
         />
-        <div role="region" aria-label="Cifras" tabIndex={0} className="-mx-4 mb-[18px] flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-[18px] sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-4">
+        {/* Oculto en móvil: los filtros ya llevan sus números. */}
+      <div role="region" aria-label="Cifras" className={cn(KPI_GRID, 'max-sm:hidden')}>
           <Kpi label="Restaurantes" value={restaurants.length} hint={`${published} con la web publicada`} />
           <Kpi label="Cambios sin publicar" value={withChanges.length} hint={withChanges.length ? withChanges.map(r => r.name).join(', ') : 'Todas las webs al día'} />
           <Kpi label="Espacios" value={spaces} hint={`${restaurants.filter(r => r.spacesCount > 1).length} con varios espacios`} />

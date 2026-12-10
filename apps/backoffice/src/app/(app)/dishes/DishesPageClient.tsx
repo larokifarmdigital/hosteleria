@@ -10,7 +10,7 @@ import { MenuDesk } from '@/components/menu/MenuDesk';
 import { PartDialog, type BuiltInPart } from '@/components/menu/PartDialog';
 import { WineSheet } from '@/components/menu/WineSheet';
 import { categoryLabel, type MenuCategory, type MenuKind, type MenuRow, type MenuScope, type RemovedMenuRow } from '@/components/menu/types';
-import { Button } from '@/components/shared/Button';
+import { Button, AddButton } from '@/components/shared/Button';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { QueryBoundary } from '@/components/shared/QueryBoundary';
@@ -24,7 +24,7 @@ import { formatPrice } from '@/lib/forms/price';
 import { missingLocales } from '@/lib/forms/translations';
 import {
   useDeleteDishCategory, useDeleteWineCategory, useDishCategories, useDishes, useLanguages, useMediaList, useMenuParts, useRemoveMenuPart,
-  useReorderMenu, useReorderMenuParts, useRestaurants, useRestorePublishedRow, useSetDishActive, useSetWineActive, useSiteChanges, useSpaces,
+  useReorderMenu, useReorderMenuParts, useRestaurants, useRestorePublishedRow, useSetDishActive, useUpdateDish, useSetWineActive, useSiteChanges, useSpaces,
   useWineCategories, useWines
 } from '@/lib/query/hooks';
 
@@ -294,10 +294,7 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
                             { label: `Quitar la parte «${active.title}»`, danger: true, separated: true, onSelect: () => setRemoving(active) }
                           ]}
                         />
-                        <Button size="sm" variant="ghost" className="max-sm:hidden" aria-label="Añadir parte de la carta" onClick={() => setPartDialog({})}>
-                          <Plus aria-hidden className="h-4 w-4" />
-                          Parte
-                        </Button>
+                        <AddButton label="Añadir parte de la carta" className="max-sm:hidden" onClick={() => setPartDialog({})} />
                       </div>
                     </div>
 
@@ -387,6 +384,7 @@ function MenuKindSection({ tab, scope, search, visibility, filtering, media, cha
   const categoriesQuery = isWines ? wineCategoriesQuery : dishCategoriesQuery;
 
   const setDishActive = useSetDishActive();
+  const updateDish = useUpdateDish();
   const setWineActive = useSetWineActive();
   const deleteDishCategory = useDeleteDishCategory();
   const deleteWineCategory = useDeleteWineCategory();
@@ -424,6 +422,7 @@ function MenuKindSection({ tab, scope, search, visibility, filtering, media, cha
         name: d.name[defaultLocale] ?? Object.values(d.name).find(Boolean) ?? 'Sin nombre',
         detail: d.note?.[defaultLocale],
         price: priceText(d.price),
+        rawPrice: d.price,
         active: d.active,
         missing: missingOf(d.name, d.note),
         imageUrl: d.imageAssetId ? media?.find(m => m.id === d.imageAssetId)?.publicUrl : undefined,
@@ -524,6 +523,7 @@ function MenuKindSection({ tab, scope, search, visibility, filtering, media, cha
             onEdit={id => setEditing({ type: 'item', id })}
             onAdd={categoryId => setEditing({ type: 'item', id: null, categoryId })}
             onToggle={(id, active) => (isWines ? setWineActive : setDishActive).mutate({ id, active })}
+            onPrice={isWines ? undefined : (id, price) => updateDish.mutateAsync({ id, body: { price } }).then(() => undefined)}
           />
         )}
       </QueryBoundary>

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import type { MediaAsset } from '@hosteleria/api-client';
 import { DragHandle, RowMenu, SortableList, useSortableItem } from '@/components/ui/Sortable';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { cn } from '@/lib/utils';
 import type { ImagePurpose } from '@/lib/media/imageChecks';
 import { useMediaList } from '@/lib/query/hooks';
@@ -56,10 +57,13 @@ export function ImageListField({ label, hint, scope, purpose, assetIds, onChange
 
   return (
     <div ref={groupRef} tabIndex={-1} role="group" aria-labelledby={`${id}-label`} aria-describedby={hint ? `${id}-hint` : undefined} className="focus:outline-none">
-      <p className="m-0 mb-1.5 text-[13.5px] font-medium text-[color:var(--color-ink-soft)]">
-        <span id={`${id}-label`}>{label}</span>
-        {assetIds.length > 0 && <span className="tabular font-normal text-[color:var(--color-muted)]"> · {assetIds.length}</span>}
-      </p>
+      <div className="mb-1.5 flex items-center gap-0.5">
+        <p className="m-0 text-[13.5px] font-medium text-[color:var(--color-ink-soft)]">
+          <span id={`${id}-label`}>{label}</span>
+          {assetIds.length > 0 && <span className="tabular font-normal text-[color:var(--color-muted)]"> · {assetIds.length}</span>}
+        </p>
+        {hint && !full && <InfoTip label={`Ayuda: ${label}`} id={`${id}-hint`} className="-my-2">{hint}</InfoTip>}
+      </div>
 
       <SortableList
         grid
@@ -98,9 +102,9 @@ export function ImageListField({ label, hint, scope, purpose, assetIds, onChange
           )}
         </ol>
       </SortableList>
-      {(hint || full) && (
+      {full && (
         <p id={`${id}-hint`} className="m-0 mt-2.5 text-[12.5px] leading-[1.5] text-[color:var(--color-muted)]">
-          {full ? `Has llegado al máximo de ${max} ${many}. Quita uno para añadir otro.` : hint}
+          Has llegado al máximo de {max} {many}. Quita uno para añadir otro.
         </p>
       )}
       <p role="status" className="sr-only">{announcement}</p>

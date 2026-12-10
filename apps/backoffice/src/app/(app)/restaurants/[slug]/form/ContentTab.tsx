@@ -138,7 +138,7 @@ export function ContentTab({ show, i18n, mediaScope, localeTabs }: TabProps & { 
                   {groupsOn && (groups?.highlights?.length ?? 0) === 0 && <MissingNote>Añade al menos 1 punto destacado: hace falta para poder publicar.</MissingNote>}
                 </Section>
 
-                <Section title="Botón" description="Va al final de la sección.">
+                <Section title="Botón">
                   <I18nField name="groups.cta" label="Texto del botón" required={groupsOn} hint={`Por ejemplo, ${examples.cta}.`} {...i18n} />
                 </Section>
               </div>

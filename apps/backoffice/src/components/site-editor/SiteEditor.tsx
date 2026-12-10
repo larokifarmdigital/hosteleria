@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { Pencil } from 'lucide-react';
+import { InfoTip } from '@/components/ui/InfoTip';
 import type { FieldErrors } from 'react-hook-form';
 import { SpacesSection } from '@/components/restaurant/SpacesSection';
 import { Button } from '@/components/shared/Button';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { EditorSectionTitleProvider, SectionHeadingLevel } from '@/components/shared/Section';
 import { UnderlineTabs } from '@/components/ui/UnderlineTabs';
+import { Select } from '@/components/ui/inputs';
 import { SplitTitle } from '@/components/motion/SplitTitle';
 import { Modal } from '@/components/ui/Modal';
 import { countErrors } from '@/lib/forms/errors';
@@ -19,13 +21,14 @@ import { HeaderPublish, SaveIndicator, WebIndicator } from './EditorTopBar';
 import { LegalSection } from './LegalSection';
 import { RestaurantSection, UiTextsFold } from './RestaurantSections';
 import { GALLERY_TITLES } from '@/app/(app)/restaurants/[slug]/form/model';
-import { usePrefetchSpaceMenu } from '@/lib/query/hooks';
+import { usePrefetchSpaceMenu, useUpdateSpace } from '@/lib/query/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { qk } from '@/lib/query/keys';
 import { api } from '@/lib/api/browser';
 import { SECTION_BY_KEY, localKindOf, sectionHref, sectionMeta, restaurantSectionOf, spaceSectionOf, type SectionKey } from './sections';
 import { SpaceSection } from './SpaceSections';
 import { EditorSidebar, EditorSidebarButton, useEditorPage } from './EditorSidebar';
+import { MobileEditorNav } from './MobileEditorNav';
 import { SitePreview, SitePreviewProvider, useSitePreview } from './SitePreview';
 
 export function SiteEditor() {
@@ -77,9 +80,18 @@ function SiteEditorBody() {
       <div className="min-w-0 pb-10">
         <header className="mb-6">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <SplitTitle key={page.title} text={page.title} className="page-title m-0 text-[28px] sm:text-[clamp(32px,4vw,44px)] font-medium leading-[1.1] tracking-[-0.025em]" />
-            {perSpace && space && <RenameSpace name={space.name} />}
+            {/* 2+ espacios, móvil: el título es el selector de espacio; el h1 queda sr-only. */}
+            <SplitTitle key={page.title} text={page.title} className={cn('page-title m-0 text-[28px] sm:text-[clamp(32px,4vw,44px)] font-medium leading-[1.1] tracking-[-0.025em]', perSpace && 'max-sm:sr-only')} />
+            {perSpace && space && <div className="max-sm:hidden"><RenameSpace name={space.name} /></div>}
+            {perSpace && space && (
+              <div className="min-w-0 flex-1 sm:hidden">
+                <Select aria-label="Espacio" value={space.id} onChange={e => goTo(section, { e: e.target.value })}>
+                  {spaces.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </Select>
+              </div>
+            )}
             <EditorSidebarButton marks={marks} label={meta.label} />
+            <InfoTip label={`Qué es: ${meta.label}`} id="section-hint" className="-ml-2 max-sm:ml-auto">{meta.hint}</InfoTip>
           </div>
           <div data-enter="fade" className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
             <SaveIndicator />
@@ -88,7 +100,7 @@ function SiteEditorBody() {
         </header>
 
         {tabs && (
-          <div className="lg:hidden">
+          <div className="hidden sm:block lg:hidden">
           <UnderlineTabs
             label={`Partes de ${page.title}`}
             tabs={tabs}
@@ -106,10 +118,9 @@ function SiteEditorBody() {
         )}
 
         {(
-          <div className="mb-6">
+          <div>
             {/* Siempre un h2: los bloques de dentro van en h3. Si repite el título de la página, solo para lectores de pantalla. */}
-            <h2 className={meta.label === page.title ? 'sr-only' : cn('m-0 text-[20px] font-medium', tabs && 'max-lg:sr-only')}>{meta.label}</h2>
-            <p data-enter="fade" className="m-0 max-w-[70ch] text-[14.5px] leading-[1.5] text-[color:var(--color-muted)]">{meta.hint}</p>
+            <h2 className={meta.label === page.title ? 'sr-only' : cn('m-0 mb-5 text-[20px] font-medium', tabs && 'sm:max-lg:sr-only')}>{meta.label}</h2>
           </div>
         )}
         {/* La sección ya tiene su h2: los bloques de dentro van un nivel por debajo y no repiten su nombre. */}
@@ -121,6 +132,7 @@ function SiteEditorBody() {
       </div>
       <SitePreview />
       </div>
+      <MobileEditorNav marks={marks} />
     </>
   );
 }
@@ -194,6 +206,17 @@ function Mark({ errors, pending }: { errors?: number; pending?: number }) {
 function SectionContent({ section }: { section: SectionKey }) {
   const { restaurant, spaces, space, goTo } = useEditor();
   const needsSpace = SECTION_BY_KEY[section].perSpace;
+  const spaceDraft = useSpaceDraft();
+  const updateSpace = useUpdateSpace(restaurant.slug);
+  // El espacio abierto se renombra en su borrador: si no, su autoguardado volvería a poner el nombre viejo.
+  const renameSpace = async (target: { id: string }, name: string) => {
+    if (spaceDraft && target.id === space?.id) {
+      spaceDraft.form.setValue('name', name, { shouldDirty: true });
+      await spaceDraft.flush();
+    } else {
+      await updateSpace.mutateAsync({ id: target.id, body: { name } });
+    }
+  };
 
   if (needsSpace && !space) {
     return (
@@ -234,9 +257,7 @@ function SectionContent({ section }: { section: SectionKey }) {
     case 'spaces':
       return (
         <div className="flex flex-col gap-8">
-          <SpacesSection restaurant={restaurant} spaces={spaces} />
-          {/* Con varios espacios, el nombre de cada uno se cambia en su página. */}
-          {space && spaces.length < 2 && <SpaceSection show="details" />}
+          <SpacesSection restaurant={restaurant} spaces={spaces} onRename={renameSpace} />
         </div>
       );
     default:

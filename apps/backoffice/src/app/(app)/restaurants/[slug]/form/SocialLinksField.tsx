@@ -4,7 +4,8 @@ import { useRef, useState } from 'react';
 import type { StaticImageData } from 'next/image';
 import { useFormContext, useWatch } from 'react-hook-form';
 import type { SocialNetwork } from '@hosteleria/api-client';
-import { Button } from '@/components/shared/Button';
+import { SectionAction } from '@/components/shared/Section';
+import { AddButton } from '@/components/shared/Button';
 import { Field } from '@/components/ui/Field';
 import { TextInput } from '@/components/ui/inputs';
 import { SvgIcon } from '@/components/ui/SvgIcon';
@@ -18,7 +19,6 @@ import tiktokIcon from '@/assets/icons/tiktok.svg';
 import twitterIcon from '@/assets/icons/twitter.svg';
 import whatsappIcon from '@/assets/icons/whatsapp.svg';
 import youtubeIcon from '@/assets/icons/youtube.svg';
-import plusIcon from '@/assets/icons/plus.svg';
 import trashIcon from '@/assets/icons/trash-2.svg';
 import { SOCIAL_NETWORKS, type FormValues } from './model';
 
@@ -87,10 +87,7 @@ export function SocialLinksField() {
 
       {available.length > 0 && (
         <div>
-          <Button ref={addRef} size="sm" aria-expanded={picking} aria-controls="r-social-picker" onClick={() => setPicking(p => !p)}>
-            <SvgIcon src={plusIcon} size={16} tint />
-            Añadir red social
-          </Button>
+          <SectionAction><AddButton ref={addRef} label="Añadir red social" aria-expanded={picking} aria-controls="r-social-picker" onClick={() => setPicking(p => !p)} /></SectionAction>
           {picking && (
             <ul
               id="r-social-picker"

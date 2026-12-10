@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
-import { Button } from '@/components/shared/Button';
+import { EyeOff, Plus } from 'lucide-react';
+import { Button, AddButton } from '@/components/shared/Button';
 import { Pill } from '@/components/shared/Pill';
-import { SWITCH_INPUT } from '@/components/ui/inputs';
+import { Select } from '@/components/ui/inputs';
 import { DragHandle, ROW_ICON_BUTTON, RowMenu, SortableList, useSortableItem } from '@/components/ui/Sortable';
 import { missingLocales } from '@/lib/forms/translations';
+import { formatPrice, priceFromForm, priceText, priceToForm } from '@/lib/forms/price';
 import { cn } from '@/lib/utils';
 import { categoryLabel, type MenuCategory, type MenuRow, type RemovedMenuRow } from './types';
 
@@ -33,6 +34,7 @@ interface Props {
   onEdit: (id: string) => void;
   onAdd: (categoryId: string) => void;
   onToggle: (id: string, active: boolean) => void;
+  onPrice?: (id: string, price: number | null) => Promise<void>;
 }
 
 function moved<T>(list: T[], from: number, to: number): T[] {
@@ -82,9 +84,13 @@ export function MenuDesk(p: Props) {
     setAnnouncement(`La categoría ${label(categories[index])} pasa a la posición ${to + 1} de ${categories.length}.`);
   };
 
-  const index = !filtering && shown.length > 1 && (
+  const index = !filtering && shown.length > 0 && (
     <>
       <nav aria-label={`Categorías de ${p.plural}`} className="sticky top-[calc(var(--header-h)+16px)] hidden max-h-[calc(100dvh-var(--header-h)-32px)] overflow-y-auto lg:block">
+        <div className="mb-1.5 flex items-center justify-between pl-3">
+          <span aria-hidden className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-muted)]">Categorías</span>
+          <AddButton label={`Añadir categoría de ${p.plural}`} onClick={p.onAddCategory} />
+        </div>
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
           {shown.map(c => (
             <li key={c.id}>
@@ -102,30 +108,22 @@ export function MenuDesk(p: Props) {
               </a>
             </li>
           ))}
-          <li className="mt-1">
-            <Button size="sm" variant="ghost" aria-label={`Añadir categoría de ${p.plural}`} onClick={p.onAddCategory}><Plus aria-hidden className="h-4 w-4" />Categoría</Button>
-          </li>
         </ul>
       </nav>
-      <nav aria-label={`Atajos a las categorías de ${p.plural}`} className="sticky top-[var(--header-h)] z-10 -mx-4 bg-[color:var(--color-bg)] px-4 py-2 lg:hidden">
-        <ul className="m-0 flex list-none gap-1.5 overflow-x-auto p-0 [scrollbar-width:none]">
-          {shown.map(c => (
-            <li key={c.id} className="flex-shrink-0">
-              <a
-                href={`#${idOf(c)}`}
-                aria-current={current === c.id ? 'location' : undefined}
-                onClick={e => { e.preventDefault(); jump(c); }}
-                className={cn(
-                  'inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[14px]',
-                  current === c.id ? 'border-transparent bg-[color:var(--color-secondary)] text-[color:var(--color-on-secondary)]' : 'border-[color:var(--color-border-strong)] text-[color:var(--color-ink-soft)]'
-                )}
-              >
-                {label(c)} <span className="tabular text-[12px] opacity-75">{p.totals[c.id] ?? 0}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {/* Móvil: selector fijo en vez de fila deslizable. */}
+      <div className="sticky top-[var(--header-h)] z-10 -mx-4 flex items-center gap-2 bg-[color:var(--color-bg)] px-4 py-2 lg:hidden">
+        <div className="min-w-0 flex-1">
+        <Select
+          aria-label={`Ir a la categoría de ${p.plural}`}
+          value={current ?? ''}
+          // Esperar al cierre del desplegable: al devolver el foco cortaba el scroll.
+          onChange={e => { const c = shown.find(x => x.id === e.target.value); if (c) setTimeout(() => jump(c), 80); }}
+        >
+          {shown.map(c => <option key={c.id} value={c.id}>{`${label(c)} · ${p.totals[c.id] ?? 0}`}</option>)}
+        </Select>
+        </div>
+        <AddButton label={`Añadir categoría de ${p.plural}`} onClick={p.onAddCategory} />
+      </div>
     </>
   );
 
@@ -191,6 +189,7 @@ export function MenuDesk(p: Props) {
                         index={j}
                         onEdit={() => p.onEdit(row.id)}
                         onToggle={next => p.onToggle(row.id, next)}
+                        onPrice={p.onPrice && row.rawPrice !== undefined ? price => p.onPrice!(row.id, price) : undefined}
                       />
                     ))}
                   </ul>
@@ -201,28 +200,25 @@ export function MenuDesk(p: Props) {
           );
         })}
         {!filtering && <Removed rows={p.removed.filter(r => !categories.some(c => c.id === r.categoryId))} onRestore={p.onRestore} />}
-        {!filtering && (
-          <Button variant="ghost" className={cn('self-start', shown.length > 1 && 'lg:hidden')} aria-label={`Añadir categoría de ${p.plural}`} onClick={p.onAddCategory}>
-            <Plus aria-hidden className="h-4 w-4" />Añadir categoría
-          </Button>
-        )}
       </div>
     </div>
   );
 }
 
-function Row({ row, sortable, onEdit, onToggle, onMove, first, last, index }: {
+function Row({ row, sortable, onEdit, onToggle, onPrice, onMove, first, last, index }: {
   row: MenuRow; sortable: boolean; onEdit: () => void; onToggle: (next: boolean) => void;
+  onPrice?: (price: number | null) => Promise<void>;
   onMove: (to: number) => void; first: boolean; last: boolean; index: number;
 }) {
   const { container, handle, isDragging } = useSortableItem(row.id);
-  const notes = [!row.active && 'Oculto', row.unpublished && 'Sin publicar', row.missing.length > 0 && `Falta ${row.missing.map(c => c.toUpperCase()).join(', ')}`].filter(Boolean);
+  const notes = [row.unpublished && 'Sin publicar', row.missing.length > 0 && `Falta ${row.missing.map(c => c.toUpperCase()).join(', ')}`].filter(Boolean);
   return (
     <li
       ref={container.ref}
       style={container.style}
       className={cn(
         'flex items-center gap-1 border-b border-[color:var(--color-border)] last:border-b-0',
+        !row.active && 'bg-[color:color-mix(in_srgb,var(--color-surface-2)_60%,transparent)]',
         isDragging && 'rounded-[var(--radius)] bg-[color:var(--color-surface)] shadow-[var(--shadow-md)]'
       )}
     >
@@ -235,32 +231,112 @@ function Row({ row, sortable, onEdit, onToggle, onMove, first, last, index }: {
         {row.imageUrl ? (
           // Decorativa: el nombre va al lado.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={row.imageUrl} alt="" loading="lazy" decoding="async" className="h-12 w-12 flex-shrink-0 rounded-[10px] object-cover" />
+          <img src={row.imageUrl} alt="" loading="lazy" decoding="async" className={cn('h-12 w-12 flex-shrink-0 rounded-[10px] object-cover', !row.active && 'opacity-50')} />
         ) : (
           <span aria-hidden className="h-12 w-12 flex-shrink-0 rounded-[10px] bg-[color:var(--color-well)]" />
         )}
         <span className="min-w-0 flex-1">
-          <span className={cn('block text-[15px] font-semibold leading-snug', !row.active && 'text-[color:var(--color-muted)]')}><span className="sr-only">Editar </span>{row.name}</span>
+          <span className={cn('flex items-center gap-2 text-[15px] font-semibold leading-snug', !row.active && 'text-[color:var(--color-muted)]')}>
+            <span className="min-w-0"><span className="sr-only">Editar </span>{row.name}</span>
+            {!row.active && <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-[color:var(--color-surface-2)] px-2 py-0.5 text-[11.5px] font-semibold text-[color:var(--color-ink-soft)]"><EyeOff aria-hidden className="h-3 w-3" />Oculto</span>}
+          </span>
           {row.detail && <span className="line-clamp-1 text-[13px] text-[color:var(--color-muted)]">{row.detail}</span>}
           {notes.length > 0 && <span className="block text-[12.5px] font-medium text-[color:var(--color-warn-fg)]">{notes.join(' · ')}</span>}
         </span>
-        <span className="flex flex-col items-end pl-2">
-          <span className={cn('tabular whitespace-nowrap text-[15px] font-semibold', !row.active && 'text-[color:var(--color-muted)]')}>{row.price}</span>
-          {row.pricedBefore && <span className="tabular whitespace-nowrap text-[12px] text-[color:var(--color-muted)]">Antes: {row.pricedBefore}</span>}
-        </span>
+        {!onPrice && (
+          <span className="flex flex-col items-end pl-2">
+            <span className={cn('tabular whitespace-nowrap text-[15px] font-semibold', !row.active && 'text-[color:var(--color-muted)]')}>{row.price}</span>
+            {row.pricedBefore && <span className="tabular whitespace-nowrap text-[12px] text-[color:var(--color-muted)]">Antes: {row.pricedBefore}</span>}
+          </span>
+        )}
       </button>
-      <input type="checkbox" role="switch" className={SWITCH_INPUT} checked={row.active} aria-label={`Visible en la carta: ${row.name}`} onChange={e => onToggle(e.target.checked)} />
-      {sortable && (
-        <RowMenu
-          name={row.name}
-          className="sm:hidden"
-          actions={[
-            { label: 'Subir', disabled: first, onSelect: () => onMove(index - 1) },
+      {onPrice && <InlinePrice row={row} onSave={onPrice} />}
+      {/* Mostrar/ocultar va en «⋯»: un interruptor por fila cargaba la carta. */}
+      <RowMenu
+        name={row.name}
+        actions={[
+          { label: row.active ? 'Ocultar de la carta' : 'Mostrar en la carta', onSelect: () => onToggle(!row.active) },
+          { label: 'Editar', onSelect: onEdit },
+          ...(sortable ? [
+            { label: 'Subir', disabled: first, separated: true, onSelect: () => onMove(index - 1) },
             { label: 'Bajar', disabled: last, onSelect: () => onMove(index + 1) }
-          ]}
-        />
-      )}
+          ] : [])
+        ]}
+      />
     </li>
+  );
+}
+
+function InlinePrice({ row, onSave }: { row: MenuRow; onSave: (price: number | null) => Promise<void> }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  // Optimista: la carta se recarga detrás.
+  const [shownPrice, setShownPrice] = useState<number | null | undefined>(undefined);
+  useEffect(() => setShownPrice(undefined), [row.rawPrice]);
+  const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const errorId = `price-error-${row.id}`;
+  // Enter y el blur posterior (o el del desmontaje) no deben guardar dos veces.
+  const active = useRef(false);
+
+  useEffect(() => { if (editing) input.current?.select(); }, [editing]);
+
+  const close = () => { active.current = false; setEditing(false); setError(null); requestAnimationFrame(() => trigger.current?.focus()); };
+  const save = async () => {
+    if (!active.current) return;
+    const check = priceText.safeParse(value);
+    if (!check.success) { setError(check.error.issues[0]?.message ?? 'Importe no válido'); return; }
+    const next = priceFromForm(value);
+    if (next === (row.rawPrice ?? null)) { close(); return; }
+    active.current = false;
+    setShownPrice(next);
+    close();
+    setSaving(true);
+    try { await onSave(next); } catch { setShownPrice(undefined); } finally { setSaving(false); }
+  };
+
+  const label = shownPrice === undefined ? row.price : shownPrice === null ? 'Sin precio' : formatPrice(shownPrice);
+  if (editing) {
+    return (
+      <div className="flex flex-col items-end">
+        <div className="flex items-center gap-1">
+          <input
+            ref={input}
+            type="text"
+            inputMode="decimal"
+            enterKeyHint="done"
+            aria-label={`Precio de ${row.name} en euros`}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+            value={value}
+            onChange={e => { setValue(e.target.value); setError(null); }}
+            onKeyDown={e => {
+              if (e.key === 'Enter') { e.preventDefault(); void save(); }
+              if (e.key === 'Escape') { e.preventDefault(); close(); }
+            }}
+            onBlur={() => { if (!error) void save(); }}
+            placeholder="Sin precio"
+            className="tabular h-11 w-[88px] rounded-[10px] border border-[color:var(--color-control)] bg-[color:var(--color-surface)] px-2.5 text-right text-[16px] font-semibold focus:border-[color:var(--color-focus)] focus:outline-none focus:ring-[3px] focus:ring-[color:var(--accent-ring)]"
+          />
+          <span aria-hidden className="text-[14px] text-[color:var(--color-muted)]">€</span>
+        </div>
+        {error && <span id={errorId} className="mt-0.5 max-w-[160px] text-right text-[12px] text-[color:var(--color-danger)]">{error}</span>}
+      </div>
+    );
+  }
+  return (
+    <button
+      ref={trigger}
+      type="button"
+      onClick={() => { setValue(priceToForm(row.rawPrice)); active.current = true; setEditing(true); }}
+      aria-label={`Cambiar el precio de ${row.name}: ${label}`}
+      className="flex min-h-11 cursor-pointer flex-col items-end justify-center rounded-[10px] border border-dashed border-transparent bg-transparent px-2 transition-colors hover:border-[color:var(--color-border-strong)] hover:bg-[color:var(--color-surface-2)]"
+    >
+      <span className={cn('tabular whitespace-nowrap text-[15px] font-semibold underline decoration-[color:var(--color-border-strong)] decoration-dotted underline-offset-4', !row.active && 'text-[color:var(--color-muted)]')}>{label}</span>
+      {row.pricedBefore && <span className="tabular whitespace-nowrap text-[12px] text-[color:var(--color-muted)]">Antes: {row.pricedBefore}</span>}
+    </button>
   );
 }
 

@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFieldArray, useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { Button } from '@/components/shared/Button';
+import { Button, AddButton } from '@/components/shared/Button';
+import { SectionAction } from '@/components/shared/Section';
 import { LocaleTabs } from '@/components/space/LocaleTabs';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Modal } from '@/components/ui/Modal';
@@ -172,10 +173,7 @@ export function ItemList({ name, itemLabel, summary, noun, addLabel, emptyText, 
           {full ? (
             <p className="m-0 text-[13px] text-[color:var(--color-muted)]">Has llegado al máximo de {max}. Elimina {noun.feminine ? 'una' : 'uno'} para añadir {noun.feminine ? 'otra' : 'otro'}.</p>
           ) : (
-            <Button ref={addRef} size="sm" onClick={onAdd}>
-              <Plus aria-hidden className="h-3.5 w-3.5" />
-              {addLabel}
-            </Button>
+            <SectionAction><AddButton ref={addRef} label={addLabel} onClick={onAdd} /></SectionAction>
           )}
         </>
       )}

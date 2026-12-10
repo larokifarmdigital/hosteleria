@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Star, Trash2 } from 'lucide-react';
+import { Star, Trash2 } from 'lucide-react';
 import { AddLanguagesDialog } from '@/components/restaurant/AddLanguagesDialog';
 import { Pill } from '@/components/shared/Pill';
 import { Table, Td } from '@/components/shared/Table';
@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ROW_ICON_BUTTON } from '@/components/ui/Sortable';
 import { showSuccessToast } from '@/lib/api';
 import { useLanguages, usePatchRestaurant } from '@/lib/query/hooks';
-import { Button } from '@/components/shared/Button';
+import { AddButton } from '@/components/shared/Button';
 import { Fold, Section } from '@/components/shared/Section';
 import { I18nField } from '@/components/editor/I18nField';
 import { TranslationBadge } from '@/components/editor/TranslationBadge';
@@ -90,10 +90,7 @@ function Languages() {
   };
 
   return (
-    <Section title="Idiomas" description="En qué idiomas se puede leer la web. El principal es el que se enseña primero.">
-      <div className="mb-3 flex justify-end">
-        <Button variant="primary" onClick={() => setAdding(true)}><Plus aria-hidden className="h-4 w-4" />Añadir idioma</Button>
-      </div>
+    <Section title="Idiomas" description="En qué idiomas se puede leer la web. El principal es el que se enseña primero." action={<AddButton label="Añadir idioma" onClick={() => setAdding(true)} />}>
       <Table caption="Idiomas de la web" columns={LANGUAGE_COLUMNS}>
         {active.map(code => {
           const isMain = code === main;

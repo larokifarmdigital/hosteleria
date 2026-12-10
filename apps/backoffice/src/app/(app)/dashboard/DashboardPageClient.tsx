@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { RestaurantCard } from '@/components/dashboard/RestaurantCard';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { CARD, Kpi } from '@/components/shared/Kpi';
+import { CARD, Kpi, KPI_GRID } from '@/components/shared/Kpi';
+import { cn } from '@/lib/utils';
 import { restaurantPublication } from '@/components/shared/StatePill';
 import { QueryBoundary } from '@/components/shared/QueryBoundary';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -46,15 +47,15 @@ export function DashboardPageClient() {
           Pide a un administrador que te dé acceso al tuyo.
         </EmptyState>
       ) : (
-        <>
-          <div role="region" aria-label="Cifras" tabIndex={0} className="-mx-4 mb-[18px] flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-[18px] sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-4">
+        <div className="flex flex-col">
+          <div role="region" aria-label="Cifras" className={cn(KPI_GRID, 'max-sm:order-2 max-sm:mb-0 max-sm:mt-8')}>
             <Kpi label={restaurants.length === 1 ? 'Web publicada' : 'Webs publicadas'} value={published} hint={`de ${restaurants.length} ${restaurants.length === 1 ? 'restaurante' : 'restaurantes'}`} />
             <Kpi label="Con cambios sin publicar" value={changes} hint={changes ? 'Pulsa «Publicar» en cada uno' : 'Todo al día'} />
             <Kpi label="Por resolver" value={checking ? '…' : total} hint={checking ? 'Comprobando…' : total ? `en ${pending.length === 1 ? '1 restaurante' : `${pending.length} restaurantes`}` : 'Nada pendiente'} />
             <Kpi label="Platos en las cartas" value={dishes} hint={`${spaces} ${spaces === 1 ? 'espacio' : 'espacios'} · ${wines} vinos${drinks ? ` · ${drinks} bebidas` : ''}`} />
           </div>
-          <h2 className="m-0 mb-3.5 mt-8 text-[20px] font-medium tracking-[-0.01em]">Tus restaurantes</h2>
-          <ul className="m-0 grid list-none grid-cols-1 gap-[18px] p-0 sm:grid-cols-2 lg:grid-cols-3">
+          <h2 className="m-0 mb-3.5 mt-8 text-[20px] font-medium tracking-[-0.01em] max-sm:order-0 max-sm:mt-2">Tus restaurantes</h2>
+          <ul className="m-0 grid list-none grid-cols-1 gap-[18px] p-0 max-sm:order-1 max-sm:gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {restaurants.map(r => (
               <li key={r.id}>
                 <RestaurantCard restaurant={r} href={`/restaurants/${r.slug}`} pending={pendingBySlug[r.slug]} />
@@ -62,7 +63,7 @@ export function DashboardPageClient() {
             ))}
           </ul>
 
-          <section aria-labelledby="pendiente-titulo" className="mt-9">
+          <section aria-labelledby="pendiente-titulo" className="mt-9 max-sm:order-3">
             <h2 id="pendiente-titulo" className="mb-1 text-[20px] font-medium tracking-[-0.01em]">Pendiente</h2>
             <p role="status" className="m-0 mb-3.5 text-[13.5px] text-[color:var(--color-muted)]">
               {checking
@@ -85,7 +86,7 @@ export function DashboardPageClient() {
               </ul>
             )}
           </section>
-        </>
+        </div>
       )}
       </QueryBoundary>
     </>

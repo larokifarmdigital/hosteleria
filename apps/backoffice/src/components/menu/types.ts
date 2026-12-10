@@ -30,6 +30,8 @@ export interface MenuRow {
   unpublished?: boolean;
   /** El precio que enseña la web ahora, si ha cambiado. */
   pricedBefore?: string;
+  /** Sin precio único en vinos (copa y botella). */
+  rawPrice?: number | null;
 }
 
 /** Quitado del backoffice; sigue en la web hasta publicar. */

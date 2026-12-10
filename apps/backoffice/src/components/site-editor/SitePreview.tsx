@@ -47,14 +47,14 @@ export function PreviewToggle() {
       onClick={() => setOpen(!open)}
       title="Ver la web con los cambios sin publicar"
       className={cn(
-        'inline-flex h-10 flex-shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-[14px] font-semibold transition-colors max-sm:w-10 max-sm:justify-center max-sm:px-0',
+        'inline-flex h-10 flex-shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-[14px] font-semibold transition-colors max-lg:w-10 max-lg:justify-center max-lg:px-0',
         open
           ? 'border-[color:var(--color-accent)] bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-fg)]'
           : 'border-[color:var(--color-border-strong)] bg-transparent text-[color:var(--color-ink-soft)] hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-ink)]'
       )}
     >
       <Eye aria-hidden className="h-[17px] w-[17px]" />
-      <span className="max-sm:sr-only">Vista previa</span>
+      <span className="max-lg:sr-only">Vista previa</span>
     </button>
   );
 }

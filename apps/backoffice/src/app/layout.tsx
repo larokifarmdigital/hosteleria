@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Oswald, Urbanist } from 'next/font/google';
 import './globals.css';
 import { QueryProvider } from '@/lib/query/provider';
@@ -26,7 +26,17 @@ const appearanceBoot = `document.documentElement.classList.add('first-load');try
 export const metadata: Metadata = {
   title: { template: '%s · Hostely', default: 'Hostely' },
   description: 'Backoffice del grupo de restauración.',
-  robots: { index: false, follow: false }
+  robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: 'Hostely', statusBarStyle: 'default' }
+};
+
+// `cover`: la app llega a la muesca; cabecera y barra inferior usan safe-area.
+export const viewport: Viewport = {
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f7f4f8' },
+    { media: '(prefers-color-scheme: dark)', color: '#150f1a' }
+  ]
 };
 
 export default function RootLayout({

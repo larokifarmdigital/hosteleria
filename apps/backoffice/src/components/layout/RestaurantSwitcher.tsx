@@ -32,12 +32,14 @@ export function RestaurantSwitcher() {
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger
         aria-label={`Restaurante: ${label}. Cambiar`}
-        className="inline-flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-full border border-[color:var(--color-border-strong)] bg-[color:var(--color-surface)] py-1 pl-1 pr-3 font-semibold transition-colors hover:bg-[color:var(--color-surface-2)] data-[state=open]:bg-[color:var(--color-surface-2)]"
+        className="inline-flex min-h-10 min-w-0 cursor-pointer items-center gap-2 rounded-full border border-[color:var(--color-border-strong)] bg-[color:var(--color-surface)] py-1 pl-1 pr-3 font-semibold max-sm:pl-3 transition-colors hover:bg-[color:var(--color-surface-2)] data-[state=open]:bg-[color:var(--color-surface-2)]"
       >
-        {restaurant
-          ? <RestaurantAvatar restaurant={restaurant} size={28} className="!rounded-full !p-0.5" />
-          : <span aria-hidden className="grid h-7 w-7 place-items-center rounded-full bg-[color:var(--color-surface-2)]"><LayoutList className="h-4 w-4" /></span>}
-        <span className="max-w-[160px] truncate max-sm:max-w-[88px]">{label}</span>
+        <span className="contents max-sm:hidden">
+          {restaurant
+            ? <RestaurantAvatar restaurant={restaurant} size={28} className="!rounded-full !p-0.5" />
+            : <span aria-hidden className="grid h-7 w-7 place-items-center rounded-full bg-[color:var(--color-surface-2)]"><LayoutList className="h-4 w-4" /></span>}
+        </span>
+        <span className="min-w-0 max-w-[160px] truncate max-md:max-w-none">{label}</span>
         <ChevronDown aria-hidden className="h-4 w-4 flex-shrink-0 text-[color:var(--color-muted)]" />
       </DropdownMenu.Trigger>
       {/* Sin portal: el menú queda dentro de la cabecera (un landmark), no suelto en <body>. */}

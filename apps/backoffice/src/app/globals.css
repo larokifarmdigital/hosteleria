@@ -106,9 +106,14 @@
 @layer base {
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
-  :root { --header-h: 60px; }
-  @media (min-width: 640px) { :root { --header-h: 118px; } }
-  @media (min-width: 1180px) { :root { --header-h: 84px; } }
+  :root { --safe-top: 0px; --header-h: calc(60px + var(--safe-top)); }
+  @media (min-width: 640px) { :root { --header-h: calc(118px + var(--safe-top)); } }
+  @media (min-width: 1180px) { :root { --header-h: calc(84px + var(--safe-top)); } }
+  /* Instalada como app: la cabecera baja lo que ocupa la muesca o la barra de estado. */
+  @media (display-mode: standalone) {
+    :root { --safe-top: env(safe-area-inset-top, 0px); }
+    .app-header { padding-top: var(--safe-top); }
+  }
   /* La cabecera y la barra de publicar tapan lo enfocado: se reserva su alto. */
   html { scroll-padding-top: calc(var(--header-h) + 5rem); scroll-padding-bottom: 5.5rem; }
   @media (max-height: 500px) { html { scroll-padding-top: 1rem; scroll-padding-bottom: 1rem; } }
@@ -246,6 +251,8 @@ html.first-load [data-enter='row'] { animation: fade-in 0.6s ease-out 0.3s both;
 
 @keyframes sheet-in { from { transform: translateX(105%); } }
 @keyframes drawer-left { from { transform: translateX(-105%); } }
+@keyframes sheet-up { from { transform: translateY(105%); } }
+.sheet-up[data-state='open'] { animation: sheet-up 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
 .drawer-left[data-state='open'] { animation: drawer-left 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
 .sheet-in[data-state='open'] { animation: sheet-in 0.7s cubic-bezier(0.16, 1, 0.3, 1); }

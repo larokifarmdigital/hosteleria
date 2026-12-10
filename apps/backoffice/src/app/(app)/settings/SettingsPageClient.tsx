@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { Search } from 'lucide-react';
-import { Kpi } from '@/components/shared/Kpi';
+import { Kpi, KPI_GRID } from '@/components/shared/Kpi';
+import { cn } from '@/lib/utils';
 import { UnderlineTabs } from '@/components/ui/UnderlineTabs';
-import { TextInput } from '@/components/ui/inputs';
+import { TextInput, Select } from '@/components/ui/inputs';
 import { Pencil, Plus } from 'lucide-react';
 import { ROW_ICON_BUTTON } from '@/components/ui/Sortable';
 import type { User } from '@hosteleria/api-client';
@@ -34,6 +35,12 @@ export function SettingsPageClient() {
   const stateOf = (u: User) => (u.suspended ? 'suspended' : u.lastAccessAt ? 'active' : 'waiting');
   const count = (state: string) => users.filter(u => stateOf(u) === state).length;
   const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const views = [
+    { id: 'all', label: 'Todas', count: users.length },
+    { id: 'active', label: 'Activas', count: count('active') },
+    { id: 'waiting', label: 'Aún no han entrado', count: count('waiting') },
+    { id: 'suspended', label: 'Suspendidas', count: count('suspended') }
+  ];
   const shown = users.filter(u => (view === 'all' || stateOf(u) === view) && (!query.trim() || fold(`${u.name} ${u.email}`).includes(fold(query.trim()))));
 
   return (
@@ -51,24 +58,23 @@ export function SettingsPageClient() {
       </PageHeader>
 
       <QueryBoundary queries={[usersQuery, restaurantsQuery]} skeleton="table">
-      <div role="region" aria-label="Cifras" tabIndex={0} className="-mx-4 mb-[18px] flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-[18px] sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-4">
+      {/* Oculto en móvil: los filtros ya llevan sus números. */}
+      <div role="region" aria-label="Cifras" className={cn(KPI_GRID, 'max-sm:hidden')}>
         <Kpi label="Personas" value={users.length} hint={`${users.filter(u => u.role === 'admin').length} con administración`} />
         <Kpi label="Activas" value={count('active')} hint="Ya han entrado alguna vez" />
         <Kpi label="Aún no han entrado" value={count('waiting')} hint={count('waiting') ? 'Pásales su enlace de invitación' : 'Nadie pendiente'} />
         <Kpi label="Suspendidas" value={count('suspended')} hint="No pueden entrar" />
       </div>
-      <UnderlineTabs
-        label="Ver usuarios"
-        value={view}
-        onSelect={id => setView(id as typeof view)}
-        tabs={[
-          { id: 'all', label: 'Todas', count: users.length },
-          { id: 'active', label: 'Activas', count: count('active') },
-          { id: 'waiting', label: 'Aún no han entrado', count: count('waiting') },
-          { id: 'suspended', label: 'Suspendidas', count: count('suspended') }
-        ]}
-      />
+      <div className="max-sm:hidden">
+        <UnderlineTabs label="Ver usuarios" value={view} onSelect={id => setView(id as typeof view)} tabs={views} />
+      </div>
       <div className="mb-3 flex flex-wrap items-center gap-3">
+        {/* Móvil: selector en vez de pestañas (no caben). */}
+        <div className="w-full sm:hidden">
+          <Select aria-label="Ver usuarios" value={view} onChange={e => setView(e.target.value as typeof view)}>
+            {views.map(v => <option key={v.id} value={v.id}>{`${v.label} · ${v.count}`}</option>)}
+          </Select>
+        </div>
         <div className="relative min-w-[200px] flex-1 sm:max-w-[320px]">
           <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--color-muted)]" />
           <TextInput id="buscar-usuario" type="search" autoComplete="off" aria-label="Buscar por nombre o email" placeholder="Buscar por nombre o email" className="rounded-full pl-10" value={query} onChange={e => setQuery(e.target.value)} />

@@ -15,7 +15,7 @@ import { CONTENT_LIMITS } from '@/core/shared/domain';
 import { MissingNote } from '@/components/editor/MissingNote';
 import { MIN_GALLERY_ITEMS } from '@/core/site/domain/models/publishRequirements';
 
-export type SpaceSectionKey = 'cover' | 'photos' | 'hours' | 'details' | 'name';
+export type SpaceSectionKey = 'cover' | 'photos' | 'hours' | 'name';
 
 /** Lo que se edita de un espacio en cada sección del editor. */
 export function SpaceSection({ show }: { show: SpaceSectionKey }) {
@@ -72,13 +72,6 @@ export function SpaceSection({ show }: { show: SpaceSectionKey }) {
         </Field>
       )}
 
-      {show === 'details' && (
-        <Section title={`Nombre de «${form.getValues('name')}»`} description="Cómo se llama este espacio en el menú y en la web.">
-          <Field id="s-name" className="md:max-w-[420px]" label="Nombre" error={errors.name?.message} required>
-            {c => <TextInput {...c} autoComplete="off" {...register('name')} />}
-          </Field>
-        </Section>
-      )}
     </FormProvider>
   );
 }

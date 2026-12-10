@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRef, useState, useTransition } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Check, CircleHelp, LogOut, Monitor, Moon, Sun, UserRound, Users } from 'lucide-react';
+import { Check, CircleHelp, LogOut, Monitor, Moon, Search, Sun, UserRound, Users } from 'lucide-react';
 import type { SessionUser } from '@hosteleria/api-client';
 import { logoutAction } from '@/lib/actions';
 import { useSession } from '@/lib/query/hooks';
@@ -67,6 +67,10 @@ export function AccountMenu() {
           ))}
         </DropdownMenu.RadioGroup>
         <DropdownMenu.Separator className={SEP} />
+        {/* En el móvil la lupa no cabe en la cabecera: el buscador se abre desde aquí. */}
+        <DropdownMenu.Item onSelect={() => setTimeout(() => window.dispatchEvent(new Event('open-search')), 0)} className={cn(ITEM, 'sm:hidden')}>
+          <Search aria-hidden className={ICON} />Buscar
+        </DropdownMenu.Item>
         <DropdownMenu.Item asChild><Link href="/account" {...intent('/account')} className={ITEM}><UserRound aria-hidden className={ICON} />Mi cuenta</Link></DropdownMenu.Item>
         {/* Se abre tras cerrarse el menú: así el foco vuelve bien al avatar al cerrar el diálogo. */}
         <DropdownMenu.Item onSelect={() => setTimeout(() => setHelpOpen(true), 0)} className={ITEM}>

@@ -1,6 +1,8 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -20,6 +22,14 @@ export const SectionHeadingLevel = HeadingLevel.Provider;
 /** Etiqueta del título de una tarjeta suelta, según dónde se pinte. */
 export const useCardHeading = () => (useContext(HeadingLevel) === 3 ? 'h3' : 'h2');
 
+/** Hueco junto al título donde una lista de dentro pone su «+». */
+const ActionSlot = createContext<HTMLElement | null>(null);
+
+export function SectionAction({ children }: { children: React.ReactNode }) {
+  const slot = useContext(ActionSlot);
+  return slot ? createPortal(children, slot) : <>{children}</>;
+}
+
 /** Título de la sección del editor que se está viendo: un bloque que se llama igual no lo repite. */
 const EditorSectionTitle = createContext<string | null>(null);
 export const EditorSectionTitleProvider = EditorSectionTitle.Provider;
@@ -31,44 +41,61 @@ export const EditorSectionTitleProvider = EditorSectionTitle.Provider;
 export function Section({ title, description, badge, action, children, className }: Props) {
   const inEditor = useContext(HeadingLevel) === 3;
   const sectionTitle = useContext(EditorSectionTitle);
+  const descId = useId();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const slotEl = <div ref={setSlot} className="flex flex-shrink-0 items-center gap-2 empty:hidden" />;
+  // La descripción va tras la «i» (a demanda).
+  const tip = description ? <InfoTip label={`Qué es: ${title}`} id={descId} className="-my-1.5">{description}</InfoTip> : null;
 
   if (inEditor) {
     // La sección ya dice cómo se llama y qué es: un único bloque con el mismo nombre sobra.
     const repeated = title === sectionTitle;
     return (
-      <section aria-label={repeated ? title : undefined} className={cn('editor-block', className)}>
-        {(!repeated || action) && (
-          <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+      <section aria-label={repeated ? title : undefined} aria-describedby={description ? descId : undefined} className={cn('editor-block', className)}>
+        {repeated && description && <span id={descId} className="sr-only">{description}</span>}
+        {/* El hueco del «+» siempre existe: una lista de dentro puede usarlo aunque el título no se pinte. */}
+        {(
+          <div className={cn('flex items-center justify-between gap-3 sm:gap-6', (!repeated || action) ? 'mb-5' : 'mb-3 [&:has(>div>div:only-child:empty)]:hidden')}>
             {!repeated && (
               <div className="min-w-0 max-w-[62ch]">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <h3 className="m-0 text-[15px] font-bold leading-[1.3] tracking-[-0.01em]">{title}</h3>
+                  <span className="flex items-center gap-0.5">
+                    <h3 className="m-0 text-[15px] font-bold leading-[1.3] tracking-[-0.01em]">{title}</h3>
+                    {tip}
+                  </span>
                   {badge}
                 </div>
-                {description && <p className="m-0 mt-1 text-[13px] leading-[1.55] text-[color:var(--color-muted)]">{description}</p>}
               </div>
             )}
-            {action && <div className="flex-shrink-0 sm:ml-auto">{action}</div>}
+            <div className="ml-auto flex flex-shrink-0 items-center gap-2">
+              {action}
+              {slotEl}
+            </div>
           </div>
         )}
-        {children}
+        <ActionSlot.Provider value={slot}>{children}</ActionSlot.Provider>
       </section>
     );
   }
 
   return (
-    <section data-enter="card" className={cn('surface-card rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 sm:p-6', className)}>
+    <section data-enter="card" aria-describedby={description ? descId : undefined} className={cn('surface-card rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 sm:p-6', className)}>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h2 className="m-0 text-[17px] font-medium tracking-[-0.01em]">{title}</h2>
+            <span className="flex items-center gap-0.5">
+              <h2 className="m-0 text-[17px] font-medium tracking-[-0.01em]">{title}</h2>
+              {tip}
+            </span>
             {badge}
           </div>
-          {description && <p className="m-0 mt-1 text-[13px] leading-[1.5] text-[color:var(--color-muted)]">{description}</p>}
         </div>
-        {action}
+        <div className="ml-auto flex flex-shrink-0 items-center gap-2">
+          {action}
+          {slotEl}
+        </div>
       </div>
-      {children}
+      <ActionSlot.Provider value={slot}>{children}</ActionSlot.Provider>
     </section>
   );
 }

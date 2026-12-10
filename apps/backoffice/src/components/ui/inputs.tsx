@@ -1,4 +1,4 @@
-import { Children, forwardRef, isValidElement, type ReactNode } from 'react';
+import { Children, forwardRef, isValidElement, type ReactNode, useRef, useState } from 'react';
 import * as RadixSelect from '@radix-ui/react-select';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { useController, type Control, type FieldValues, type Path } from 'react-hook-form';
@@ -69,6 +69,18 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
   ref
 ) {
   const groups = readOptions(children);
+  // Radix cerraba la lista con el toque fuera y ese mismo toque la reabría (parpadeo): si estaba abierta, solo cierra.
+  // En táctil el toque no llega al botón; el clic llega justo tras cerrarse.
+  const [open, setOpen] = useState(false);
+  const closing = useRef(false);
+  const closedAt = useRef(0);
+  const onTriggerDown = (e: { preventDefault: () => void }) => { closing.current = open; if (open) e.preventDefault(); };
+  const onTriggerClick = (e: { preventDefault: () => void }) => {
+    if (!closing.current && Date.now() - closedAt.current > 300) return;
+    e.preventDefault();
+    closing.current = false;
+    setOpen(false);
+  };
   const item = (option: SelectOption) => (
     <RadixSelect.Item
       key={option.value}
@@ -86,9 +98,10 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 
   return (
     <RadixSelect.Root
+      open={open}
       value={value || undefined}
       onValueChange={next => onChange?.({ target: { value: next, name } })}
-      onOpenChange={open => { if (!open) onBlur?.(); }}
+      onOpenChange={next => { setOpen(next); if (!next) { closedAt.current = Date.now(); onBlur?.(); } }}
       disabled={disabled}
       required={required}
       // Sin `name`: Radix pintaría un <select> nativo escondido (para formularios HTML) que aquí
@@ -96,6 +109,8 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
     >
       <RadixSelect.Trigger
         ref={ref}
+        onPointerDown={onTriggerDown}
+        onClick={onTriggerClick}
         id={id}
         {...aria}
         className={cn(FIELD_BASE, 'flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-left disabled:cursor-default disabled:opacity-60 data-[placeholder]:text-[color:var(--color-muted)] sm:min-h-10', className)}

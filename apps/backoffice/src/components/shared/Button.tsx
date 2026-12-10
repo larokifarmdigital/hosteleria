@@ -1,5 +1,6 @@
 import { forwardRef } from 'react';
 import Link from 'next/link';
+import { Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 
@@ -53,3 +54,25 @@ export function LinkButton({ variant = 'secondary', size, className, ...props }:
     />
   );
 }
+
+/** «Añadir» como «+» redondo con su nombre accesible; va junto al título. */
+export const AddButton = forwardRef<HTMLButtonElement, Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & { label: string }>(function AddButton(
+  { label, className, type = 'button', ...props },
+  ref
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      aria-label={label}
+      title={label}
+      {...props}
+      className={cn(
+        'relative grid h-10 w-10 flex-shrink-0 cursor-pointer place-items-center rounded-full border border-transparent bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-fg)] transition-[background,scale] duration-200 hover:bg-[color:color-mix(in_srgb,var(--color-accent-soft)_70%,var(--color-accent)_12%)] active:scale-[0.94] disabled:pointer-events-none disabled:opacity-50',
+        className
+      )}
+    >
+      <Plus aria-hidden className="h-[19px] w-[19px]" />
+    </button>
+  );
+});

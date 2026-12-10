@@ -134,29 +134,18 @@ export function DishSheet({ scope, categories, dish, initialCategoryId, nextOrde
     >
       <FormProvider {...form}>
         <div className="flex flex-col gap-5">
-          <Field id="d-category" label="Categoría" error={errors.categoryId?.message} required>
-            {control => (
-              <FormSelect {...control} control={form.control} name='categoryId'>
-                {categories.map(c => (
-                  <option key={c.id} value={c.id}>{categoryLabel(c, scope.defaultLocale)}</option>
-                ))}
-              </FormSelect>
-            )}
-          </Field>
-
           <div>
             {scope.locales.length > 1 && (
               <LocaleTabs locales={scope.locales} value={locale} onChange={setLocale} names={scope.localeNames} missing={pending} first={scope.defaultLocale} compact />
             )}
             <div className="flex flex-col gap-5">
               <I18nField name="name" label={words.nameLabel} errorFor={scope.defaultLocale} error={errors.name?.[scope.defaultLocale]?.message} {...i18n} />
+              <Field id="d-price" label="Precio" hint="En euros. Déjalo vacío si no quieres mostrar precio." error={errors.price?.message} className="max-w-[200px]">
+                {control => <TextInput {...control} inputMode="decimal" autoComplete="off" placeholder="0,00" {...register('price')} />}
+              </Field>
               <I18nField name="note" label="Descripción" hint="Ingredientes o una frase breve. Opcional." multiline {...i18n} />
             </div>
           </div>
-
-          <Field id="d-price" label="Precio" hint="En euros. Déjalo vacío si no quieres mostrar precio." error={errors.price?.message} className="max-w-[200px]">
-            {control => <TextInput {...control} inputMode="decimal" autoComplete="off" placeholder="0,00" {...register('price')} />}
-          </Field>
 
           {!drink && <ImageField
             label="Foto del plato"
@@ -169,6 +158,17 @@ export function DishSheet({ scope, categories, dish, initialCategoryId, nextOrde
           />}
 
           <Checkbox id="d-active" label="Visible en la carta" hint="Desmárcalo para ocultarlo sin borrarlo, por ejemplo fuera de temporada." {...register('active')} />
+
+          {/* Nombre y precio arriba; la categoría, que casi no se toca, al final. */}
+          <Field id="d-category" label="Categoría" error={errors.categoryId?.message} required>
+            {control => (
+              <FormSelect {...control} control={form.control} name='categoryId'>
+                {categories.map(c => (
+                  <option key={c.id} value={c.id}>{categoryLabel(c, scope.defaultLocale)}</option>
+                ))}
+              </FormSelect>
+            )}
+          </Field>
         </div>
       </FormProvider>
     </ItemSheetShell>

@@ -13,13 +13,13 @@ import { usePrefetchSpaceMenu } from '@/lib/query/hooks';
 import { useEditor } from './EditorContext';
 import { editorNav, isEntryActive, localKindOf, sectionHref, sectionMeta, type NavEntry, type NavGroup, type SectionKey } from './sections';
 
-const ICONS: Record<SectionKey, LucideIcon> = {
+export const SECTION_ICONS: Record<SectionKey, LucideIcon> = {
   menu: UtensilsCrossed, hours: Clock, cover: PanelTop, photos: Images, home: LayoutGrid,
   about: BookOpen, groups: Users, faq: CircleHelp, contact: Phone, languages: Globe, search: Search, legal: Scale,
   spaces: Building2, media: Images
 };
 
-type Marks = { errors: Partial<Record<SectionKey, number>>; pending: Partial<Record<SectionKey, number>> };
+export type Marks = { errors: Partial<Record<SectionKey, number>>; pending: Partial<Record<SectionKey, number>> };
 
 /** Página abierta según el menú: inicio, espacio (con pestañas) o sección suelta. */
 export function useEditorPage() {
@@ -97,7 +97,7 @@ function SectionNav({ marks, onNavigate }: { marks: Marks; onNavigate?: () => vo
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
             {g.entries.map(e => e.tabs
               ? pageEntry(e)
-              : <li key={e.id}>{item(sectionHref(restaurant.slug, e.key, { e: multi ? undefined : space?.id }), e.label, section === e.key, ICONS[e.key], e.key)}</li>)}
+              : <li key={e.id}>{item(sectionHref(restaurant.slug, e.key, { e: multi ? undefined : space?.id }), e.label, section === e.key, SECTION_ICONS[e.key], e.key)}</li>)}
           </ul>
         </div>
       ))}
@@ -105,7 +105,7 @@ function SectionNav({ marks, onNavigate }: { marks: Marks; onNavigate?: () => vo
   );
 }
 
-function Mark({ errors, pending }: { errors?: number; pending?: number }) {
+export function Mark({ errors, pending }: { errors?: number; pending?: number }) {
   if (errors) {
     return (
       <span className="tabular inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[color:var(--color-danger-soft)] px-1 text-[11px] font-bold text-[color:var(--color-danger)]">
@@ -141,7 +141,7 @@ export function EditorSidebarButton({ marks, label }: { marks: Marks; label: str
   const { restaurant } = useEditor();
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-[color:var(--color-border-strong)] bg-[color:var(--color-surface)] px-4 text-[14px] font-semibold hover:bg-[color:var(--color-surface-2)] lg:hidden">
+      <Dialog.Trigger className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-[color:var(--color-border-strong)] bg-[color:var(--color-surface)] px-4 text-[14px] font-semibold hover:bg-[color:var(--color-surface-2)] max-sm:hidden lg:hidden">
         <PanelLeft aria-hidden className="h-[17px] w-[17px]" />
         Secciones<span className="max-w-[40vw] truncate text-[color:var(--color-muted)]">· {label}</span>
       </Dialog.Trigger>

@@ -3,22 +3,22 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { AlertCircle, Check, ChevronRight, ExternalLink, Loader2, Upload } from 'lucide-react';
+import { AlertCircle, Check, ChevronRight, CircleAlert, CircleCheck, CloudUpload, ExternalLink, Loader2, RefreshCw, Undo2, Upload } from 'lucide-react';
 import type { PendingTask, SiteChanges } from '@hosteleria/api-client';
 import { Button } from '@/components/shared/Button';
 import { Modal } from '@/components/ui/Modal';
 import { showSuccessToast } from '@/lib/api';
 import { PreviewToggle } from './SitePreview';
 import { api } from '@/lib/api/browser';
-import { useDiscardAll, usePendingTasks, usePublishAll, useSiteChanges, useSiteStatus } from '@/lib/query/hooks';
+import { useDiscardAll, usePendingTasks, usePublishAll, useRebuildSite, useSiteChanges, useSiteStatus } from '@/lib/query/hooks';
 import { toForm as restaurantToForm } from '@/app/(app)/restaurants/[slug]/form/model';
 import { toForm as spaceToForm } from './spaceForm';
 import { describeTask } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
-import { SectionHeadingLevel } from '@/components/shared/Section';
+import { PendingTaskList } from '@/components/tasks/PendingTaskList';
+import { siteStatusText } from '@/components/site/siteStatusText';
 import { useEditor, useFlushAll, useGoToField, useRestaurantDraft, useSpaceDraft } from './EditorContext';
 import { spaceSectionOf } from './sections';
-import { StatusContent } from './StatusContent';
 import type { SaveStatus } from './useAutosave';
 
 type Unpublished = Extract<PendingTask, { type: 'unpublished' }>;
@@ -79,14 +79,14 @@ export function SaveIndicator() {
   const restaurantDraft = useRestaurantDraft();
   const spaceDraft = useSpaceDraft();
   const goToField = useGoToField();
-  const base = 'inline-flex min-h-7 items-center gap-1.5 text-[13px] font-medium';
+  const base = 'inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium';
 
   let content: React.ReactNode;
   if (saving) {
-    content = <span className={cn(base, 'text-[color:var(--color-muted)]')}><Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />Guardando…</span>;
+    content = <span className={cn(base, 'bg-[color:var(--color-surface-2)] text-[color:var(--color-muted)]')}><Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />Guardando…</span>;
   } else if (failed) {
     content = (
-      <span className={cn(base, 'text-[color:var(--color-danger)]')}>
+      <span className={cn(base, 'bg-[color:var(--color-danger-soft)] text-[color:var(--color-danger)]')}>
         <AlertCircle aria-hidden className="h-3.5 w-3.5" />
         No se ha podido guardar.
         <button
@@ -101,7 +101,7 @@ export function SaveIndicator() {
   } else if (invalid && invalid.status.state === 'invalid') {
     const status = invalid.status;
     content = (
-      <span className={cn(base, 'text-[color:var(--color-danger)]')}>
+      <span className={cn(base, 'h-auto flex-wrap bg-[color:var(--color-danger-soft)] py-1 text-[color:var(--color-danger)]')}>
         <AlertCircle aria-hidden className="h-3.5 w-3.5" />
         Sin guardar: {status.message ?? 'hay un campo por corregir'}.
         {status.path && (
@@ -116,56 +116,51 @@ export function SaveIndicator() {
       </span>
     );
   } else {
-    content = <span className={cn(base, 'text-[color:var(--color-ok-fg)]')}><Check aria-hidden className="h-3.5 w-3.5" />{saved ? 'Cambios guardados' : 'Todo guardado'}</span>;
+    content = <span className={cn(base, 'bg-[color:var(--color-ok-soft)] text-[color:var(--color-ok-fg)]')}><Check aria-hidden className="h-3.5 w-3.5" />{saved ? 'Cambios guardados' : 'Todo guardado'}</span>;
   }
   return <span role="status" aria-live="polite">{content}</span>;
 }
 
-/** Estado de la web; al pulsarlo, el detalle: cómo está la web, lo que falta y deshacer lo no publicado. */
+const OPEN_PUBLISH = 'open-publish';
+
 export function WebIndicator() {
   const { restaurant } = useEditor();
-  const { web, tasks } = useEditorStatus();
+  const { web, tasks, unpublished, otherChanges } = useEditorStatus();
   const { data: site } = useSiteStatus(restaurant.slug);
-  const [open, setOpen] = useState(false);
-  const dot = (color: string) => <span aria-hidden className="h-2 w-2 flex-shrink-0 rounded-full" style={{ background: color }} />;
-  const base = 'inline-flex min-h-9 items-center gap-1.5 text-[13px] font-medium text-[color:var(--color-ink-soft)]';
-  if (web === 'loading') return <span className={base}>Comprobando la web…</span>;
+  const base = 'inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium';
+  if (web === 'loading') return <span className={cn(base, 'bg-[color:var(--color-surface-2)] text-[color:var(--color-muted)]')}>Comprobando la web…</span>;
 
+  const count = unpublished.length + otherChanges.length;
   const todo = tasks.filter(t => t.type !== 'unpublished').length;
-  const label =
-    web === 'never' ? <>{dot('var(--color-muted)')}La web aún no se ha publicado</>
-      : web === 'changes' ? <>{dot('var(--color-warn)')}Hay cambios sin publicar</>
-        : site?.state === 'updating' ? <>{dot('var(--color-warn)')}La web se está actualizando</>
-          : <>{dot('var(--color-ok)')}La web está al día</>;
+  const [tone, text] =
+    web === 'never' ? ['neutral', 'Web sin publicar']
+      : web === 'changes' ? ['warn', count === 1 ? '1 cambio sin publicar' : `${count} cambios sin publicar`]
+        : site?.state === 'updating' ? ['busy', 'Actualizando la web…']
+          : ['ok', 'Web al día'];
+  const colors = {
+    neutral: 'bg-[color:var(--color-surface-2)] text-[color:var(--color-ink-soft)]',
+    warn: 'bg-[color:var(--color-warn-soft)] text-[color:var(--color-warn-fg)]',
+    busy: 'bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-fg)]',
+    ok: 'bg-[color:var(--color-ok-soft)] text-[color:var(--color-ok-fg)]'
+  }[tone];
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={cn(base, 'cursor-pointer rounded-[6px] border-0 bg-transparent px-0 hover:text-[color:var(--color-ink)]')}
-      >
-        {label}
-        {todo > 0 && <span className="text-[color:var(--color-muted)]">· {todo === 1 ? 'falta 1 cosa' : `faltan ${todo} cosas`}</span>}
-        <ChevronRight aria-hidden className="h-3.5 w-3.5 text-[color:var(--color-muted)]" />
-        <span className="sr-only">(ver el detalle)</span>
-      </button>
-      {open && (
-        <Modal open size="lg" onClose={() => setOpen(false)} title="Estado de tu web">
-          {/* Un aviso lleva a otra sección: el diálogo se cierra al seguirlo. */}
-          <div onClickCapture={e => { if ((e.target as HTMLElement).closest('a[href^="/"]')) setOpen(false); }}>
-            <SectionHeadingLevel value={3}>
-              <StatusContent />
-            </SectionHeadingLevel>
-          </div>
-        </Modal>
-      )}
-    </>
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={() => window.dispatchEvent(new Event(OPEN_PUBLISH))}
+      className={cn(base, colors, 'cursor-pointer border-0 transition-[filter] hover:brightness-95')}
+    >
+      <span aria-hidden className="h-2 w-2 flex-shrink-0 rounded-full bg-current" />
+      {text}
+      {todo > 0 && <span className="opacity-80">· {todo === 1 ? 'falta 1 cosa' : `faltan ${todo}`}</span>}
+      <ChevronRight aria-hidden className="h-3.5 w-3.5 opacity-70" />
+      <span className="sr-only">(ver el detalle y publicar)</span>
+    </button>
   );
 }
 
 function MainAction({ inHeader = false }: { inHeader?: boolean }) {
-  const { restaurant } = useEditor();
   const { web, saving, unpublished, otherChanges } = useEditorStatus();
   const [open, setOpen] = useState(false);
   const flushAll = useFlushAll();
@@ -176,54 +171,47 @@ function MainAction({ inHeader = false }: { inHeader?: boolean }) {
     setPreparing(true);
     try { await flushAll(); setOpen(true); } finally { setPreparing(false); }
   };
-  // El Resumen abre el mismo diálogo con el evento `open-publish`.
   useEffect(() => {
     if (!inHeader) return;
     const onOpen = () => { void start(); };
-    window.addEventListener('open-publish', onOpen);
-    return () => window.removeEventListener('open-publish', onOpen);
+    window.addEventListener(OPEN_PUBLISH, onOpen);
+    return () => window.removeEventListener(OPEN_PUBLISH, onOpen);
   });
 
-  // Mientras se comprueba, nada: un botón que cambia al momento confunde.
-  if (web === 'loading') return null;
-  // «Ver mi web» ya está en la cabecera: aquí no se repite.
-  if (web === 'up_to_date' && inHeader) return null;
-  if (web === 'up_to_date') {
-    return (
-      <a
-        href={`https://${restaurant.domain}`}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[color:var(--color-border-strong)] bg-transparent px-4 text-[14px] font-medium text-[color:var(--color-ink)] transition-colors hover:bg-[color:var(--color-surface-2)] sm:min-h-10"
-      >
-        Ver mi web
-        <ExternalLink aria-hidden className="h-4 w-4" />
-        <span className="sr-only">(se abre en otra pestaña)</span>
-      </a>
-    );
-  }
+  const dialog = open && <PublishDialog onClose={() => setOpen(false)} />;
+  // Con la web al día no hay nada que publicar (está «Ver mi web»); el panel se abre desde la pastilla.
+  if (web === 'loading' || web === 'up_to_date') return dialog || null;
 
   return (
     <>
-      <Button variant="primary" disabled={preparing || saving} onClick={() => void start()} className={inHeader ? 'pr-2 max-sm:min-h-10 max-sm:pl-3' : undefined}>
-        {inHeader && <Upload aria-hidden className="h-4 w-4 sm:hidden" />}
-        <span className={inHeader ? 'max-sm:sr-only' : undefined}>{preparing ? 'Guardando…' : web === 'never' ? 'Publicar la web' : inHeader ? 'Publicar' : 'Publicar cambios'}</span>
+      <Button variant="primary" disabled={preparing || saving} onClick={() => void start()} className={inHeader ? 'pr-2 max-md:min-h-10 max-md:pl-3' : undefined}>
+        {inHeader && <Upload aria-hidden className="h-4 w-4 md:hidden" />}
+        <span className={inHeader ? 'max-md:sr-only' : undefined}>{preparing ? 'Guardando…' : web === 'never' ? 'Publicar la web' : inHeader ? 'Publicar' : 'Publicar cambios'}</span>
         {inHeader && count > 0 && !preparing && (
           <span className="tabular grid h-6 min-w-6 place-items-center rounded-full bg-[color:var(--color-on-accent)] px-1.5 text-[12px] font-bold text-[color:var(--color-accent)]">
             <span aria-hidden>{count}</span><span className="sr-only">{count === 1 ? ', 1 cambio' : `, ${count} cambios`}</span>
           </span>
         )}
       </Button>
-      {open && <PublishDialog onClose={() => setOpen(false)} />}
+      {dialog}
     </>
   );
 }
 
+const TONE = {
+  ok: { ring: 'bg-[color:var(--color-ok-soft)] text-[color:var(--color-ok-fg)]', Icon: CircleCheck },
+  warn: { ring: 'bg-[color:var(--color-warn-soft)] text-[color:var(--color-warn-fg)]', Icon: CloudUpload },
+  stop: { ring: 'bg-[color:var(--color-danger-soft)] text-[color:var(--color-danger)]', Icon: CircleAlert },
+  busy: { ring: 'bg-[color:var(--color-accent-soft)] text-[color:var(--color-accent-fg)]', Icon: RefreshCw }
+} as const;
+
 function PublishDialog({ onClose }: { onClose: () => void }) {
   const { restaurant, localeNames, space } = useEditor();
   const { failed, invalid, unpublished, otherChanges, tasks, web } = useEditorStatus();
+  const { data: site } = useSiteStatus(restaurant.slug);
   const publish = usePublishAll(restaurant.slug);
   const discardAll = useDiscardAll(restaurant.slug);
+  const rebuild = useRebuildSite(restaurant.slug);
   const restaurantDraft = useRestaurantDraft();
   const spaceDraft = useSpaceDraft();
   const { locales } = useEditor();
@@ -234,6 +222,8 @@ function PublishDialog({ onClose }: { onClose: () => void }) {
     .filter(t => t.type === 'translations' || t.type === 'image_descriptions')
     .map(t => describeTask(t, restaurant.slug, localeNames));
   const required = tasks.flatMap(t => (t.type === 'required' ? t.items : []));
+  // Avisos que no frenan la publicación (p. ej. un espacio sin horario).
+  const advice = tasks.filter(t => !['unpublished', 'required', 'translations', 'image_descriptions'].includes(t.type));
   const goToField = useGoToField();
   const { defaultLocale, goTo } = useEditor();
   const missingTranslations = untranslated.length > 0;
@@ -247,6 +237,9 @@ function PublishDialog({ onClose }: { onClose: () => void }) {
     })),
     ...otherChanges.map(c => ({ ...c, never: false }))
   ];
+  const hasChanges = items.length > 0 || firstTime;
+  const siteText = site ? siteStatusText(site) : null;
+  const canRetry = !!site?.canRebuild && (site.state === 'outdated' || site.state === 'unknown');
 
   const onDiscard = () => discardAll.mutateAsync().then(async r => {
     // Los formularios abiertos vuelven también a lo publicado.
@@ -255,19 +248,6 @@ function PublishDialog({ onClose }: { onClose: () => void }) {
     onClose();
     showSuccessToast('Has vuelto a lo publicado');
   }, () => {});
-
-  const taskList = (list: typeof untranslated) => (
-    <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
-      {list.map(b => (
-        <li key={b.id}>
-          <Link href={b.href} onClick={onClose} className="block rounded-[10px] border border-[color:var(--color-border)] px-3.5 py-2.5 hover:border-[color:var(--color-accent)]">
-            <span className="block text-[14px] font-semibold text-[color:var(--color-ink)] underline underline-offset-2">{b.text}</span>
-            {b.detail && <span className="mt-0.5 block text-[13px] text-[color:var(--color-muted)]">{b.detail}</span>}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
 
   if (confirmDiscard) {
     return (
@@ -282,61 +262,113 @@ function PublishDialog({ onClose }: { onClose: () => void }) {
     );
   }
 
+  const head: { tone: keyof typeof TONE; title: string; detail?: string } =
+    notSaved ? { tone: 'stop', title: 'Hay un cambio sin guardar', detail: 'Corrígelo (está marcado en rojo) y vuelve a intentarlo.' }
+      : blocked && hasChanges ? { tone: 'stop', title: 'Falta algo para publicar', detail: 'Complétalo y podrás publicar. Cada aviso lleva a su sitio.' }
+        : hasChanges ? { tone: 'warn', title: firstTime ? 'Tu web aún no está publicada' : items.length === 1 ? '1 cambio sin publicar' : `${items.length} cambios sin publicar`, detail: 'Solo se ven en tu web después de publicar.' }
+          : site?.state === 'updating' ? { tone: 'busy', title: 'La web se está actualizando', detail: siteText?.detail }
+            : { tone: siteText?.tone === 'warn' ? 'warn' : 'ok', title: siteText?.tone === 'warn' ? siteText.title : 'Tu web está al día', detail: siteText?.detail };
+  const { ring, Icon } = TONE[head.tone];
+
+  const block = (title: string, children: React.ReactNode) => (
+    <section className="mt-5">
+      <h3 className="m-0 mb-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-[color:var(--color-muted)]">{title}</h3>
+      {children}
+    </section>
+  );
+  const row = 'flex min-h-12 items-center gap-3 border-b border-[color:var(--color-border)] py-2 last:border-b-0';
+  const goButton = (label: string, onGo: () => void) => (
+    <Button size="sm" variant="ghost" aria-label={`Ir: ${label}`} onClick={() => { onClose(); onGo(); }} className="ml-auto flex-shrink-0">
+      Ir<ChevronRight aria-hidden className="h-4 w-4" />
+    </Button>
+  );
+
   return (
-    <Modal open onClose={onClose} title={blocked || notSaved ? 'Aún no se puede publicar' : '¿Publicar en la web?'}>
-      {notSaved ? (
-        <p className="m-0 text-[14px] leading-[1.55]">Hay un cambio que no se ha podido guardar. Corrígelo arriba (en rojo) y vuelve a intentarlo.</p>
-      ) : blocked ? (
-        <>
-          {required.length > 0 && (
-            <>
-              <p className="m-0 text-[14px] leading-[1.55]">Sin estos datos la web saldría con huecos vacíos. Complétalos y vuelve a publicar:</p>
-              <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
-                {required.map(item => (
-                  <li key={`${item.space?.id ?? 'ficha'}:${item.field}`} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[color:var(--color-border)] px-3.5 py-2.5">
-                    <span className="text-[14px] font-semibold text-[color:var(--color-ink)]">{item.label}</span>
-                    <Button
-                      size="sm"
-                      aria-label={`Ir al campo: ${item.label}`}
-                      onClick={() => {
-                        onClose();
-                        const path = isTextField(item.field) ? `${item.field}.${defaultLocale}` : item.field;
-                        if (item.field === 'spaces') goTo('spaces');
-                        else if (item.field.startsWith('legal.')) goTo('legal', { p: item.field.slice('legal.'.length) });
-                        else if (!item.space) goToField('restaurant', path);
-                        else if (item.space.id === space?.id) goToField('space', path);
-                        else goTo(spaceSectionOf(item.field), { e: item.space.id });
-                      }}
-                    >
-                      Ir al campo
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </>
+    <Modal open onClose={onClose} title="Publicar">
+      <div className="flex items-start gap-3.5 rounded-[var(--radius)] bg-[color:var(--color-surface-2)] p-4">
+        <span aria-hidden className={cn('grid h-11 w-11 flex-shrink-0 place-items-center rounded-full', ring)}><Icon className="h-[22px] w-[22px]" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="m-0 text-[16px] font-semibold leading-[1.3]">{head.title}</p>
+          {head.detail && <p className="m-0 mt-0.5 text-[13.5px] leading-[1.5] text-[color:var(--color-muted)]">{head.detail}</p>}
+          {(site?.siteUrl || canRetry) && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+              {site?.siteUrl && (
+                <a href={site.siteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 text-[13.5px] font-semibold text-[color:var(--color-accent-fg)] underline underline-offset-2">
+                  Ver mi web<ExternalLink aria-hidden className="h-3.5 w-3.5" /><span className="sr-only">(se abre en otra pestaña)</span>
+                </a>
+              )}
+              {canRetry && !hasChanges && (
+                <Button size="sm" variant="ghost" disabled={rebuild.isPending} onClick={() => rebuild.mutateAsync().then(() => showSuccessToast('Actualización pedida', 'La web tardará uno o dos minutos.'), () => {})}>
+                  <RefreshCw aria-hidden className="h-4 w-4" />{rebuild.isPending ? 'Pidiendo…' : 'Actualizar ahora'}
+                </Button>
+              )}
+            </div>
           )}
-          {missingTranslations && (
-            <>
-              <p className={`m-0 text-[14px] leading-[1.55] ${required.length > 0 ? 'mt-4' : ''}`}>La web tiene que estar en todos sus idiomas. Falta traducir o describir:</p>
-              {taskList(untranslated)}
-            </>
-          )}
-        </>
-      ) : (
-        <>
-          <p className="m-0 text-[14px] leading-[1.55]">Pasará a verse en la web todo lo que has cambiado en:</p>
-          <ul className="m-0 mt-2 list-disc pl-5 text-[14px] leading-[1.7]">
-            {items.map(item => <li key={item.key}>{item.label}{item.never ? ' (primera vez)' : ''}</li>)}
-          </ul>
-          <p className="m-0 mt-3 text-[13.5px] leading-[1.5] text-[color:var(--color-muted)]">La web tarda un par de minutos en actualizarse.</p>
-        </>
-      )}
-      <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
+        </div>
+      </div>
+
+      {!notSaved && required.length > 0 && block('Obligatorio para publicar', (
+        <ul className="m-0 list-none p-0">
+          {required.map(item => (
+            <li key={`${item.space?.id ?? 'ficha'}:${item.field}`} className={row}>
+              <span aria-hidden className="h-2 w-2 flex-shrink-0 rounded-full bg-[color:var(--color-danger)]" />
+              <span className="min-w-0 text-[14px] font-medium">{item.label}{item.space && <span className="text-[color:var(--color-muted)]"> · {item.space.name}</span>}</span>
+              {goButton(item.label, () => {
+                const path = isTextField(item.field) ? `${item.field}.${defaultLocale}` : item.field;
+                if (item.field === 'spaces') goTo('spaces');
+                else if (item.field.startsWith('legal.')) goTo('legal', { p: item.field.slice('legal.'.length) });
+                else if (!item.space) goToField('restaurant', path);
+                else if (item.space.id === space?.id) goToField('space', path);
+                else goTo(spaceSectionOf(item.field), { e: item.space.id });
+              })}
+            </li>
+          ))}
+        </ul>
+      ))}
+
+      {!notSaved && missingTranslations && block('Falta traducir o describir', (
+        <ul className="m-0 list-none p-0">
+          {untranslated.map(b => (
+            <li key={b.id} className={row}>
+              <span aria-hidden className="h-2 w-2 flex-shrink-0 rounded-full bg-[color:var(--color-danger)]" />
+              <span className="min-w-0">
+                <span className="block text-[14px] font-medium">{b.text}</span>
+                {b.detail && <span className="block text-[12.5px] text-[color:var(--color-muted)]">{b.detail}</span>}
+              </span>
+              <Link href={b.href} onClick={onClose} aria-label={`Ir: ${b.text}`} className="ml-auto inline-flex min-h-9 flex-shrink-0 items-center gap-1 rounded-full px-3 text-[13.5px] font-semibold text-[color:var(--color-accent-fg)] hover:bg-[color:var(--color-surface-2)]">
+                Ir<ChevronRight aria-hidden className="h-4 w-4" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ))}
+
+      {!notSaved && items.length > 0 && block('Se publicará', (
+        <ul className="m-0 list-none p-0">
+          {items.map(item => (
+            <li key={item.key} className={row}>
+              <span aria-hidden className="h-2 w-2 flex-shrink-0 rounded-full bg-[color:var(--color-warn)]" />
+              <span className="min-w-0 text-[14px]">{item.label}</span>
+              {item.never && <span className="ml-auto flex-shrink-0 rounded-full bg-[color:var(--color-accent-soft)] px-2 py-0.5 text-[12px] font-semibold text-[color:var(--color-accent-fg)]">Primera vez</span>}
+            </li>
+          ))}
+        </ul>
+      ))}
+
+      {!notSaved && advice.length > 0 && block('Para mejorar (no impide publicar)', (
+        <div onClickCapture={e => { if ((e.target as HTMLElement).closest('a[href^="/"]')) onClose(); }}>
+          <PendingTaskList slug={restaurant.slug} tasks={advice} localeNames={localeNames} />
+        </div>
+      ))}
+
+      <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5 max-sm:flex-col-reverse max-sm:items-stretch">
         {!firstTime && !notSaved && items.length > 0 && (
-          <Button variant="ghost" className="mr-auto text-[color:var(--color-danger)]" onClick={() => setConfirmDiscard(true)}>Descartar todos los cambios</Button>
+          <Button variant="ghost" className="text-[color:var(--color-danger)] sm:mr-auto" onClick={() => setConfirmDiscard(true)}>
+            <Undo2 aria-hidden className="h-4 w-4" />Descartar cambios
+          </Button>
         )}
-        <Button onClick={onClose}>{blocked || notSaved ? 'Cerrar' : 'Cancelar'}</Button>
-        {!notSaved && !blocked && (
+        <Button onClick={onClose}>{hasChanges && !blocked && !notSaved ? 'Ahora no' : 'Cerrar'}</Button>
+        {hasChanges && !notSaved && !blocked && (
           <Button
             variant="primary"
             disabled={publish.isPending}
@@ -345,7 +377,8 @@ function PublishDialog({ onClose }: { onClose: () => void }) {
               showSuccessToast('Publicado', 'La web se actualizará en un par de minutos.');
             }, () => {})}
           >
-            {publish.isPending ? 'Publicando…' : 'Publicar'}
+            <CloudUpload aria-hidden className="h-4 w-4" />
+            {publish.isPending ? 'Publicando…' : firstTime ? 'Publicar la web' : 'Publicar'}
           </Button>
         )}
       </div>

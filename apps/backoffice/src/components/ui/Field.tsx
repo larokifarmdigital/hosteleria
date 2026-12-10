@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
 import { useCardHeading } from '@/components/shared/Section';
+import { InfoTip } from './InfoTip';
 
 export interface FieldControlProps {
   id: string;
@@ -39,7 +40,8 @@ export function Field({ id, label, labelSuffix, hint, error, warning, describedB
   const inEditor = useCardHeading() === 'h3';
   return (
     <div className={cn('min-w-0', inEditor && 'max-w-[720px]', className)}>
-      <div className="mb-1.5 flex items-baseline justify-between gap-3">
+      <div className={cn('mb-1.5 flex justify-between gap-3', hint ? 'items-center' : 'items-baseline')}>
+        <span className="flex min-w-0 items-center gap-0.5">
         <label htmlFor={id} className="cursor-pointer text-[13.5px] font-medium leading-[1.35] text-[color:var(--color-ink-soft)]">
           {label}
           {labelSuffix && <span className="sr-only"> ({labelSuffix})</span>}
@@ -50,6 +52,9 @@ export function Field({ id, label, labelSuffix, hint, error, warning, describedB
             </>
           )}
         </label>
+        {/* Ayuda a demanda: ocupaba mucho bajo cada campo. */}
+        {hint && <InfoTip label={`Ayuda: ${label}`} id={hintId} className="-my-2">{hint}</InfoTip>}
+        </span>
         {count && (
           <span
             aria-hidden
@@ -61,11 +66,6 @@ export function Field({ id, label, labelSuffix, hint, error, warning, describedB
       </div>
       {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })}
       {below}
-      {hint && (
-        <p id={hintId} className="m-0 mt-1.5 text-[12.5px] leading-[1.5] text-[color:var(--color-muted)]">
-          {hint}
-        </p>
-      )}
       {warning && (
         <p id={warningId} className="m-0 mt-1.5 flex items-start gap-1.5 text-[13px] font-medium leading-[1.45] text-[color:var(--color-warn-fg)]">
           <span aria-hidden className="mt-[5px] inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full bg-current" />
