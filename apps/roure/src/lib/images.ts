@@ -10,13 +10,17 @@ export interface ResponsiveImage {
 
 const WIDTHS = [400, 800, 1200, 1600];
 
+/** En la vista previa (SSR por visita) las fotos van sin optimizar: hacerlo ahí sería lento. */
+let photosAsIs = false;
+export const servePhotosAsIs = () => { photosAsIs = true; };
+
 /** Mismo sizes que la portada: la precarga debe pedir la misma variante. */
 export const HERO_SIZES = '(min-width: 961px) 46vw, 100vw';
 
 /** Si falla, URL original para no romper el build. */
 export async function responsive(url: string | undefined, sizes: string, widths: number[] = WIDTHS): Promise<ResponsiveImage | undefined> {
   if (!url) return undefined;
-  if (!/^https?:\/\//.test(url)) return { src: url };
+  if (photosAsIs || !/^https?:\/\//.test(url)) return { src: url };
   try {
     const out = await getImage({ src: url, inferSize: true, widths, sizes, format: 'webp' });
     const width = Number(out.attributes.width) || undefined;
@@ -30,7 +34,7 @@ export async function responsive(url: string | undefined, sizes: string, widths:
 
 export async function fixedWidth(url: string | undefined, width: number): Promise<string | undefined> {
   if (!url) return undefined;
-  if (!/^https?:\/\//.test(url)) return url;
+  if (photosAsIs || !/^https?:\/\//.test(url)) return url;
   try {
     return (await getImage({ src: url, inferSize: true, width, format: 'webp' })).src;
   } catch {

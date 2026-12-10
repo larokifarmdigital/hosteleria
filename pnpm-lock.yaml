@@ -247,6 +247,9 @@ importers:
 
   apps/guixot:
     dependencies:
+      '@astrojs/vercel':
+        specifier: 9.0.5
+        version: 9.0.5(astro@5.18.2(@types/node@26.2.0)(@vercel/functions@2.2.13)(aws4fetch@1.0.20)(jiti@2.7.0)(lightningcss@1.32.0)(rollup@4.62.4)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.0))(next@15.5.26(@opentelemetry/api@1.9.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(rollup@4.62.4)
       '@fontsource-variable/big-shoulders-display':
         specifier: 5.3.0
         version: 5.3.0
@@ -299,6 +302,9 @@ importers:
 
   apps/la-principal:
     dependencies:
+      '@astrojs/vercel':
+        specifier: 9.0.5
+        version: 9.0.5(astro@5.18.2(@types/node@26.2.0)(@vercel/functions@2.2.13)(aws4fetch@1.0.20)(jiti@2.7.0)(lightningcss@1.32.0)(rollup@4.62.4)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.0))(next@15.5.26(@opentelemetry/api@1.9.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(rollup@4.62.4)
       '@fontsource-variable/archivo':
         specifier: 5.3.0
         version: 5.3.0
@@ -351,6 +357,9 @@ importers:
 
   apps/ocana:
     dependencies:
+      '@astrojs/vercel':
+        specifier: 9.0.5
+        version: 9.0.5(astro@5.18.2(@types/node@26.2.0)(@vercel/functions@2.2.13)(aws4fetch@1.0.20)(jiti@2.7.0)(lightningcss@1.32.0)(rollup@4.62.4)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.0))(next@15.5.26(@opentelemetry/api@1.9.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(rollup@4.62.4)
       '@fontsource-variable/instrument-sans':
         specifier: 5.3.0
         version: 5.3.0
@@ -403,6 +412,9 @@ importers:
 
   apps/pubilla:
     dependencies:
+      '@astrojs/vercel':
+        specifier: 9.0.5
+        version: 9.0.5(astro@5.18.2(@types/node@26.2.0)(@vercel/functions@2.2.13)(aws4fetch@1.0.20)(jiti@2.7.0)(lightningcss@1.32.0)(rollup@4.62.4)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.0))(next@15.5.26(@opentelemetry/api@1.9.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(rollup@4.62.4)
       '@fontsource-variable/cormorant-garamond':
         specifier: 5.3.0
         version: 5.3.0
@@ -458,6 +470,9 @@ importers:
 
   apps/roure:
     dependencies:
+      '@astrojs/vercel':
+        specifier: 9.0.5
+        version: 9.0.5(astro@5.18.2(@types/node@26.2.0)(@vercel/functions@2.2.13)(aws4fetch@1.0.20)(jiti@2.7.0)(lightningcss@1.32.0)(rollup@4.62.4)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.0))(next@15.5.26(@opentelemetry/api@1.9.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)(rollup@4.62.4)
       '@fontsource-variable/commissioner':
         specifier: 5.3.0
         version: 5.3.0

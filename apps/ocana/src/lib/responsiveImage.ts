@@ -2,6 +2,10 @@ import { getImage } from 'astro:assets';
 
 const STEPS = [320, 480, 640, 800, 1024, 1280, 1600, 2000];
 
+/** En la vista previa (SSR por visita) las fotos van sin optimizar: hacerlo ahí sería lento. */
+let photosAsIs = false;
+export const servePhotosAsIs = () => { photosAsIs = true; };
+
 export interface ResponsiveImage {
   src: string;
   srcset?: string;
@@ -17,6 +21,7 @@ export async function responsiveImage(
   src: string,
   { width, height, maxWidth = 1600 }: { width?: number; height?: number; maxWidth?: number }
 ): Promise<ResponsiveImage> {
+  if (photosAsIs) return { src, width, height };
   try {
     const target = Math.min(width ?? maxWidth, maxWidth);
     const widths = [...STEPS.filter(w => w < target), target];

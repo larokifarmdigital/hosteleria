@@ -1,0 +1,89 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HomePage from '../components/HomePage.astro';
+import type { GrupoData, EspacioData, LegalPageDoc } from '../lib/queries';
+import { img } from '../lib/content';
+import { t, resolveActiveLocales, localizedPath } from '@hosteleria/i18n-utils';
+import { buildFaqJsonLd } from '@hosteleria/seo';
+import { brandIcons } from '../lib/brand';
+import SpacePage from '../components/SpacePage.astro';
+import { homeJsonLd, spacePageSeo } from '../lib/spaceSeo';
+
+interface Props {
+  data: GrupoData;
+  legalPages: LegalPageDoc[];
+  singleData: EspacioData | null;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { data, legalPages, singleData, locale, defaultLocale } = Astro.props;
+const { restaurant, espacios } = data;
+
+const activeLocales = restaurant.idiomasActivos?.length
+  ? restaurant.idiomasActivos
+  : [{ codigo: defaultLocale, nombre: defaultLocale }];
+
+const siteUrl = restaurant.dominio ?? 'https://ocana.vercel.app';
+const canonical = `${siteUrl}${localizedPath('/', locale, defaultLocale)}`;
+
+const hreflangs = resolveActiveLocales(
+  defaultLocale,
+  activeLocales.map((l) => l.codigo),
+).map((l) => ({
+  locale: l,
+  url: `${siteUrl}${localizedPath('/', l, defaultLocale)}`,
+}));
+
+const seoTitle = t(restaurant.seoTitulo, locale, defaultLocale) || restaurant.nombre;
+const seoDescription = t(restaurant.seoDescripcion, locale, defaultLocale) || '';
+const ogImage =
+  img.url(restaurant.seoImagen) ??
+  img.url(espacios[0]?.heroImagen);
+const ogImageAlt = t(((img.url(restaurant.seoImagen) ? restaurant.seoImagen : espacios[0]?.heroImagen) as { alt?: Parameters<typeof t>[0] } | undefined)?.alt, locale, defaultLocale);
+const faviconUrl = brandIcons(restaurant).favicon;
+const appleTouchIconUrl = brandIcons(restaurant).appleTouch;
+
+const hubJsonLd = homeJsonLd(data, { siteUrl, locale, defaultLocale, description: seoDescription, image: ogImage });
+
+const jsonLd = [hubJsonLd, buildFaqJsonLd(restaurant.faq, locale, defaultLocale)];
+
+const single = singleData ? spacePageSeo(singleData, { siteUrl, path: '/', locale, defaultLocale, single: true }) : null;
+---
+
+<BaseLayout
+  locale={locale}
+  title={single?.title ?? seoTitle}
+  description={single?.description ?? seoDescription}
+  canonical={canonical}
+  ogImage={single ? single.ogImage : ogImage}
+  ogImageAlt={single ? single.ogImageAlt : ogImageAlt}
+  hreflangs={hreflangs}
+  jsonLd={single?.jsonLd ?? jsonLd}
+  faviconUrl={faviconUrl}
+  appleTouchIconUrl={appleTouchIconUrl}
+  cloudflareAnalyticsToken={restaurant.cloudflareAnalyticsToken}
+>
+  {
+    singleData ? (
+      <SpacePage
+        single
+        locale={locale}
+        defaultLocale={defaultLocale}
+        activeLocales={activeLocales}
+        legalPages={legalPages}
+        espacios={espacios}
+        {...singleData}
+      />
+    ) : (
+      <HomePage
+        locale={locale}
+        defaultLocale={defaultLocale}
+        activeLocales={activeLocales}
+        legalPages={legalPages}
+        restaurant={restaurant}
+        espacios={espacios}
+      />
+    )
+  }
+</BaseLayout>

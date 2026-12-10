@@ -1,86 +1,12 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import HomePage from '../components/HomePage.astro';
+import HomeRoute from '../components/HomeRoute.astro';
 import { fetchGrupoData, fetchEspacioBySlug, fetchLegalPages } from '../lib/queries';
-import { img } from '../lib/content';
-import { t, resolveActiveLocales, localizedPath } from '@hosteleria/i18n-utils';
-import { buildFaqJsonLd } from '@hosteleria/seo';
-import { brandIcons } from '../lib/brand';
-import SpacePage from '../components/SpacePage.astro';
-import { homeJsonLd, isSingleSpace, spacePageSeo } from '../lib/spaceSeo';
+import { isSingleSpace } from '../lib/spaceSeo';
 
 const data = await fetchGrupoData();
-const { restaurant, espacios } = data;
-const legalPages = await fetchLegalPages(restaurant._id);
-
-const defaultLocale = restaurant.idiomaPorDefecto?.codigo ?? 'ca';
-const locale = defaultLocale;
-
-const activeLocales = restaurant.idiomasActivos?.length
-  ? restaurant.idiomasActivos
-  : [{ codigo: defaultLocale, nombre: defaultLocale }];
-
-const siteUrl = restaurant.dominio ?? 'https://ocana.vercel.app';
-const canonical = `${siteUrl}${localizedPath('/', locale, defaultLocale)}`;
-
-const hreflangs = resolveActiveLocales(
-  defaultLocale,
-  activeLocales.map((l) => l.codigo),
-).map((l) => ({
-  locale: l,
-  url: `${siteUrl}${localizedPath('/', l, defaultLocale)}`,
-}));
-
-const seoTitle = t(restaurant.seoTitulo, locale, defaultLocale) || restaurant.nombre;
-const seoDescription = t(restaurant.seoDescripcion, locale, defaultLocale) || '';
-const ogImage =
-  img.url(restaurant.seoImagen) ??
-  img.url(espacios[0]?.heroImagen);
-const ogImageAlt = t(((img.url(restaurant.seoImagen) ? restaurant.seoImagen : espacios[0]?.heroImagen) as { alt?: Parameters<typeof t>[0] } | undefined)?.alt, locale, defaultLocale);
-const faviconUrl = brandIcons(restaurant).favicon;
-const appleTouchIconUrl = brandIcons(restaurant).appleTouch;
-
-const hubJsonLd = homeJsonLd(data, { siteUrl, locale, defaultLocale, description: seoDescription, image: ogImage });
-
-const jsonLd = [hubJsonLd, buildFaqJsonLd(restaurant.faq, locale, defaultLocale)];
-
-const singleData = isSingleSpace(espacios) ? await fetchEspacioBySlug(espacios[0].slug!.current) : null;
-const single = singleData ? spacePageSeo(singleData, { siteUrl, path: '/', locale, defaultLocale, single: true }) : null;
+const legalPages = await fetchLegalPages(data.restaurant._id);
+const defaultLocale = data.restaurant.idiomaPorDefecto?.codigo ?? 'ca';
+const singleData = isSingleSpace(data.espacios) ? await fetchEspacioBySlug(data.espacios[0].slug!.current) : null;
 ---
 
-<BaseLayout
-  locale={locale}
-  title={single?.title ?? seoTitle}
-  description={single?.description ?? seoDescription}
-  canonical={canonical}
-  ogImage={single ? single.ogImage : ogImage}
-  ogImageAlt={single ? single.ogImageAlt : ogImageAlt}
-  hreflangs={hreflangs}
-  jsonLd={single?.jsonLd ?? jsonLd}
-  faviconUrl={faviconUrl}
-  appleTouchIconUrl={appleTouchIconUrl}
-  cloudflareAnalyticsToken={restaurant.cloudflareAnalyticsToken}
->
-  {
-    singleData ? (
-      <SpacePage
-        single
-        locale={locale}
-        defaultLocale={defaultLocale}
-        activeLocales={activeLocales}
-        legalPages={legalPages}
-        espacios={espacios}
-        {...singleData}
-      />
-    ) : (
-      <HomePage
-        locale={locale}
-        defaultLocale={defaultLocale}
-        activeLocales={activeLocales}
-        legalPages={legalPages}
-        restaurant={restaurant}
-        espacios={espacios}
-      />
-    )
-  }
-</BaseLayout>
+<HomeRoute data={data} legalPages={legalPages} singleData={singleData} locale={defaultLocale} defaultLocale={defaultLocale} />

@@ -312,3 +312,37 @@ html.js .reveal:has(:focus-visible) { opacity: 1; transform: none; }
 
 /* Con el visor de fotos abierto, el fondo no se mueve. */
 html:has(dialog.viewer[open]) { overflow: hidden; scrollbar-gutter: stable; }
+
+/* Franja de la vista previa: Ocaña es oscura, así que va en claro. */
+.preview-bar {
+  position: fixed;
+  z-index: 80;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 999px;
+  background: #f4e9e3;
+  color: #1a1014;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.6);
+}
+.preview-bar button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #1a1014;
+  color: #f4e9e3;
+  font: inherit;
+  cursor: pointer;
+}
+.preview-bar button:focus-visible { outline: 2px solid #1a1014; outline-offset: 2px; }
+.in-panel .preview-bar { display: none; }
+.preview-dot { width: 9px; height: 9px; border-radius: 50%; background: #b8412d; }
+@media (max-width: 767px) {
+  .preview-bar { bottom: calc(64px + env(safe-area-inset-bottom) + 12px); }
+}

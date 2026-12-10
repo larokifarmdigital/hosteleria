@@ -70,8 +70,9 @@ const SKIP_TO_CONTENT: Record<string, string> = {
   ca: 'Saltar al contingut',
 };
 const skipToContent = SKIP_TO_CONTENT[locale] ?? SKIP_TO_CONTENT.es;
-const social = await socialImage(ogImage, Astro.site);
-const jsonLdList = jsonLd
+const preview = Astro.locals.preview === true;
+const social = preview ? null : await socialImage(ogImage, Astro.site);
+const jsonLdList = jsonLd && !preview
   ? await Promise.all((Array.isArray(jsonLd) ? jsonLd : [jsonLd]).filter((ld): ld is Record<string, unknown> => Boolean(ld)).map(ld => socialJsonLd(ld, Astro.site)))
   : [];
 ---
@@ -105,7 +106,7 @@ const jsonLdList = jsonLd
     <link rel='manifest' href='/site.webmanifest' />
     <meta name='theme-color' content={accentColor} />
 
-    <meta name='robots' content={noindex ? 'noindex,follow' : 'index,follow'} />
+    <meta name='robots' content={preview ? 'noindex,nofollow' : noindex ? 'noindex,follow' : 'index,follow'} />
 
 
     {preload && (
@@ -159,5 +160,37 @@ const jsonLdList = jsonLd
       {skipToContent}
     </a>
     <slot />
+    {preview && (
+      <div class='preview-bar' role='status'>
+        <span class='preview-dot' aria-hidden='true'></span>
+        <span>Vista previa · sin publicar</span>
+        <button type='button' onclick='location.reload()'>Actualizar</button>
+      </div>
+      <script is:inline>
+        (function () {
+          var token = new URLSearchParams(location.search).get('token');
+          var keep = function (a) {
+            var u = new URL(a.getAttribute('href'), location.href);
+            if (u.origin !== location.origin || u.pathname.indexOf('/_') === 0 || /\.[a-z0-9]+$/i.test(u.pathname)) return;
+            if (u.pathname.indexOf('/preview') !== 0) u.pathname = '/preview' + u.pathname;
+            if (token) u.searchParams.set('token', token);
+            a.setAttribute('href', u.pathname + u.search + u.hash);
+          };
+          document.querySelectorAll('a[href]').forEach(keep);
+          document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a) keep(a); }, true);
+
+          // En el panel: sin franja; avisa al backoffice de la página y conserva el scroll al recargar.
+          if (window.top === window.self) return;
+          document.documentElement.classList.add('in-panel');
+          var key = 'preview-scroll:' + location.pathname;
+          try {
+            var y = Number(sessionStorage.getItem(key));
+            if (y) addEventListener('load', function () { scrollTo(0, y); });
+            addEventListener('pagehide', function () { sessionStorage.setItem(key, String(scrollY)); });
+          } catch (e) {}
+          parent.postMessage({ type: 'site-preview', href: location.href }, '*');
+        })();
+      </script>
+    )}
   </body>
 </html>

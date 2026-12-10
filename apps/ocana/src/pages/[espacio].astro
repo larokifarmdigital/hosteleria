@@ -1,81 +1,22 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import SpacePage from '../components/SpacePage.astro';
+import SpaceRoute from '../components/SpaceRoute.astro';
 import { fetchGrupoData, fetchEspacioBySlug, fetchLegalPages } from '../lib/queries';
-import type { EspacioData, Espacio } from '../lib/queries';
-import { resolveActiveLocales, localizedPath } from '@hosteleria/i18n-utils';
-import { brandIcons } from '../lib/brand';
-import { isSingleSpace, spacePageSeo } from '../lib/spaceSeo';
-
-interface RouteProps {
-  data: EspacioData;
-  espacios: Espacio[];
-  defaultLocale: string;
-}
+import { isSingleSpace } from '../lib/spaceSeo';
 
 export async function getStaticPaths() {
   const grupo = await fetchGrupoData();
   // Con un solo espacio todo está en la portada: no hay página por espacio.
   if (isSingleSpace(grupo.espacios)) return [];
   const defaultLocale = grupo.restaurant.idiomaPorDefecto?.codigo ?? 'ca';
-
-  const routes = await Promise.all(
-    grupo.espacios.map(async (esp) => {
-      const slug = esp.slug?.current;
-      if (!slug) return null;
-      const data = await fetchEspacioBySlug(slug);
-      return {
-        params: { espacio: slug },
-        props: { data, espacios: grupo.espacios, defaultLocale } satisfies RouteProps
-      };
-    })
-  );
-
-  return routes.filter(Boolean);
+  const slugs = grupo.espacios.map((e) => e.slug?.current).filter((s): s is string => Boolean(s));
+  return Promise.all(slugs.map(async (slug) => ({
+    params: { espacio: slug },
+    props: { data: await fetchEspacioBySlug(slug), espacios: grupo.espacios, defaultLocale }
+  })));
 }
 
-const { data, espacios, defaultLocale } = Astro.props as RouteProps;
-const { restaurant, espacio } = data;
-const locale = defaultLocale;
-
-const legalPages = await fetchLegalPages(restaurant._id);
-const activeLocales = restaurant.idiomasActivos?.length
-  ? restaurant.idiomasActivos
-  : [{ codigo: defaultLocale, nombre: defaultLocale }];
-
-const slug = espacio.slug!.current;
-const siteUrl = restaurant.dominio ?? 'https://ocana.vercel.app';
-const seo = spacePageSeo(data, { siteUrl, path: `/${slug}`, locale, defaultLocale, single: false });
-const hreflangs = resolveActiveLocales(
-  defaultLocale,
-  activeLocales.map((l) => l.codigo),
-).map((l) => ({
-  locale: l,
-  url: `${siteUrl}${localizedPath(`/${slug}`, l, defaultLocale)}`,
-}));
-const faviconUrl = brandIcons(restaurant).favicon;
-const appleTouchIconUrl = brandIcons(restaurant).appleTouch;
+const { data, espacios, defaultLocale } = Astro.props;
+const legalPages = await fetchLegalPages(data.restaurant._id);
 ---
 
-<BaseLayout
-  locale={locale}
-  title={seo.title}
-  description={seo.description}
-  canonical={seo.canonical}
-  ogImage={seo.ogImage}
-  ogImageAlt={seo.ogImageAlt}
-  hreflangs={hreflangs}
-  jsonLd={seo.jsonLd}
-  faviconUrl={faviconUrl}
-  appleTouchIconUrl={appleTouchIconUrl}
-  cloudflareAnalyticsToken={restaurant.cloudflareAnalyticsToken}
->
-  <SpacePage
-    locale={locale}
-    defaultLocale={defaultLocale}
-    activeLocales={activeLocales}
-    legalPages={legalPages}
-    espacios={espacios}
-    {...data}
-  />
-</BaseLayout>
+<SpaceRoute data={data} espacios={espacios} legalPages={legalPages} locale={defaultLocale} defaultLocale={defaultLocale} />

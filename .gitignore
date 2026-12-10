@@ -1,5 +1,7 @@
 node_modules
-.claude
+# Notas de trabajo: solo el CLAUDE.md va al repositorio (es público); el resto queda en local.
+.claude/*
+!.claude/CLAUDE.md
 dist
 .astro
 .turbo

@@ -4,7 +4,7 @@ import { responsive, HERO_SIZES } from '../lib/images';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import RestaurantPage from './RestaurantPage.astro';
 import { fetchLegalPages } from '../lib/queries';
-import type { RestaurantData, EspacioData } from '../lib/queries';
+import type { RestaurantData, EspacioData, LegalPageDoc } from '../lib/queries';
 import { img } from '../lib/content';
 import { homeHeroImage, isMultiSpace } from '../lib/site';
 import { buildRestaurantJsonLd, buildFaqJsonLd, buildMenuJsonLd, geoFromMapUrl } from '@hosteleria/seo';
@@ -14,15 +14,17 @@ interface Props {
   data: RestaurantData | EspacioData;
   locale: string;
   defaultLocale: string;
+  /** Si no se pasan, se leen de lo publicado. */
+  legalPages?: LegalPageDoc[];
 }
 
-const { data, locale, defaultLocale } = Astro.props;
+const { data, locale, defaultLocale, legalPages: givenLegal } = Astro.props;
 const { restaurant } = data;
 const espacio = 'espacio' in data ? data.espacio : undefined;
 const mode = espacio ? 'space' : isMultiSpace(restaurant) ? 'home' : 'single';
 const path = espacio ? `/${espacio.slug!.current}` : '/';
 
-const legalPages = await fetchLegalPages(restaurant._id);
+const legalPages = givenLegal ?? await fetchLegalPages(restaurant._id);
 const activeLocales = restaurant.idiomasActivos?.length
   ? restaurant.idiomasActivos
   : [{ codigo: defaultLocale, nombre: defaultLocale }];
