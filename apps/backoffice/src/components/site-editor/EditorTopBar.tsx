@@ -8,6 +8,7 @@ import type { PendingTask, SiteChanges } from '@hosteleria/api-client';
 import { Button } from '@/components/shared/Button';
 import { Modal } from '@/components/ui/Modal';
 import { showSuccessToast } from '@/lib/api';
+import { PreviewToggle } from './SitePreview';
 import { api } from '@/lib/api/browser';
 import { useDiscardAll, usePendingTasks, usePublishAll, useSiteChanges, useSiteStatus } from '@/lib/query/hooks';
 import { toForm as restaurantToForm } from '@/app/(app)/restaurants/[slug]/form/model';
@@ -70,7 +71,7 @@ export function HeaderPublish() {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => { setSlot(document.getElementById('header-editor-slot')); }, []);
   if (!slot) return null;
-  return createPortal(<MainAction inHeader />, slot);
+  return createPortal(<><PreviewToggle /><MainAction inHeader /></>, slot);
 }
 
 export function SaveIndicator() {

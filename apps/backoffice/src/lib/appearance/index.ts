@@ -182,3 +182,30 @@ export function contrastReport(input: Appearance) {
     darkBackground: luminance(t['--color-bg']) < 0.2
   };
 }
+
+function primaryFits(c: string, bg: string): boolean {
+  return contrast(onColor(c), c) >= 4.5 && contrast(c, bg) >= 3;
+}
+
+/** Tono más cercano que cumple (aclara u oscurece alejándose del fondo); null si ya cumple o no hay. */
+export function suggestPrimary(input: Appearance): string | null {
+  const a = resolveAppearance(input);
+  const t = tokensFor(a, prefersDark(a));
+  const bg = t['--color-bg'];
+  const primary = t['--color-accent'];
+  if (primaryFits(primary, bg)) return null;
+  const order = luminance(bg) < 0.2 ? [WHITE, INK] : [INK, WHITE];
+  for (let step = 1; step <= 20; step++) {
+    for (const toward of order) {
+      const c = mix(primary, toward, step * 0.05);
+      if (primaryFits(c, bg)) return c;
+    }
+  }
+  return null;
+}
+
+export function palettesThatFit(input: Appearance) {
+  const a = resolveAppearance(input);
+  const bg = tokensFor(a, prefersDark(a))['--color-bg'];
+  return PALETTES.filter(p => primaryFits(p.primary, bg));
+}

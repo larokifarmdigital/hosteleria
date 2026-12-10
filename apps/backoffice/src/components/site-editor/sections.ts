@@ -5,7 +5,6 @@
  * y las direcciones antiguas enlazan a ella.
  */
 export type SectionKey =
-  | 'overview'
   | 'hours' | 'contact' | 'languages'
   | 'cover' | 'home'
   | 'menu' | 'photos' | 'about' | 'groups' | 'faq'
@@ -21,7 +20,6 @@ export interface SectionMeta {
 }
 
 export const SECTIONS: SectionMeta[] = [
-  { key: 'overview', label: 'Resumen', hint: 'Cómo está tu web, lo que falta y lo último que ha cambiado.' },
   { key: 'hours', label: 'Horario', hint: 'Los días y las horas en que abre. Un día sin turnos sale como cerrado.', perSpace: true },
   { key: 'contact', label: 'Contacto y reservas', hint: 'Nombre, dirección, teléfono, redes y cómo se reserva.' },
   { key: 'languages', label: 'Idiomas', hint: 'En qué idiomas se puede leer la web.' },
@@ -131,13 +129,14 @@ const ALIAS: Record<string, SectionKey> = {
   // Los textos de la plantilla van ahora en la sección donde se ven.
   texts: 'contact',
   // La pestaña «Nombre» del espacio ya no existe: su nombre se cambia desde la cabecera.
-  spacename: 'cover'
+  spacename: 'cover',
+  overview: 'menu'
 };
 
 export function sectionFromParam(value: string | null | undefined): SectionKey {
-  if (!value) return 'overview';
+  if (!value) return 'menu';
   if (value in SECTION_BY_KEY) return value as SectionKey;
-  return ALIAS[value] ?? 'overview';
+  return ALIAS[value] ?? 'menu';
 }
 
 /** Sección en la que se edita cada campo de primer nivel de la ficha. */

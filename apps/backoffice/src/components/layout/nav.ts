@@ -6,9 +6,7 @@ import { useRestaurants, useSession } from '@/lib/query/hooks';
 import type { SectionKey } from '@/components/site-editor/sections';
 
 /** Partes del restaurante en la cápsula y secciones del editor que abre cada una. */
-export type PartId = 'resumen' | 'carta' | 'web' | 'negocio' | 'fotos';
-
-export const RESUMEN = { id: 'resumen' as const, label: 'Resumen', first: 'overview' as SectionKey, keys: ['overview'] as SectionKey[] };
+export type PartId = 'carta' | 'web' | 'negocio' | 'fotos';
 
 export const PARTS: { id: PartId; label: string; first: SectionKey; keys: SectionKey[] }[] = [
   { id: 'carta', label: 'Carta', first: 'menu', keys: ['menu'] },
@@ -18,7 +16,6 @@ export const PARTS: { id: PartId; label: string; first: SectionKey; keys: Sectio
 ];
 
 export const PAGE_MAP: { part: PartId; label: string; pages: { key: SectionKey; label: string }[] }[] = [
-  { part: 'resumen', label: 'Resumen', pages: [{ key: 'overview', label: 'Resumen' }] },
   { part: 'carta', label: 'Carta', pages: [{ key: 'menu', label: 'Platos, vinos y bebidas' }] },
   { part: 'web', label: 'Web', pages: [
     { key: 'cover', label: 'Portada' }, { key: 'photos', label: 'Galería' }, { key: 'home', label: 'Bloques destacados' },
@@ -34,12 +31,11 @@ export const PAGE_MAP: { part: PartId; label: string; pages: { key: SectionKey; 
 export const sectionHref = (slug: string, key: SectionKey) => `/restaurants/${slug}?s=${key}`;
 
 export function partOf(section: string | null): PartId | null {
-  const key = (section || 'overview') as SectionKey;
-  if (key === 'overview') return 'resumen';
+  const key = (section || 'menu') as SectionKey;
   return PARTS.find(p => p.keys.includes(key))?.id ?? null;
 }
 
-export const partById = (id: PartId) => (id === 'resumen' ? RESUMEN : PARTS.find(p => p.id === id)!);
+export const partById = (id: PartId) => PARTS.find(p => p.id === id)!;
 
 /** Dentro de un restaurante la cápsula lleva sus partes. Un gestor con un solo restaurante siempre está dentro. */
 export function useScope(): {

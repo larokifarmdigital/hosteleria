@@ -12,6 +12,8 @@ export interface ContentClientOpts {
   apiUrl: string;
   slug: string;
   fetch?: typeof fetch;
+  /** Token de vista previa: lee el borrador en vez de lo publicado. Un cliente por visita, que cachea la respuesta. */
+  previewToken?: string;
 }
 
 export interface ContentQueries {
@@ -28,14 +30,18 @@ export interface ContentQueries {
   fetchContentVersion(): Promise<string | null>;
 }
 
-export function createContentQueries({ apiUrl, slug, fetch: fetchImpl = fetch }: ContentClientOpts): ContentQueries {
+export function createContentQueries({ apiUrl, slug, fetch: fetchImpl = fetch, previewToken }: ContentClientOpts): ContentQueries {
   // Una sola petición por build: todas las páginas comparten la respuesta.
   let site: Promise<PublishedSite> | null = null;
   let version: string | null = null;
   const fetchSite = () => {
     site ??= (async () => {
-      const url = `${apiUrl.replace(/\/$/, '')}/public/restaurants/${slug}`;
+      const base = apiUrl.replace(/\/$/, '');
+      const url = previewToken
+        ? `${base}/public/preview/restaurants/${slug}?token=${encodeURIComponent(previewToken)}`
+        : `${base}/public/restaurants/${slug}`;
       const res = await fetchImpl(url, { headers: { accept: 'application/json' } });
+      if (previewToken && res.status === 401) throw new Error('PREVIEW_TOKEN_INVALID');
       if (res.status === 404) {
         throw new Error(`El restaurante «${slug}» no existe en el api o no se ha publicado nunca (${url}). Publícalo desde el backoffice.`);
       }
@@ -48,6 +54,8 @@ export function createContentQueries({ apiUrl, slug, fetch: fetchImpl = fetch }:
       }
       return body;
     })();
+    // Un fallo no se cachea: si no, un api caído un instante rompía toda la compilación o `astro dev`.
+    site.catch(() => { site = null; });
     return site;
   };
 

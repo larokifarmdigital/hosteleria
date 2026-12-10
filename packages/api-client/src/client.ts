@@ -226,6 +226,9 @@ export function createApiClient(opts: ApiClientOpts) {
     /** ¿Enseña la web lo último publicado? */
     siteStatus: (restaurantSlug: string) =>
       req<{ site: SiteStatus }>(`/restaurants/${restaurantSlug}/site-status`).then(r => r.site),
+    /** Enlace a la vista previa con el borrador (24 h, sin sesión). */
+    previewLink: (restaurantSlug: string) =>
+      req<{ url: string; expiresAt: string }>(`/restaurants/${restaurantSlug}/preview-link`, { method: 'POST' }),
     /** Pide regenerar la web a mano. */
     rebuildSite: (restaurantSlug: string) =>
       req<{ site: SiteStatus }>(`/restaurants/${restaurantSlug}/rebuild`, { method: 'POST' }).then(r => r.site),

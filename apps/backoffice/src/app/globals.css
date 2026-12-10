@@ -193,7 +193,8 @@ select[aria-hidden='true'][tabindex='-1'] {
   z-index: 3;
   overflow: hidden !important;
   background: var(--color-accent) !important;
-  border-color: transparent !important;
+  /* Dentro del borde del original: con borde propio la copia se movía 1 px y la última opción saltaba de línea. */
+  border-width: 0 !important;
   box-shadow: 0 0 calc(var(--glow, 0) * 26px) color-mix(in srgb, var(--color-accent) 70%, transparent) !important;
 }
 .clip-layer > * { color: var(--color-on-accent) !important; background: transparent !important; border-color: transparent !important; }
@@ -253,6 +254,8 @@ html.first-load [data-enter='row'] { animation: fade-in 0.6s ease-out 0.3s both;
 .clip-layer .pill-home { visibility: hidden; }
 
 @keyframes sheet-in { from { transform: translateX(105%); } }
+@keyframes drawer-left { from { transform: translateX(-105%); } }
+.drawer-left[data-state='open'] { animation: drawer-left 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
 .sheet-in[data-state='open'] { animation: sheet-in 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
 .sheet-in[data-state='open'] .sheet-stagger > * { animation: rise-in 0.45s cubic-bezier(0.25, 1, 0.5, 1) both; }

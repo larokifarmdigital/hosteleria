@@ -43,7 +43,7 @@ export function AccountPageClient() {
       <PageHeader title="Tu cuenta">Tus datos, tu contraseña y cómo ves el backoffice. Solo lo ves tú.</PageHeader>
       <UnderlineTabs label="Partes de tu cuenta" tabs={TABS} value={tab} hrefOf={id => `${pathname}?tab=${id}`} onSelect={go} />
       {tab === 'cuenta' && (
-        <div className="grid max-w-[1080px] grid-cols-1 items-start gap-[18px] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <ProfileCard name={user.name} email={user.email} role={ROLE_LABEL[user.role]} />
           <section data-enter="card" aria-labelledby="seguridad" className={CARD}>
             <h2 id="seguridad" className="m-0 text-[18px] font-medium">Seguridad</h2>

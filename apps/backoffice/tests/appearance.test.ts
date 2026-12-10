@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BACKGROUNDS, PALETTES, appearanceCss, contrast, resolveAppearance, tokensFor } from '@/lib/appearance';
+import { BACKGROUNDS, PALETTES, appearanceCss, contrast, palettesThatFit, resolveAppearance, suggestPrimary, tokensFor } from '@/lib/appearance';
 
 const combos = PALETTES.flatMap(p => BACKGROUNDS.flatMap(b => [false, true].map(dark => ({ p, b, dark }))));
 
@@ -34,5 +34,34 @@ describe('apariencia: contraste de los tokens', () => {
     const css = appearanceCss({ theme: 'system' });
     expect(css).toContain('@media (prefers-color-scheme: dark)');
     expect(appearanceCss({ theme: 'dark' })).not.toContain('@media');
+  });
+});
+
+describe('sugerencia para el color principal', () => {
+  const fits = (primary: string, bg: string) => {
+    const on = contrast('#ffffff', primary) >= contrast('#1c1a19', primary) ? '#ffffff' : '#1c1a19';
+    return contrast(on, primary) >= 4.5 && contrast(primary, bg) >= 3;
+  };
+
+  it('Vino en tema oscuro: propone un tono que se distingue del fondo y deja leer el texto', () => {
+    const a = { theme: 'dark' as const, palette: 'vino', primary: '#8a2d3b', secondary: '#1c1a19', background: 'piedra' };
+    const tone = suggestPrimary(a);
+    expect(tone).not.toBeNull();
+    expect(fits(tone!, tokensFor(resolveAppearance(a), true)['--color-bg'])).toBe(true);
+    expect(palettesThatFit(a).length).toBeGreaterThan(0);
+  });
+
+  it('si el principal ya cumple, no sugiere nada', () => {
+    expect(suggestPrimary({ theme: 'light', palette: 'vino', primary: '#8a2d3b', background: 'piedra' })).toBeNull();
+  });
+
+  it('cada paleta propuesta cumple con su fondo', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      for (const b of BACKGROUNDS) {
+        const a = { theme, background: b.id, primary: '#8a2d3b' };
+        const bg = tokensFor(resolveAppearance(a), theme === 'dark')['--color-bg'];
+        for (const p of palettesThatFit(a)) expect(fits(p.primary, bg)).toBe(true);
+      }
+    }
   });
 });

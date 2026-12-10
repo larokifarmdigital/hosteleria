@@ -176,11 +176,19 @@ export function MenuDesk(p: Props) {
               ) : (
                 <SortableList ids={items.map(r => r.id)} nameOf={id => items.find(r => r.id === id)?.name ?? ''} disabled={!sortable} onReorder={next => p.onReorderItems(next)}>
                   <ul className="m-0 flex list-none flex-col p-0">
-                    {items.map(row => (
+                    {items.map((row, j) => (
                       <Row
                         key={row.id}
                         row={row}
                         sortable={sortable}
+                        onMove={to => {
+                          const ids = items.map(r => r.id);
+                          ids.splice(to, 0, ids.splice(j, 1)[0]);
+                          p.onReorderItems(ids);
+                        }}
+                        first={j === 0}
+                        last={j === items.length - 1}
+                        index={j}
                         onEdit={() => p.onEdit(row.id)}
                         onToggle={next => p.onToggle(row.id, next)}
                       />
@@ -203,7 +211,10 @@ export function MenuDesk(p: Props) {
   );
 }
 
-function Row({ row, sortable, onEdit, onToggle }: { row: MenuRow; sortable: boolean; onEdit: () => void; onToggle: (next: boolean) => void }) {
+function Row({ row, sortable, onEdit, onToggle, onMove, first, last, index }: {
+  row: MenuRow; sortable: boolean; onEdit: () => void; onToggle: (next: boolean) => void;
+  onMove: (to: number) => void; first: boolean; last: boolean; index: number;
+}) {
   const { container, handle, isDragging } = useSortableItem(row.id);
   const notes = [!row.active && 'Oculto', row.unpublished && 'Sin publicar', row.missing.length > 0 && `Falta ${row.missing.map(c => c.toUpperCase()).join(', ')}`].filter(Boolean);
   return (
@@ -239,6 +250,16 @@ function Row({ row, sortable, onEdit, onToggle }: { row: MenuRow; sortable: bool
         </span>
       </button>
       <input type="checkbox" role="switch" className={SWITCH_INPUT} checked={row.active} aria-label={`Visible en la carta: ${row.name}`} onChange={e => onToggle(e.target.checked)} />
+      {sortable && (
+        <RowMenu
+          name={row.name}
+          className="sm:hidden"
+          actions={[
+            { label: 'Subir', disabled: first, onSelect: () => onMove(index - 1) },
+            { label: 'Bajar', disabled: last, onSelect: () => onMove(index + 1) }
+          ]}
+        />
+      )}
     </li>
   );
 }

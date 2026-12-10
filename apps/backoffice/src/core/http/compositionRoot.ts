@@ -91,6 +91,7 @@ import {
   FetchRebuildHookCaller,
   GetPendingTasksUseCase,
   GetPublishedSiteUseCase,
+  GetDraftSiteUseCase,
   RequestSiteRebuildUseCase,
   GetSiteStatusUseCase,
   PublishSiteUseCase,
@@ -154,7 +155,8 @@ export function buildContainer(env: Env) {
       spacesRepo, dishesRepo, winesRepo, mediaRepo, languagesRepo, siteCopiesRepo
     },
     services: { hasher, storage },
-    config: { mediaPublicUrl: env.R2_PUBLIC_URL },
+    // previewWebUrl: solo en local, para probar con una web local.
+    config: { mediaPublicUrl: env.R2_PUBLIC_URL, previewSecret: env.SESSION_SECRET, previewWebUrl: env.PREVIEW_WEB_URL },
 
     restaurants: {
       create: new CreateRestaurantUseCase(restaurantsRepo, languagesRepo),
@@ -246,6 +248,7 @@ export function buildContainer(env: Env) {
 
     public: {
       getSite,
+      getDraftSite: new GetDraftSiteUseCase(restaurantsRepo, siteSources, env.R2_PUBLIC_URL),
       saveCopy: saveSiteCopy,
       requestRebuild: new RequestSiteRebuildUseCase(restaurantsRepo, spacesRepo, rebuildHook),
       siteStatus: new GetSiteStatusUseCase(restaurantsRepo, getSite, new FetchSiteProbe())

@@ -12,7 +12,11 @@ const HTTP_EXCEPTION_MESSAGES: Record<string, string> = {
   SPACE_FORBIDDEN: 'No tienes acceso a este espacio.',
   MISSING_SLUG: 'Falta el identificador del restaurante en la URL.',
   RESTAURANT_NOT_FOUND: 'El restaurante no existe.',
-  RATE_LIMITED: 'Demasiadas peticiones en poco tiempo. Espera un momento e inténtalo de nuevo.'
+  RATE_LIMITED: 'Demasiadas peticiones en poco tiempo. Espera un momento e inténtalo de nuevo.',
+  PREVIEW_TOKEN_INVALID: 'El enlace de vista previa no vale o ha caducado. Pide uno nuevo desde el backoffice.',
+  PREVIEW_NOT_DEPLOYED: 'Esta web aún no tiene la vista previa publicada: hay que desplegar su última versión.',
+  PREVIEW_UNREACHABLE: 'No se ha podido llegar a la web para abrir la vista previa. Comprueba que está en marcha y vuelve a intentarlo.',
+  PREVIEW_NO_DOMAIN: 'Este restaurante aún no tiene dominio: pon el de su web en «Contacto y reservas» para abrir la vista previa.'
 };
 
 export interface ErrorBody {

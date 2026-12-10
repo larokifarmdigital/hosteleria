@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import { Select } from '@/components/ui/inputs';
 
 interface Props {
   locales: string[];
@@ -21,12 +22,26 @@ export function LocaleTabs({ locales, value, onChange, names = {}, missing = {},
   // Con un solo idioma no hay nada que elegir.
   if (locales.length < 2) return null;
   const ordered = first ? [...locales].sort((a, b) => Number(b === first) - Number(a === first)) : locales;
+  const asSelect = ordered.length > 2;
+  const optionLabel = (code: string) => {
+    const count = missing[code] ?? 0;
+    return `${names[code] ?? code.toUpperCase()}${count === 1 ? " · falta 1" : count ? ` · faltan ${count}` : ""}`;
+  };
   return (
+    <>
+    {asSelect && (
+      <div className="mb-6 sm:hidden">
+        <Select aria-label="Idioma del contenido" value={value} onChange={e => onChange(e.target.value)}>
+          {ordered.map(code => <option key={code} value={code}>{optionLabel(code)}</option>)}
+        </Select>
+      </div>
+    )}
     <div
       role="group"
       aria-label="Idioma del contenido"
       className={cn(
         'mb-6 flex',
+        asSelect && 'max-sm:hidden',
         compact
           ? 'gap-1 overflow-x-auto overflow-y-hidden rounded-[10px] bg-[color:var(--color-surface-2)] p-1'
           // Sombra, no borde: un `-mb-px` creaba scroll vertical por un píxel.
@@ -60,5 +75,6 @@ export function LocaleTabs({ locales, value, onChange, names = {}, missing = {},
         );
       })}
     </div>
+    </>
   );
 }

@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { useCardHeading } from '@/components/shared/Section';
 
 export interface FieldControlProps {
   id: string;
@@ -34,8 +35,10 @@ export function Field({ id, label, labelSuffix, hint, error, warning, describedB
   const describedBy = [extraDescribedBy, hintId, warningId, errorId].filter(Boolean).join(' ') || undefined;
   const over = count ? count.value > count.max : false;
 
+  // Máx. ~720 px: a todo el ancho el texto se lee mal.
+  const inEditor = useCardHeading() === 'h3';
   return (
-    <div className={cn('min-w-0', className)}>
+    <div className={cn('min-w-0', inEditor && 'max-w-[720px]', className)}>
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="cursor-pointer text-[13.5px] font-medium leading-[1.35] text-[color:var(--color-ink-soft)]">
           {label}

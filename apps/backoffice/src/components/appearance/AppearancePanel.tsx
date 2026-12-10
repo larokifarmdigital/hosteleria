@@ -6,14 +6,15 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/shared/Button';
 import { Pill } from '@/components/shared/Pill';
 import { Segmented, radioArrows } from '@/components/ui/Segmented';
-import { BACKGROUNDS, PALETTES, contrastReport, isHex, normHex, type Appearance } from '@/lib/appearance';
+import { BACKGROUNDS, PALETTES, contrastReport, isHex, normHex, palettesThatFit, suggestPrimary, type Appearance } from '@/lib/appearance';
 import { useAppearance } from './AppearanceProvider';
 
 const fmt = (n: number) => n.toFixed(1).replace('.', ',');
+const CARD = 'surface-card rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 sm:p-6';
 
 function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-1 items-center gap-2 border-t border-[color:var(--color-border)] py-3.5 first:border-t-0 first:pt-0 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4">
+    <div className="grid grid-cols-1 items-center gap-2 border-t border-[color:var(--color-border)] py-3.5 first-of-type:border-t-0 first-of-type:pt-0 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4">
       {htmlFor
         ? <label htmlFor={htmlFor} className="cursor-pointer font-medium text-[color:var(--color-ink-soft)]">{label}</label>
         : <span className="font-medium text-[color:var(--color-ink-soft)]">{label}</span>}
@@ -59,6 +60,34 @@ function Range({ id, value, min, max, unit, onChange }: { id: string; value: num
   );
 }
 
+function PrimaryFix({ appearance, onPick }: { appearance: Appearance; onPick: (patch: Appearance, el?: HTMLElement | null) => void }) {
+  const tone = suggestPrimary(appearance);
+  const report = contrastReport(appearance);
+  if (report.onPrimary.ratio >= 4.5 && report.primaryVsBg >= 3) return null;
+  const fits = palettesThatFit(appearance).filter(p => p.id !== appearance.palette);
+  const problem = report.primaryVsBg < 3 ? 'se confunde con el fondo' : 'el texto encima no se lee bien';
+  return (
+    <div role="note" className="mt-3 rounded-[var(--radius)] border border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] p-3.5 text-[13.5px]">
+      <p className="m-0 font-semibold text-[color:var(--color-ink)]">Este color {problem}. Puedes:</p>
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        {tone && (
+          <Button size="sm" onClick={e => onPick({ primary: tone, palette: 'custom' }, e.currentTarget)}>
+            <span aria-hidden className="h-3.5 w-3.5 rounded-full ring-2 ring-[color:var(--color-on-accent)]" style={{ background: tone }} />
+            Usar un tono parecido ({tone})
+          </Button>
+        )}
+        {fits.slice(0, 3).map(p => (
+          <Button key={p.id} size="sm" onClick={e => onPick({ palette: p.id, primary: p.primary, secondary: p.secondary }, e.currentTarget)}>
+            <span aria-hidden className="h-3.5 w-3.5 rounded-full" style={{ background: p.primary }} />
+            Paleta {p.name}
+          </Button>
+        ))}
+      </div>
+      {!tone && fits.length === 0 && <p className="m-0 mt-2 text-[color:var(--color-muted)]">Prueba con otro fondo o con el tema claro.</p>}
+    </div>
+  );
+}
+
 export function AppearancePanel() {
   const { appearance: a, update, reset } = useAppearance();
   const ids = useId();
@@ -67,8 +96,10 @@ export function AppearancePanel() {
   const palette = PALETTES.some(p => p.id === a.palette) ? a.palette : 'custom';
 
   return (
-    <div className="max-w-[860px]">
-      <section data-enter="card" aria-label="Ajustes de apariencia" className="surface-card rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 sm:p-6">
+    <div className="flex flex-col gap-[18px]">
+      <div className="grid grid-cols-1 items-start gap-[18px] xl:grid-cols-2">
+      <section data-enter="card" aria-labelledby={`${ids}-colors`} className={CARD}>
+        <h2 id={`${ids}-colors`} className="m-0 mb-4 text-[18px] font-medium">Colores</h2>
         <Row label="Tema">
           <Segmented label="Tema" value={a.theme} onChange={(v, el) => set({ theme: v }, el)} options={[
             { value: 'light', label: 'Claro' }, { value: 'dark', label: 'Oscuro' }, { value: 'system', label: 'Del sistema' }
@@ -92,6 +123,7 @@ export function AppearancePanel() {
           <HexField id={`${ids}-p`} value={a.primary} onChange={v => v && set({ primary: v, palette: 'custom' })}
             ok={report.onPrimary.ratio >= 4.5 && report.primaryVsBg >= 3}
             hint={`Texto encima en ${report.onPrimary.color} (${fmt(report.onPrimary.ratio)}:1) · ${report.primaryVsBg >= 3 ? 'se distingue del fondo' : 'apenas se distingue del fondo'} (${fmt(report.primaryVsBg)}:1)`} />
+          <PrimaryFix appearance={a} onPick={(patch, el) => set(patch, el)} />
         </Row>
         <Row label="Secundario" htmlFor={`${ids}-s`}>
           <HexField id={`${ids}-s`} value={a.secondary} onChange={v => v && set({ secondary: v, palette: 'custom' })}
@@ -107,6 +139,9 @@ export function AppearancePanel() {
           <HexField id={`${ids}-b`} value={a.customBackground ?? ''} placeholder="#f6f6f5" onChange={v => set({ customBackground: v })}
             hint={a.customBackground ? `Fondo ${report.darkBackground ? 'oscuro' : 'claro'}: el texto pasa a ${report.darkBackground ? 'claro' : 'oscuro'} solo` : 'Vacío: se usa el fondo de arriba'} />
         </Row>
+      </section>
+      <section data-enter="card" aria-labelledby={`${ids}-shape`} className={CARD}>
+        <h2 id={`${ids}-shape`} className="m-0 mb-4 text-[18px] font-medium">Lectura y forma</h2>
         <Row label="Tamaño del texto">
           <Segmented label="Tamaño del texto" value={a.textSize} onChange={v => set({ textSize: v })} options={[
             { value: 'sm', label: 'S' }, { value: 'md', label: 'M' }, { value: 'lg', label: 'L' }, { value: 'xl', label: 'XL' }
@@ -127,12 +162,12 @@ export function AppearancePanel() {
         <Row label="Movimiento">
           <Segmented label="Movimiento" value={a.motion} onChange={v => set({ motion: v })} options={[{ value: 'full', label: 'Completo' }, { value: 'calm', label: 'Calmado' }]} />
         </Row>
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[var(--radius)] bg-[color:var(--color-surface-2)] px-4 py-3 text-[13.5px] text-[color:var(--color-muted)]">
-          Cambia un ajuste y todo el backoffice lo sigue. Se guarda en tu cuenta.
-          <Button size="sm" className="ml-auto" onClick={e => reset(e.currentTarget)}><RotateCcw aria-hidden className="h-4 w-4" />Restablecer</Button>
-        </div>
       </section>
-
+      </div>
+      <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius)] bg-[color:var(--color-surface-2)] px-4 py-3 text-[13.5px] text-[color:var(--color-muted)]">
+        Cambia un ajuste y todo el backoffice lo sigue. Se guarda en tu cuenta.
+        <Button size="sm" className="ml-auto" onClick={e => reset(e.currentTarget)}><RotateCcw aria-hidden className="h-4 w-4" />Restablecer</Button>
+      </div>
     </div>
   );
 }

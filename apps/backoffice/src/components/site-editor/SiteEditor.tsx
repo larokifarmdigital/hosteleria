@@ -7,10 +7,8 @@ import { SpacesSection } from '@/components/restaurant/SpacesSection';
 import { Button } from '@/components/shared/Button';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { EditorSectionTitleProvider, SectionHeadingLevel } from '@/components/shared/Section';
-import { Segmented } from '@/components/ui/Segmented';
 import { UnderlineTabs } from '@/components/ui/UnderlineTabs';
 import { SplitTitle } from '@/components/motion/SplitTitle';
-import { partById, partOf } from '@/components/layout/nav';
 import { Modal } from '@/components/ui/Modal';
 import { countErrors } from '@/lib/forms/errors';
 import { cn } from '@/lib/utils';
@@ -27,15 +25,26 @@ import { qk } from '@/lib/query/keys';
 import { api } from '@/lib/api/browser';
 import { SECTION_BY_KEY, localKindOf, sectionHref, sectionMeta, restaurantSectionOf, spaceSectionOf, type SectionKey } from './sections';
 import { SpaceSection } from './SpaceSections';
-import { OverviewSection } from './OverviewSection';
+import { EditorSidebar, EditorSidebarButton, useEditorPage } from './EditorSidebar';
+import { SitePreview, SitePreviewProvider, useSitePreview } from './SitePreview';
 
 export function SiteEditor() {
+  return (
+    <SitePreviewProvider>
+      <SiteEditorBody />
+    </SitePreviewProvider>
+  );
+}
+
+function SiteEditorBody() {
+  const preview = useSitePreview();
   const { section, restaurant, spaces, space, goTo } = useEditor();
   const kind = localKindOf(spaces);
   const meta = sectionMeta(section, kind);
-  const part = partById(partOf(section) ?? 'resumen');
+  const page = useEditorPage();
   const perSpace = SECTION_BY_KEY[section].perSpace && spaces.length > 1;
-  const { pending, errors } = useSectionMarks();
+  const marks = useSectionMarks();
+  const { pending, errors } = marks;
   const prefetchMenu = usePrefetchSpaceMenu();
   const qc = useQueryClient();
   // Precarga la carta (lo que más se abre) con el navegador libre.
@@ -50,10 +59,11 @@ export function SiteEditor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [space?.id, restaurant.slug]);
   useEffect(() => {
-    document.title = `${part.label === meta.label ? part.label : `${meta.label} · ${part.label}`} · ${restaurant.name} · Hosteleria Studio`;
-  }, [part.label, meta.label, restaurant.name]);
+    document.title = `${page.title === meta.label ? page.title : `${meta.label} · ${page.title}`} · ${restaurant.name} · Hosteleria Studio`;
+  }, [page.title, meta.label, restaurant.name]);
 
-  const tabs = part.keys.length > 1 ? part.keys.map(key => ({
+  const pageTabs = page.entry?.tabs;
+  const tabs = pageTabs && pageTabs.length > 1 ? pageTabs.map(key => ({
     id: key,
     label: sectionMeta(key, kind).label,
     mark: <Mark errors={errors[key]} pending={pending[key]} />
@@ -62,10 +72,14 @@ export function SiteEditor() {
   return (
     <>
       <HeaderPublish />
-      <div className="pb-10">
+      <div className={cn('grid grid-cols-1 items-start gap-8 lg:grid-cols-[248px_minmax(0,1fr)]', preview.open && 'xl:grid-cols-[248px_minmax(0,1fr)_440px]')}>
+      <EditorSidebar marks={marks} />
+      <div className="min-w-0 pb-10">
         <header className="mb-6">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <SplitTitle key={part.id} text={part.label} className="page-title m-0 text-[28px] sm:text-[clamp(32px,4vw,44px)] font-medium leading-[1.1] tracking-[-0.025em]" />
+            <SplitTitle key={page.title} text={page.title} className="page-title m-0 text-[28px] sm:text-[clamp(32px,4vw,44px)] font-medium leading-[1.1] tracking-[-0.025em]" />
+            {perSpace && space && <RenameSpace name={space.name} />}
+            <EditorSidebarButton marks={marks} label={meta.label} />
           </div>
           <div data-enter="fade" className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
             <SaveIndicator />
@@ -74,36 +88,27 @@ export function SiteEditor() {
         </header>
 
         {tabs && (
+          <div className="lg:hidden">
           <UnderlineTabs
-            label={`Partes de ${part.label}`}
+            label={`Partes de ${page.title}`}
             tabs={tabs}
             value={section}
             hrefOf={key => sectionHref(restaurant.slug, key as SectionKey, { e: space?.id })}
             onSelect={key => goTo(key as SectionKey)}
           />
-        )}
-
-        {perSpace && space && (
-          <div data-enter="fade" className="mb-5 flex flex-wrap items-center gap-3">
-            <Segmented
-              label="Espacio"
-              value={space.id}
-              onChange={id => goTo(section, { e: id })}
-              options={spaces.map(s => ({ value: s.id, label: <span onMouseEnter={() => prefetchMenu(s.id)} className={cn(s.visible === false && 'line-through decoration-[color:var(--color-border-strong)]')}>{s.name}</span> }))}
-            />
-            <RenameSpace name={space.name} />
           </div>
         )}
+
         {perSpace && space?.visible === false && (
           <p role="note" className="m-0 mb-5 max-w-[70ch] rounded-[var(--radius)] bg-[color:var(--color-surface-2)] px-4 py-3 text-[14px] leading-[1.5] text-[color:var(--color-ink-soft)]">
             <strong className="font-semibold text-[color:var(--color-ink)]">Este espacio está oculto:</strong> no sale en tu web. Se conserva todo; puedes volver a mostrarlo en «Negocio › Espacios».
           </p>
         )}
 
-        {section !== 'overview' && (
+        {(
           <div className="mb-6">
             {/* Siempre un h2: los bloques de dentro van en h3. Si repite el título de la página, solo para lectores de pantalla. */}
-            <h2 className={tabs || meta.label === part.label ? 'sr-only' : 'm-0 text-[20px] font-medium'}>{meta.label}</h2>
+            <h2 className={meta.label === page.title ? 'sr-only' : cn('m-0 text-[20px] font-medium', tabs && 'max-lg:sr-only')}>{meta.label}</h2>
             <p data-enter="fade" className="m-0 max-w-[70ch] text-[14.5px] leading-[1.5] text-[color:var(--color-muted)]">{meta.hint}</p>
           </div>
         )}
@@ -113,6 +118,8 @@ export function SiteEditor() {
             <SectionContent section={section} />
           </EditorSectionTitleProvider>
         </SectionHeadingLevel>
+      </div>
+      <SitePreview />
       </div>
     </>
   );
@@ -198,8 +205,6 @@ function SectionContent({ section }: { section: SectionKey }) {
   }
 
   switch (section) {
-    case 'overview':
-      return <OverviewSection />;
     case 'cover': case 'hours':
       return <SpaceSection show={section} />;
     case 'photos':

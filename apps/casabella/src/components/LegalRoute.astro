@@ -1,0 +1,67 @@
+---
+import { brandIcons } from '../lib/brand';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LegalPage from './LegalPage.astro';
+import type { RestaurantData, LegalPageDoc } from '../lib/queries';
+import { t, resolveActiveLocales, localizedPath } from '@hosteleria/i18n-utils';
+import { toHTML } from '@portabletext/to-html';
+
+interface Props {
+  data: RestaurantData;
+  legalPages: LegalPageDoc[];
+  page: LegalPageDoc;
+  locale: string;
+  defaultLocale: string;
+}
+
+const { data, legalPages, page, locale, defaultLocale } = Astro.props;
+const { restaurant } = data;
+
+const activeLocales = restaurant.idiomasActivos?.length
+  ? restaurant.idiomasActivos
+  : [{ codigo: defaultLocale, nombre: defaultLocale }];
+
+const siteUrl = restaurant.dominio ?? 'https://casabella.example.com';
+const canonical = `${siteUrl}${localizedPath(`/legal/${page.tipo}`, locale, defaultLocale)}`;
+
+const hreflangs = resolveActiveLocales(
+  defaultLocale,
+  activeLocales.map((l) => l.codigo),
+).map((l) => ({
+  locale: l,
+  url: `${siteUrl}${localizedPath(`/legal/${page.tipo}`, l, defaultLocale)}`,
+}));
+
+const title = t(page.titulo, locale, defaultLocale) || page.tipo;
+const contentBlocks = (page.contenido ?? []).find((x) => x?._key === locale)?.value
+  ?? (page.contenido ?? []).find((x) => x?._key === defaultLocale)?.value
+  ?? [];
+const contentHtml = Array.isArray(contentBlocks) ? toHTML(contentBlocks as never) : '';
+
+const { favicon: faviconUrl, appleTouch: appleTouchIconUrl } = brandIcons(restaurant);
+
+const seoTitle = `${title} — ${restaurant.nombre}`;
+const seoDescription = t(restaurant.seoDescripcion, locale, defaultLocale) || '';
+---
+
+<BaseLayout
+  locale={locale}
+  title={seoTitle}
+  description={seoDescription}
+  canonical={canonical}
+  hreflangs={hreflangs}
+  faviconUrl={faviconUrl}
+  appleTouchIconUrl={appleTouchIconUrl}
+  cloudflareAnalyticsToken={restaurant.cloudflareAnalyticsToken}
+>
+  <LegalPage
+    restaurant={restaurant}
+    locale={locale}
+    defaultLocale={defaultLocale}
+    activeLocales={activeLocales}
+    legalPages={legalPages}
+    title={title}
+    contentHtml={contentHtml}
+    lastUpdated={page.ultimaActualizacion}
+  />
+</BaseLayout>

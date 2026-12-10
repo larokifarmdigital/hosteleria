@@ -15,28 +15,28 @@ import { useIntentPrefetch } from '@/lib/navigation/useIntentPrefetch';
 
 export const ICON_BUTTON = 'relative grid h-10 w-10 flex-shrink-0 cursor-pointer place-items-center rounded-full border border-[color:var(--color-border-strong)] bg-transparent text-[color:var(--color-ink-soft)] transition-[background-color,color,scale] duration-200 hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-ink)] active:scale-[0.93]';
 
-const PART_ICONS: Record<Exclude<PartId, 'resumen'>, LucideIcon> = { carta: UtensilsCrossed, web: PanelTop, negocio: Store, fotos: Images };
+const PART_ICONS: Record<PartId, LucideIcon> = { carta: UtensilsCrossed, web: PanelTop, negocio: Store, fotos: Images };
 
 function useMainNav() {
   const pathname = usePathname();
   const { restaurant, admin, home, part, single } = useScope();
-  const inside = !!restaurant && (!!part || single);
-  const items = inside
-    ? PARTS.map(p => ({ id: p.id as string, label: p.label, href: sectionHref(restaurant!.slug, p.first), on: part === p.id, Icon: PART_ICONS[p.id as Exclude<PartId, 'resumen'>] }))
-    : [
-        { id: 'restaurants', label: 'Restaurantes', href: '/restaurants', on: pathname === '/restaurants', Icon: LayoutList },
-        ...(admin ? [{ id: 'users', label: 'Usuarios', href: '/settings', on: pathname.startsWith('/settings'), Icon: Users }] : [])
-      ];
-  const homeHref = inside ? sectionHref(restaurant!.slug, 'overview') : home;
-  const homeOn = inside ? part === 'resumen' : pathname === home && !part;
-  return { restaurant, inside, items, homeHref, homeOn, homeLabel: inside ? 'Resumen' : 'Inicio' };
+  const main = [
+    ...(single ? [] : [{ id: 'restaurants', label: 'Restaurantes', href: '/restaurants', on: pathname.startsWith('/restaurants'), Icon: LayoutList }]),
+    ...(admin ? [{ id: 'users', label: 'Usuarios', href: '/settings', on: pathname.startsWith('/settings'), Icon: Users }] : [])
+  ];
+  const homeOn = !single && pathname === home;
+  return { pathname, restaurant, single, part, main, home, homeOn };
 }
 
 export function BottomNav() {
-  const { restaurant, inside, items, homeHref, homeOn, homeLabel } = useMainNav();
-  const all = [{ id: 'home', label: homeLabel, href: homeHref, on: homeOn, Icon: Home }, ...items];
+  const { restaurant, single, part, main, home, homeOn } = useMainNav();
+  // Con un solo restaurante no queda navegación principal: abajo van las partes del restaurante.
+  const parts = single && restaurant
+    ? PARTS.map(p => ({ id: p.id as string, label: p.label, href: sectionHref(restaurant.slug, p.first), on: part === p.id, Icon: PART_ICONS[p.id] }))
+    : [];
+  const all = single ? parts : [{ id: 'home', label: 'Inicio', href: home, on: homeOn, Icon: Home }, ...main];
   return (
-    <nav aria-label={inside && restaurant ? `Partes de ${restaurant.name}` : 'Principal'} className="bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-[color:var(--color-border)] bg-[color:var(--color-surface)] pb-[env(safe-area-inset-bottom)] sm:hidden">
+    <nav aria-label={single && restaurant ? `Partes de ${restaurant.name}` : 'Principal'} className="bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-[color:var(--color-border)] bg-[color:var(--color-surface)] pb-[env(safe-area-inset-bottom)] sm:hidden">
       <ul className="m-0 flex list-none p-0">
         {all.map(({ id, label, href, on, Icon }) => (
           <li key={id} className="flex-1">
@@ -57,31 +57,33 @@ export function BottomNav() {
 
 function PillNav() {
   const ref = useRef<HTMLElement>(null);
-  const { restaurant, inside, items, homeHref, homeOn } = useMainNav();
+  const { pathname, main, home, homeOn } = useMainNav();
   const intent = useIntentPrefetch();
-  const activeKey = items.find(i => i.on)?.id ?? (homeOn ? 'home' : 'none');
-  useClipIndicator(ref, '[aria-current="page"]:not(.pill-home)', `${activeKey}:${items.map(i => i.id).join()}`);
+  const activeKey = main.find(i => i.on)?.id ?? (homeOn ? 'home' : 'none');
+  useClipIndicator(ref, '[aria-current]:not(.pill-home)', `${activeKey}:${main.map(i => i.id).join()}`);
 
   return (
     <nav
       ref={ref}
-      aria-label={inside && restaurant ? `Partes de ${restaurant.name}` : 'Principal'}
+      aria-label="Principal"
       className="relative flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-[color:var(--color-secondary)] p-1 text-[color:var(--color-on-secondary)] [scrollbar-width:none]"
     >
       <Link
-        href={homeHref}
-        aria-label={inside && restaurant ? `Resumen de ${restaurant.name}` : 'Inicio'}
+        href={home}
+        {...intent(home)}
+        aria-label="Inicio"
         aria-current={homeOn ? 'page' : undefined}
         className="pill-home grid h-[34px] focus-visible:outline-[color:var(--color-on-secondary)] w-[34px] flex-shrink-0 place-items-center rounded-full bg-[color:var(--color-bg)] text-[color:var(--color-ink)]"
       >
         <Home aria-hidden className="h-[17px] w-[17px]" />
       </Link>
-      {items.map(item => (
+      {main.map(item => (
         <Link
           key={item.id}
           href={item.href}
-          {...(inside ? {} : intent(item.href))}
-          aria-current={item.on ? 'page' : undefined}
+          {...intent(item.href)}
+          // Dentro de un restaurante «Restaurantes» sigue marcado sin ser la página actual.
+          aria-current={item.on ? (item.href === pathname ? 'page' : 'true') : undefined}
           className="inline-flex h-[34px] flex-shrink-0 items-center whitespace-nowrap rounded-full px-4 focus-visible:outline-[color:var(--color-on-secondary)] text-[14.5px] font-medium text-[color:color-mix(in_srgb,var(--color-on-secondary)_80%,transparent)] transition-colors hover:text-[color:var(--color-on-secondary)]"
         >
           {item.label}

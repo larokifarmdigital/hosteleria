@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { requireAuth, requireAdmin, requireRestaurant } from '../middleware/authMiddleware';
 import { requestSiteRebuild } from '../middleware/rebuildSite';
 import { cacheHeaders, noCache } from '../middleware/cache';
+import { PREVIEW_TOKEN_HOURS, signPreviewToken } from '@/core/site';
 import { restaurantToDto } from '../dto/restaurantDto';
 import {
   RestaurantNotFoundError,
@@ -43,6 +44,22 @@ export function createRestaurantsRoutes() {
   app.get('/:slug/pending', requireAuth, requireRestaurant('slug'), async (c) => {
     const tasks = await c.get('container').restaurants.pendingTasks.execute(c.req.param('slug'));
     return c.json({ tasks });
+  });
+
+  // Enlace de vista previa a /preview/ de la web real (24 h, sin sesión, se puede pasar al cliente).
+  app.post('/:slug/preview-link', requireAuth, requireRestaurant('slug'), noCache, async (c) => {
+    const slug = c.req.param('slug');
+    const container = c.get('container');
+    const r = await container.restaurants.get.execute(slug);
+    const base = container.config.previewWebUrl ?? (r.domain ? (/^https?:\/\//.test(r.domain) ? r.domain : `https://${r.domain}`) : null);
+    if (!base) throw new HTTPException(409, { message: 'PREVIEW_NO_DOMAIN' });
+    // 401 = enlace caducado; 404 = esa web aún no tiene desplegada la vista previa.
+    const probe = await fetch(`${base.replace(/\/$/, '')}/preview/`, { redirect: 'manual', signal: AbortSignal.timeout(5000) }).catch(() => null);
+    if (!probe) throw new HTTPException(502, { message: 'PREVIEW_UNREACHABLE' });
+    if (probe.status === 404) throw new HTTPException(409, { message: 'PREVIEW_NOT_DEPLOYED' });
+    const expiresAt = new Date(Date.now() + PREVIEW_TOKEN_HOURS * 3600_000);
+    const token = signPreviewToken(slug, expiresAt, container.config.previewSecret);
+    return c.json({ url: `${base.replace(/\/$/, '')}/preview/?token=${encodeURIComponent(token)}`, expiresAt: expiresAt.toISOString() });
   });
 
   // ¿Enseña la web lo último publicado?

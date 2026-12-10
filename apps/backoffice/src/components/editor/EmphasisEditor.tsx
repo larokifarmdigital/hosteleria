@@ -79,10 +79,16 @@ export function EmphasisEditor({ control, label, lang, mode, value, onChange, on
       className={cn(
         'rounded-[8px] border border-[color:var(--color-control)] bg-[color:var(--color-surface)] focus-within:border-[color:var(--color-accent)]',
         control['aria-invalid'] && 'border-[color:var(--color-danger)]',
-        'flex flex-col'
+        rich ? 'flex flex-col' : 'flex flex-row-reverse items-center'
       )}
     >
-      <Toolbar label={label} tools={tools} className="rounded-t-[7px] border-b border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] p-1.5" />
+      <Toolbar
+        label={label}
+        tools={tools}
+        className={rich
+          ? 'rounded-t-[7px] border-b border-[color:var(--color-border)] bg-[color:var(--color-surface-2)] p-1'
+          : 'mr-1 border-l border-[color:var(--color-border)] pl-1'}
+      />
       <EditorContent
         editor={editor}
         className={cn(
@@ -107,7 +113,7 @@ function Toolbar({ label, tools, className }: { label: string; tools: { name: st
           onMouseDown={e => e.preventDefault()}
           onClick={tool.run}
           className={cn(
-            'inline-flex min-h-9 cursor-pointer items-center rounded-[6px] border-0 px-2.5 text-[13px] transition-colors',
+            'inline-flex min-h-8 cursor-pointer items-center rounded-[6px] border-0 px-2.5 text-[13px] transition-colors',
             tool.active ? 'bg-[color:var(--color-accent-soft)]' : 'bg-transparent hover:bg-[color:var(--color-surface)]'
           )}
         >

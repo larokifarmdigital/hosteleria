@@ -5,6 +5,7 @@ import * as schema from '@/core/shared/infrastructure/drizzle/schema';
 // Dump a R2 además de los snapshots de Neon: otro proveedor, por si el
 // incidente es de Neon. Sin `passwordHash` ni el deploy hook: si la copia se
 // filtra no hay credenciales; en un recovery los passwords se re-setean por email.
+// Fuera a propósito: sesiones, invitaciones y límites (credenciales o datos efímeros).
 //
 // Va a un bucket PRIVADO aparte (`R2_BACKUP_BUCKET`). El de las fotos se sirve
 // en público entero: una copia ahí se descarga sin sesión con solo adivinar la fecha.
@@ -25,6 +26,13 @@ export interface BackupDump {
   tables: Record<string, number>;
 }
 
+function withoutHook(sources: unknown): unknown {
+  if (!sources || typeof sources !== 'object' || !('restaurant' in sources)) return sources;
+  const { restaurant, ...rest } = sources as { restaurant: Record<string, unknown> };
+  const { rebuildHookUrl: _hook, ...safe } = restaurant ?? {};
+  return { ...rest, restaurant: safe };
+}
+
 /** La parte que solo lee: sirve también para medir la copia sin escribir en R2. */
 export async function buildBackupDump(): Promise<BackupDump> {
   const db = getDb(getEnv().DATABASE_URL);
@@ -32,7 +40,7 @@ export async function buildBackupDump(): Promise<BackupDump> {
   const [
     languages, restaurants, restaurantLocales, spaces, spaceSchedule,
     dishCategories, dishes, wineCategories, wines, mediaAssets,
-    users, userRestaurants, legalPages
+    users, userRestaurants, legalPages, menuParts, publishedSites
   ] = await Promise.all([
     db.select().from(schema.languages),
     db.select().from(schema.restaurants),
@@ -54,7 +62,9 @@ export async function buildBackupDump(): Promise<BackupDump> {
       appearance: schema.users.appearance
     }).from(schema.users),
     db.select().from(schema.userRestaurants),
-    db.select().from(schema.legalPages)
+    db.select().from(schema.legalPages),
+    db.select().from(schema.menuParts),
+    db.select().from(schema.publishedSites)
   ]);
 
   const payload = {
@@ -70,7 +80,10 @@ export async function buildBackupDump(): Promise<BackupDump> {
       wine_categories: wineCategories, wines,
       media_assets: mediaAssets,
       users, user_restaurants: userRestaurants,
-      legal_pages: legalPages
+      legal_pages: legalPages,
+      menu_parts: menuParts,
+      // La copia publicada incluye la ficha entera, con su deploy hook.
+      published_sites: publishedSites.map(row => ({ ...row, sources: withoutHook(row.sources) }))
     }
   };
 

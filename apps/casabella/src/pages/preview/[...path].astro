@@ -1,0 +1,65 @@
+---
+// Borrador del backoffice, renderizado por visita. El token va en `?token=`: en un iframe de otro dominio no llegan cookies.
+export const prerender = false;
+
+import SitePage from '../../components/SitePage.astro';
+import LegalRoute from '../../components/LegalRoute.astro';
+import { createContentQueries } from '@hosteleria/content-client';
+import { resolveActiveLocales } from '@hosteleria/i18n-utils';
+import { contentApiUrl } from '../../lib/content';
+import { servePhotosAsIs } from '../../lib/images';
+import { isMultiSpace, spacesOf } from '../../lib/site';
+
+const SLUG = import.meta.env.RESTAURANT_SLUG || 'casabella';
+
+// Solo el backoffice puede enseñarla en un iframe.
+const backoffice = new URL(contentApiUrl).origin;
+const headers = {
+  'cache-control': 'no-store',
+  'x-robots-tag': 'noindex, nofollow',
+  'content-security-policy': `frame-ancestors 'self' ${backoffice}`
+};
+for (const [k, v] of Object.entries(headers)) Astro.response.headers.set(k, v);
+
+const expired = (status: number) => new Response(
+  '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Vista previa</title>' +
+  '<body style="font-family:system-ui;max-width:36rem;margin:15vh auto;padding:0 1.5rem;line-height:1.6">' +
+  '<h1>El enlace de vista previa ha caducado</h1><p>Vuelve al backoffice y pulsa «Vista previa» para abrir uno nuevo.</p>',
+  { status, headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } }
+);
+
+const token = Astro.url.searchParams.get('token');
+if (!token) return expired(401);
+
+servePhotosAsIs();
+Astro.locals.preview = true;
+
+const content = createContentQueries({ apiUrl: contentApiUrl, slug: SLUG, previewToken: token });
+let data;
+try {
+  data = await content.fetchRestaurantData();
+} catch (err) {
+  if ((err as Error).message === 'PREVIEW_TOKEN_INVALID') return expired(401);
+  throw err;
+}
+
+const { restaurant } = data;
+const defaultLocale = restaurant.idiomaPorDefecto?.codigo ?? 'es';
+const others = resolveActiveLocales(defaultLocale, (restaurant.idiomasActivos ?? []).map((l) => l.codigo))
+  .filter((code) => code !== defaultLocale);
+
+const segments = (Astro.params.path ?? '').split('/').filter(Boolean);
+const locale = others.includes(segments[0]) ? segments.shift()! : defaultLocale;
+const legalPages = await content.fetchLegalPages();
+const legal = segments[0] === 'legal' && segments.length === 2 ? legalPages.find((p) => p.tipo === segments[1]) : undefined;
+const spaceSlug = segments.length === 1 && isMultiSpace(restaurant)
+  ? spacesOf(restaurant).find((e) => e.slug?.current === segments[0])?.slug?.current
+  : undefined;
+const page = segments.length === 0 ? 'home' : legal ? 'legal' : spaceSlug ? 'space' : null;
+if (!page) return new Response('No existe esta página en la vista previa.', { status: 404, headers });
+const spaceData = spaceSlug ? await content.fetchEspacioBySlug(spaceSlug) : undefined;
+---
+
+{page === 'home' && <SitePage data={data} locale={locale} defaultLocale={defaultLocale} legalPages={legalPages} />}
+{page === 'space' && spaceData && <SitePage data={spaceData} locale={locale} defaultLocale={defaultLocale} legalPages={legalPages} />}
+{page === 'legal' && legal && <LegalRoute data={data} legalPages={legalPages} page={legal} locale={locale} defaultLocale={defaultLocale} />}

@@ -17,6 +17,8 @@ const EnvSchema = z.object({
   COOKIE_DOMAIN: z.string().optional(),
   /** Sin él, las rutas `/api/cron/*` rechazan todas las llamadas. */
   CRON_SECRET: z.string().optional(),
+  // Solo en local: web donde abrir la vista previa (p. ej. http://localhost:4321).
+  PREVIEW_WEB_URL: z.string().url().optional(),
   RESEND_API_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default('Hosteleria Studio <no-reply@hosteleria.cat>'),

@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
-import { cacheHeaders } from '../middleware/cache';
+import { cacheHeaders, noCache } from '../middleware/cache';
+import { verifyPreviewToken } from '@/core/site';
+import { HTTPException } from 'hono/http-exception';
 import type { AppBindings } from '../types';
 
 /**
@@ -9,9 +11,20 @@ import type { AppBindings } from '../types';
 export function createPublicRoutes() {
   const app = new Hono<AppBindings>();
 
+  // Borrador sin sesión: token firmado por restaurante, con caducidad; sin caché.
+  app.get('/preview/restaurants/:slug', noCache, async (c) => {
+    const slug = c.req.param('slug');
+    const container = c.get('container');
+    if (!verifyPreviewToken(c.req.query('token'), slug, container.config.previewSecret)) {
+      throw new HTTPException(401, { message: 'PREVIEW_TOKEN_INVALID' });
+    }
+    c.header('X-Robots-Tag', 'noindex, nofollow');
+    return c.json(await container.public.getDraftSite.execute(slug));
+  });
+
   // Siempre se revalida: el build que sigue a publicar no puede recibir una
   // copia vieja. Con ETag, si nada cambió la respuesta es un 304 sin cuerpo.
-  app.use('*', cacheHeaders({ maxAge: 0, scope: 'public' }));
+  app.use('/restaurants/*', cacheHeaders({ maxAge: 0, scope: 'public' }));
 
   app.get('/restaurants/:slug', async (c) => {
     const site = await c.get('container').public.getSite.execute(c.req.param('slug'));
