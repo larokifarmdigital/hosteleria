@@ -123,7 +123,7 @@ export function MediaPicker({ open, onClose, scope, purpose, currentId, excludeI
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <span className="relative block">
-                            <img src={thumbnailUrl(asset)} alt="" loading="lazy" decoding="async" className="aspect-square w-full bg-[color:var(--color-copper-100)] object-cover" />
+                            <img src={thumbnailUrl(asset)} alt="" loading="lazy" decoding="async" className="aspect-square w-full bg-[color:var(--color-surface-2)] object-cover" />
                             {isVideoAsset(asset) && <VideoBadge />}
                           </span>
                           {isPicked && (

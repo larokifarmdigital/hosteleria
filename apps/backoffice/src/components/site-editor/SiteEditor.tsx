@@ -59,7 +59,7 @@ function SiteEditorBody() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [space?.id, restaurant.slug]);
   useEffect(() => {
-    document.title = `${page.title === meta.label ? page.title : `${meta.label} · ${page.title}`} · ${restaurant.name} · Hosteleria Studio`;
+    document.title = `${page.title === meta.label ? page.title : `${meta.label} · ${page.title}`} · ${restaurant.name} · Hostely`;
   }, [page.title, meta.label, restaurant.name]);
 
   const pageTabs = page.entry?.tabs;

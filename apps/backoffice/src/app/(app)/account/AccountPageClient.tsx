@@ -4,8 +4,6 @@ import { useEffect, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { KeyRound } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
-import { AppearancePanel } from '@/components/appearance/AppearancePanel';
-import { UnderlineTabs } from '@/components/ui/UnderlineTabs';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/shared/Button';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -18,31 +16,22 @@ import { useChangePassword, useSession, useUpdateMe } from '@/lib/query/hooks';
 const ROLE_LABEL = { admin: 'Administrador', editor: 'Gestor' } as const;
 const CARD = 'surface-card rounded-[var(--radius-lg)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-5 sm:p-6';
 
-const TABS = [
-  { id: 'cuenta', label: 'Cuenta' },
-  { id: 'apariencia', label: 'Apariencia' }
-];
-
 function initialsOf(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]!.toUpperCase()).join('');
 }
 
-/** La cuenta de cada persona: sus datos, su contraseña y cómo ve el backoffice. Solo la ve ella. */
 export function AccountPageClient() {
   const { data: user } = useSession();
   const pathname = usePathname();
   const requested = useSearchParams().get('tab');
-  // `?tab=contrasena` (menú, buscador) abre Cuenta con el cambio de contraseña ya abierto.
-  const tab = requested === 'apariencia' ? 'apariencia' : 'cuenta';
+  // `?tab=contrasena` abre el cambio de contraseña.
   const [passwordOpen, setPasswordOpen] = useState(requested === 'contrasena');
   useEffect(() => { if (requested === 'contrasena') setPasswordOpen(true); }, [requested]);
   if (!user) return null;
-  const go = (id: string) => window.history.replaceState(null, '', `${pathname}?tab=${id}`);
+  const clearTab = () => window.history.replaceState(null, '', pathname);
   return (
     <div>
-      <PageHeader title="Tu cuenta">Tus datos, tu contraseña y cómo ves el backoffice. Solo lo ves tú.</PageHeader>
-      <UnderlineTabs label="Partes de tu cuenta" tabs={TABS} value={tab} hrefOf={id => `${pathname}?tab=${id}`} onSelect={go} />
-      {tab === 'cuenta' && (
+      <PageHeader title="Tu cuenta">Tus datos y tu contraseña. Solo lo ves tú. El tema claro u oscuro se cambia en el menú de tu avatar.</PageHeader>
         <div className="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <ProfileCard name={user.name} email={user.email} role={ROLE_LABEL[user.role]} />
           <section data-enter="card" aria-labelledby="seguridad" className={CARD}>
@@ -57,9 +46,7 @@ export function AccountPageClient() {
             <Button className="mt-4 w-full sm:w-auto" onClick={() => setPasswordOpen(true)}>Cambiar contraseña</Button>
           </section>
         </div>
-      )}
-      {tab === 'apariencia' && <AppearancePanel />}
-      {passwordOpen && <PasswordDialog onClose={() => { setPasswordOpen(false); if (requested === 'contrasena') go('cuenta'); }} />}
+      {passwordOpen && <PasswordDialog onClose={() => { setPasswordOpen(false); if (requested === 'contrasena') clearTab(); }} />}
     </div>
   );
 }

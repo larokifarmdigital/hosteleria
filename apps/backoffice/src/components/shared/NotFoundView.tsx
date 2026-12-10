@@ -5,8 +5,7 @@ import { SearchButton } from './SearchButton';
 
 const LINKS = [
   { href: '/', label: 'Inicio', hint: 'Tus restaurantes y lo que falta' },
-  { href: '/account', label: 'Tu cuenta', hint: 'Tus datos y tu contraseña' },
-  { href: '/account?tab=apariencia', label: 'Apariencia', hint: 'Tema, colores y texto' }
+  { href: '/account', label: 'Tu cuenta', hint: 'Tus datos y tu contraseña' }
 ];
 
 /** Dentro del backoffice lleva el buscador; fuera, solo el camino a entrar. */

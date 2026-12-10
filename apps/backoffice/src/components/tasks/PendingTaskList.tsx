@@ -19,7 +19,7 @@ export function PendingTaskList({ slug, tasks, localeNames }: Props) {
           <li key={line.id}>
             <Link
               href={line.href}
-              className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2.5 transition-colors hover:border-[color:var(--color-copper-300)]"
+              className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-3 py-2.5 transition-colors hover:border-[color:var(--color-border-strong)]"
             >
               <span className="min-w-0">
                 <span className="block text-[13.5px] font-semibold leading-[1.4] text-[color:var(--color-ink)]">{line.text}</span>

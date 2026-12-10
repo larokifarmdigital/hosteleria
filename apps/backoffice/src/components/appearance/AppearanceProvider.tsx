@@ -1,75 +1,65 @@
 'use client';
 
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { SessionUser } from '@hosteleria/api-client';
 import { api, reportError } from '@/lib/api';
 import { qk } from '@/lib/query/keys';
-import {
-  DEFAULT_APPEARANCE, appearanceAttrs, appearanceCss, prefersDark, resolveAppearance,
-  type Appearance, type ResolvedAppearance
-} from '@/lib/appearance';
-import { setCalm, themeTransition } from '@/lib/motion';
+import { THEME_COOKIE, appearanceCss, prefersDark, themeOf, type Appearance, type Theme } from '@/lib/appearance';
+import { themeTransition } from '@/lib/motion';
 
-interface AppearanceContextValue {
-  appearance: ResolvedAppearance;
+interface ThemeContextValue {
+  theme: Theme;
   /** `origin`: botón pulsado; el tema nuevo se abre en círculo desde ahí. */
-  update: (patch: Appearance, origin?: Element | null) => void;
-  reset: (origin?: Element | null) => void;
+  setTheme: (theme: Theme, origin?: Element | null) => void;
 }
 
-const AppearanceContext = createContext<AppearanceContextValue | null>(null);
+const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-/** La hoja `#appearance-css` la manda el servidor; aquí solo se reescribe al cambiar algo. */
-function applyToDocument(a: ResolvedAppearance) {
+/** El servidor manda #appearance-css; aquí solo se reescribe al cambiar. */
+function applyToDocument(theme: Theme) {
   let el = document.getElementById('appearance-css') as HTMLStyleElement | null;
   if (!el) {
     el = document.createElement('style');
     el.id = 'appearance-css';
     document.head.appendChild(el);
   }
-  el.textContent = appearanceCss(a);
-  const attrs = appearanceAttrs(a);
-  for (const [k, v] of Object.entries(attrs)) document.documentElement.setAttribute(k, v);
-  setCalm(a.motion === 'calm');
-  // Copia para pintar la pantalla de acceso (sin sesión) con la misma apariencia.
-  try { localStorage.setItem('bo-appearance', JSON.stringify({ css: el.textContent, attrs })); } catch { /* sin almacenamiento: no pasa nada */ }
+  el.textContent = appearanceCss({ theme });
+  // La sesión del servidor se cachea unos segundos: la cookie hace que la próxima carga ya venga con el tema nuevo.
+  document.cookie = `${THEME_COOKIE}=${theme}; path=/; max-age=31536000; samesite=lax`;
+  // Copia para pintar la pantalla de acceso (sin sesión) con el mismo tema.
+  try { localStorage.setItem('bo-appearance', JSON.stringify({ css: el.textContent })); } catch { /* sin almacenamiento */ }
 }
 
 export function AppearanceProvider({ initial, children }: { initial: Appearance | null | undefined; children: React.ReactNode }) {
-  const [appearance, setAppearance] = useState(() => resolveAppearance(initial));
-  const current = useRef(appearance);
+  const [theme, setThemeState] = useState(() => themeOf(initial));
+  const current = useRef(theme);
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const qc = useQueryClient();
 
-  useLayoutEffect(() => { applyToDocument(current.current); }, []);
+  useEffect(() => { applyToDocument(current.current); }, []);
 
-  const commit = useCallback((next: ResolvedAppearance, origin?: Element | null) => {
-    const changesTheme = prefersDark(current.current) !== prefersDark(next);
+  const setTheme = useCallback((next: Theme, origin?: Element | null) => {
+    const changes = prefersDark(current.current) !== prefersDark(next);
     current.current = next;
-    const apply = () => { flushSync(() => setAppearance(next)); applyToDocument(next); };
-    if (changesTheme && origin) themeTransition(origin, apply);
+    const apply = () => { flushSync(() => setThemeState(next)); applyToDocument(next); };
+    if (changes && origin) themeTransition(origin, apply);
     else apply();
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      api.auth.updateMe({ appearance: next })
+      api.auth.updateMe({ appearance: { theme: next } })
         .then(r => qc.setQueryData<SessionUser>(qk.auth.session(), r.user))
         .catch(reportError);
     }, 600);
   }, [qc]);
 
-  const value = useMemo<AppearanceContextValue>(() => ({
-    appearance,
-    update: (patch, origin) => commit({ ...current.current, ...patch } as ResolvedAppearance, origin),
-    reset: origin => commit(DEFAULT_APPEARANCE, origin)
-  }), [appearance, commit]);
-
-  return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>;
+  const value = useMemo<ThemeContextValue>(() => ({ theme, setTheme }), [theme, setTheme]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
-export function useAppearance(): AppearanceContextValue {
-  const ctx = useContext(AppearanceContext);
-  if (!ctx) throw new Error('useAppearance fuera de AppearanceProvider');
+export function useTheme(): ThemeContextValue {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) throw new Error('useTheme fuera de AppearanceProvider');
   return ctx;
 }

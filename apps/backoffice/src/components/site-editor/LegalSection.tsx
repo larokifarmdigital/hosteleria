@@ -11,7 +11,7 @@ import { LegalPageForm } from '@/app/(app)/restaurants/[slug]/legal/[type]/Legal
 import { useEditor } from './EditorContext';
 
 const ROW =
-  'flex w-full cursor-pointer items-center justify-between gap-4 rounded-[var(--radius)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-5 py-4 text-left transition-colors hover:border-[color:var(--color-copper-300)]';
+  'flex w-full cursor-pointer items-center justify-between gap-4 rounded-[var(--radius)] border border-[color:var(--color-border)] bg-[color:var(--color-surface)] px-5 py-4 text-left transition-colors hover:border-[color:var(--color-border-strong)]';
 
 /** Aviso legal, privacidad y cookies: como todo, salen en la web al publicar. */
 export function LegalSection() {

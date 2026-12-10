@@ -20,11 +20,11 @@ const oswald = Oswald({
   preload: false
 });
 
-// Antes de pintar: apariencia guardada en este navegador, solo para el acceso (sin sesión); dentro del backoffice gana la del servidor.
-const appearanceBoot = `document.documentElement.classList.add('first-load');try{var c=JSON.parse(localStorage.getItem('bo-appearance')||'null');if(c&&c.css){var s=document.createElement('style');s.id='appearance-cache';s.textContent=c.css;document.head.appendChild(s);for(var k in c.attrs)document.documentElement.setAttribute(k,c.attrs[k])}}catch(e){}`;
+// Antes de pintar: tema guardado en el navegador, solo para el acceso; dentro, gana el del servidor.
+const appearanceBoot = `document.documentElement.classList.add('first-load');try{var c=JSON.parse(localStorage.getItem('bo-appearance')||'null');if(c&&c.css){var s=document.createElement('style');s.id='appearance-cache';s.textContent=c.css;document.head.appendChild(s)}}catch(e){}`;
 
 export const metadata: Metadata = {
-  title: { template: '%s · Hosteleria Studio', default: 'Hosteleria Studio' },
+  title: { template: '%s · Hostely', default: 'Hostely' },
   description: 'Backoffice del grupo de restauración.',
   robots: { index: false, follow: false }
 };

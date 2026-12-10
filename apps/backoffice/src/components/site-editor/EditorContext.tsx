@@ -99,7 +99,7 @@ export function EditorProvider({ restaurant, spaces, localeNames, isAdmin, child
         const title = document.querySelector<HTMLElement>('main h1');
         if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
       }
-      setAnnouncement(document.title.replace(/ · Hosteleria Studio$/, ''));
+      setAnnouncement(document.title.replace(/ · Hostely$/, ''));
     }, 80);
     const onPop = () => { window.scrollTo({ top: 0 }); afterNav(); };
     const onClick = (e: MouseEvent) => {

@@ -5,11 +5,7 @@ import { useLayoutEffect, type RefObject } from 'react';
 
 export { gsap };
 
-/** «Calmado» o «reducir movimiento» del sistema: todo pasa al instante. */
-let calmPref = false;
-export function setCalm(calm: boolean) { calmPref = calm; }
 export function isCalm(): boolean {
-  if (calmPref) return true;
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 export const w = (d: number) => (isCalm() ? 0 : d);

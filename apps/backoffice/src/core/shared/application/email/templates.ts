@@ -15,7 +15,7 @@ export function welcomeTemplate({ name, setupUrl, invitedBy }: WelcomeTemplatePr
   const text = `
 Hola ${name},
 
-${invitedBy} te ha invitado a Hosteleria Studio, el backoffice del grupo.
+${invitedBy} te ha invitado a Hostely, el backoffice del grupo.
 
 Para activar tu cuenta y establecer tu contraseña, abre este enlace:
 
@@ -25,7 +25,7 @@ El enlace caduca en 48 horas.
 
 Si no esperabas este email, puedes ignorarlo.
 
-— Hosteleria Studio
+— Hostely
 `.trim();
 
   const html = `
@@ -35,7 +35,7 @@ Si no esperabas este email, puedes ignorarlo.
   <table role="presentation" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #fff; border: 1px solid #eee8e0; border-radius: 14px; overflow: hidden;">
     <tr><td style="padding: 32px 36px;">
       <div style="font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #6d6862; font-weight: 600; margin-bottom: 20px;">
-        Hosteleria Studio
+        Hostely
       </div>
       <h1 style="font-size: 22px; font-weight: 700; color: #0a0a0a; margin: 0 0 12px;">Hola ${escapeHtml(name)},</h1>
       <p style="font-size: 15px; line-height: 1.55; color: #26221e; margin: 0 0 12px;">
@@ -63,7 +63,7 @@ Si no esperabas este email, puedes ignorarlo.
 </html>
 `.trim();
 
-  return { subject: `Te han invitado a Hosteleria Studio`, html, text };
+  return { subject: `Te han invitado a Hostely`, html, text };
 }
 
 interface ResetTemplateProps {
@@ -85,7 +85,7 @@ El enlace caduca en 1 hora.
 
 Si no has sido tú, ignora este email. Tu contraseña actual sigue siendo válida.
 
-— Hosteleria Studio
+— Hostely
 `.trim();
 
   const html = `
@@ -95,7 +95,7 @@ Si no has sido tú, ignora este email. Tu contraseña actual sigue siendo válid
   <table role="presentation" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #fff; border: 1px solid #eee8e0; border-radius: 14px; overflow: hidden;">
     <tr><td style="padding: 32px 36px;">
       <div style="font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #6d6862; font-weight: 600; margin-bottom: 20px;">
-        Hosteleria Studio
+        Hostely
       </div>
       <h1 style="font-size: 22px; font-weight: 700; color: #0a0a0a; margin: 0 0 12px;">Hola ${escapeHtml(name)},</h1>
       <p style="font-size: 15px; line-height: 1.55; color: #26221e; margin: 0 0 24px;">
@@ -117,5 +117,5 @@ Si no has sido tú, ignora este email. Tu contraseña actual sigue siendo válid
 </html>
 `.trim();
 
-  return { subject: 'Restablecer contraseña — Hosteleria Studio', html, text };
+  return { subject: 'Restablecer contraseña — Hostely', html, text };
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ExternalLink, Home, Images, LayoutGrid, LayoutList, PanelTop, Search, Store, Users, UtensilsCrossed, type LucideIcon } from 'lucide-react';
+import { BrandLogo } from '@/components/shared/BrandLogo';
 import { cn } from '@/lib/utils';
 import { useClipIndicator } from '@/lib/motion';
 import { AccountMenu } from './AccountMenu';
@@ -60,7 +61,7 @@ function PillNav() {
   const { pathname, main, home, homeOn } = useMainNav();
   const intent = useIntentPrefetch();
   const activeKey = main.find(i => i.on)?.id ?? (homeOn ? 'home' : 'none');
-  useClipIndicator(ref, '[aria-current]:not(.pill-home)', `${activeKey}:${main.map(i => i.id).join()}`);
+  useClipIndicator(ref, '[aria-current]:not(.pill-home)', `${activeKey}:${main.map(i => i.id).join()}`, { className: 'clip-brand' });
 
   return (
     <nav
@@ -123,9 +124,9 @@ export function AppHeader() {
     >
       <div className="mx-auto grid max-w-[1480px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2.5 px-4 py-2.5 sm:gap-x-4 sm:py-3 md:px-6 lg:px-8 min-[1180px]:h-[84px] min-[1180px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] min-[1180px]:py-0">
         <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2.5">
-          <Link href={home} className="flex flex-shrink-0 items-center gap-2 rounded-full py-1 pr-1 text-[18px] font-medium tracking-[-0.01em]">
-            <span aria-hidden className="grid h-7 w-7 place-items-center rounded-full border-2 border-current text-[11px] font-bold">H</span>
-            <span className="max-sm:sr-only">hostelería</span>
+          <Link href={home} aria-label="Hostely, inicio" className="flex flex-shrink-0 items-center rounded-[10px] py-1 pr-1">
+            <BrandLogo variant="symbol" height={30} className="sm:hidden" />
+            <BrandLogo height={30} className="max-sm:hidden" />
           </Link>
           <RestaurantSwitcher />
           <button type="button" aria-label="Todas las páginas" aria-haspopup="dialog" onClick={() => setAllOpen(true)} className={cn(ICON_BUTTON, 'max-sm:hidden')}>

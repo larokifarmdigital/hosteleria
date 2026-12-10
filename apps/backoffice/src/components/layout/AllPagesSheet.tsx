@@ -31,7 +31,7 @@ export function AllPagesSheet({ open, onClose, onSearch }: { open: boolean; onCl
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <Dialog.Title className="m-0 text-[20px] font-medium">{restaurant?.name ?? 'Hostelería'}</Dialog.Title>
+              <Dialog.Title className="m-0 text-[20px] font-medium">{restaurant?.name ?? 'Hostely'}</Dialog.Title>
               <Dialog.Description className="m-0 text-[13.5px] text-[color:var(--color-muted)]">Todas las páginas</Dialog.Description>
             </div>
             <Dialog.Close aria-label="Cerrar" className="grid h-10 w-10 cursor-pointer place-items-center rounded-full border border-[color:var(--color-border-strong)] bg-transparent hover:bg-[color:var(--color-surface-2)]">
@@ -72,7 +72,6 @@ export function AllPagesSheet({ open, onClose, onSearch }: { open: boolean; onCl
               <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
                 <li><Link href="/account" onClick={onClose} className={SUB}>Mi cuenta</Link></li>
                 <li><Link href="/account?tab=contrasena" onClick={onClose} className={SUB}>Contraseña</Link></li>
-                <li><Link href="/account?tab=apariencia" onClick={onClose} className={SUB}>Apariencia</Link></li>
               </ul>
             </div>
             {admin && (

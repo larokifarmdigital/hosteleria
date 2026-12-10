@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { useRef, useState, useTransition } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { Check, CircleHelp, LogOut, Monitor, Moon, Palette, Sun, UserRound, Users } from 'lucide-react';
+import { Check, CircleHelp, LogOut, Monitor, Moon, Sun, UserRound, Users } from 'lucide-react';
 import type { SessionUser } from '@hosteleria/api-client';
 import { logoutAction } from '@/lib/actions';
 import { useSession } from '@/lib/query/hooks';
 import { cn } from '@/lib/utils';
-import { useAppearance } from '@/components/appearance/AppearanceProvider';
+import { useTheme } from '@/components/appearance/AppearanceProvider';
 import { HelpDialog } from './HelpDialog';
 import { useIntentPrefetch } from '@/lib/navigation/useIntentPrefetch';
 
@@ -30,7 +30,7 @@ const THEMES = [
 
 export function AccountMenu() {
   const { data: user } = useSession();
-  const { appearance, update } = useAppearance();
+  const { theme, setTheme } = useTheme();
   const trigger = useRef<HTMLButtonElement>(null);
   const [leaving, startLeaving] = useTransition();
   const [helpOpen, setHelpOpen] = useState(false);
@@ -56,8 +56,8 @@ export function AccountMenu() {
         <DropdownMenu.Separator className={SEP} />
         <DropdownMenu.RadioGroup
           aria-label="Tema"
-          value={appearance.theme}
-          onValueChange={v => update({ theme: v as (typeof THEMES)[number]['value'] }, trigger.current)}
+          value={theme}
+          onValueChange={v => setTheme(v as (typeof THEMES)[number]['value'], trigger.current)}
         >
           {THEMES.map(({ value, label, Icon }) => (
             <DropdownMenu.RadioItem key={value} value={value} onSelect={e => e.preventDefault()} className={cn(ITEM, 'data-[state=checked]:font-semibold')}>
@@ -68,7 +68,6 @@ export function AccountMenu() {
         </DropdownMenu.RadioGroup>
         <DropdownMenu.Separator className={SEP} />
         <DropdownMenu.Item asChild><Link href="/account" {...intent('/account')} className={ITEM}><UserRound aria-hidden className={ICON} />Mi cuenta</Link></DropdownMenu.Item>
-        <DropdownMenu.Item asChild><Link href="/account?tab=apariencia" {...intent('/account?tab=apariencia')} className={ITEM}><Palette aria-hidden className={ICON} />Apariencia</Link></DropdownMenu.Item>
         {/* Se abre tras cerrarse el menú: así el foco vuelve bien al avatar al cerrar el diálogo. */}
         <DropdownMenu.Item onSelect={() => setTimeout(() => setHelpOpen(true), 0)} className={ITEM}>
           <CircleHelp aria-hidden className={ICON} />Ayuda y soporte

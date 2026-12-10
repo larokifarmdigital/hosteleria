@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { AppHeader, BottomNav } from '@/components/layout/AppHeader';
 import { requireUser } from '@/lib/auth/guards';
@@ -5,7 +6,7 @@ import { getServerApi } from '@/lib/api/server';
 import { getQueryClient } from '@/lib/query/server';
 import { prefetchRestaurants } from '@/lib/query/prefetch';
 import { qk } from '@/lib/query/keys';
-import { appearanceCss } from '@/lib/appearance';
+import { THEME_COOKIE, appearanceCss, themeOf } from '@/lib/appearance';
 import { AppearanceProvider } from '@/components/appearance/AppearanceProvider';
 import { PageEnter } from '@/components/motion/PageEnter';
 import { NavProgress } from '@/components/layout/NavProgress';
@@ -19,6 +20,8 @@ export default async function AppLayout({
   children: React.ReactNode;
 }) {
   const user = await requireUser();
+  const saved = (await cookies()).get(THEME_COOKIE)?.value;
+  const appearance = { theme: themeOf(saved ? { theme: saved as never } : user.appearance) };
 
   // Sesión y restaurantes van hidratados: la cabecera depende del rol y de
   // cuántos restaurantes tiene el usuario, y no debe parpadear al cargar.
@@ -28,8 +31,8 @@ export default async function AppLayout({
 
   return (
     <HydrationBoundary state={dehydrate(qc)}>
-      <style id="appearance-css" dangerouslySetInnerHTML={{ __html: appearanceCss(user.appearance) }} />
-      <AppearanceProvider initial={user.appearance}>
+      <style id="appearance-css" dangerouslySetInnerHTML={{ __html: appearanceCss(appearance) }} />
+      <AppearanceProvider initial={appearance}>
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[10px] focus:bg-[color:var(--color-surface)] focus:px-4 focus:py-3 focus:text-[14px] focus:font-semibold focus:text-[color:var(--color-accent-fg)] focus:shadow-[var(--shadow-md)]"

@@ -12,7 +12,7 @@ const LINK = 'inline-flex min-h-11 items-center font-semibold text-[color:var(--
 
 const COPY = {
   // Desde una invitación: la cuenta aún no tiene contraseña.
-  setup: { title: 'Elige tu contraseña', intro: 'Con ella y tu email entrarás en Hosteleria Studio.', missing: 'Si no lo tienes, pide uno nuevo a un administrador.' },
+  setup: { title: 'Elige tu contraseña', intro: 'Con ella y tu email entrarás en Hostely.', missing: 'Si no lo tienes, pide uno nuevo a un administrador.' },
   // Desde «Olvidé mi contraseña»: el enlace caduca en una hora.
   reset: { title: 'Elige una contraseña nueva', intro: 'Al guardarla se cierran las sesiones abiertas con la anterior.', missing: 'Si no lo tienes o ha caducado, pide uno nuevo a un administrador.' }
 } as const;

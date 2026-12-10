@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
-/* Paleta «Vino»: valores por defecto; `lib/appearance` manda #appearance-css con los de cada persona.
-   copper-* y gradient-copper conservan el nombre: la BD guarda `var(--gradient-copper)`. */
+/* copper-* y --gradient-copper conservan el nombre: la BD guarda `var(--gradient-copper)`. */
 
 @theme {
   --color-copper-50:  #fbf5f6;
@@ -16,26 +15,25 @@
   --color-copper-900: #331017;
   --color-copper-950: #1f0a0e;
 
-  --color-bg: #f6f6f5;
+  --color-bg: #f7f4f8;
   --color-surface: #ffffff;
-  --color-surface-2: #efeeec;
-  --color-border: #e4e2df;
-  --color-border-strong: #c9c5c1;
+  --color-surface-2: #f1ecf3;
+  --color-border: #e5dcea;
+  --color-border-strong: #cfc2d8;
   /* Borde de campos, interruptores y casillas: 3:1 sobre blanco. Las tarjetas y los separadores usan border. */
-  --color-control: #827c77;
+  --color-control: #8a7b96;
 
-  --color-ink: #1c1a19;
-  --color-ink-soft: #3d3936;
-  --color-muted: #5e5955;
+  --color-ink: #2b0e42;
+  --color-ink-soft: #45305a;
+  --color-muted: #65566f;
   /* 4,5:1 sobre blanco, bg y surface-2. */
-  --color-dim: #625d59;
+  --color-dim: #65566f;
 
-
-  --color-accent: #8a2d3b;
-  --color-accent-hover: #722431;
-  --color-accent-active: #5e1d28;
-  --color-accent-soft: #f7ebed;
-  --color-accent-fg: #6e2230;
+  --color-accent: #4a1d6b;
+  --color-accent-hover: #5c2885;
+  --color-accent-active: #3b1557;
+  --color-accent-soft: #f1e7f7;
+  --color-accent-fg: #4a1d6b;
 
   --color-ok: #2e6b3f;
   --color-ok-soft: #e7f2ea;
@@ -49,11 +47,14 @@
   --color-on-danger: #ffffff;
 
   /* Pozo de las listas con detalle, texto sobre el color de acción y secundario oscuro. */
-  --color-well: #e9e7e4;
+  --color-well: #ebe4ee;
   --color-on-accent: #ffffff;
-  --color-focus: #8a2d3b;
-  --color-secondary: #1c1a19;
+  --color-focus: #4a1d6b;
+  --color-secondary: #2b0e42;
   --color-on-secondary: #ffffff;
+  /* Naranja del logo: solo detalles (con texto ciruela encima). */
+  --color-brand: #fe791a;
+  --color-on-brand: #2b0e42;
 
   --font-sans: var(--font-urbanist), 'Urbanist', system-ui, sans-serif;
   --font-heading: var(--font-sans);
@@ -65,17 +66,17 @@
 }
 
 :root {
-  --accent-ring: rgb(138 45 59 / 0.2);
+  --accent-ring: rgb(74 29 107 / 0.2);
 
   /* Sin degradado: el color de marca liso. */
-  --gradient-copper: linear-gradient(135deg, #8a2d3b 0%, #8a2d3b 100%);
+  --gradient-copper: linear-gradient(135deg, #4a1d6b 0%, #4a1d6b 100%);
   --gradient-copper-deep: linear-gradient(160deg, #4a1720 0%, #1f0a0e 100%);
   --gradient-copper-soft: linear-gradient(135deg, #fbf5f6 0%, #f7ebed 100%);
 
-  --shadow-sm: 0 1px 2px rgb(28 26 25 / 0.05);
-  --shadow-md: 0 8px 24px -10px rgb(28 26 25 / 0.16);
-  --shadow-lg: 0 18px 40px -18px rgb(28 26 25 / 0.28);
-  --shadow-glow: 0 0 0 4px rgb(138 45 59 / 0.10);
+  --shadow-sm: 0 1px 2px rgb(43 14 66 / 0.06);
+  --shadow-md: 0 8px 24px -10px rgb(43 14 66 / 0.18);
+  --shadow-lg: 0 18px 40px -18px rgb(43 14 66 / 0.3);
+  --shadow-glow: 0 0 0 4px rgb(74 29 107 / 0.10);
 }
 
 /* Variables que leen los primitives de shadcn/ui, alineadas con la paleta. */
@@ -112,7 +113,6 @@
   html { scroll-padding-top: calc(var(--header-h) + 5rem); scroll-padding-bottom: 5.5rem; }
   @media (max-height: 500px) { html { scroll-padding-top: 1rem; scroll-padding-bottom: 1rem; } }
   body {
-    zoom: var(--text-scale, 1);
     background: var(--color-bg);
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -132,7 +132,7 @@
   ::selection { background: var(--color-accent); color: var(--color-on-accent); }
 
   :focus-visible {
-    outline: var(--focus-ring, 2px) solid var(--color-focus, var(--color-accent));
+    outline: 2px solid var(--color-focus, var(--color-accent));
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -195,17 +195,14 @@ select[aria-hidden='true'][tabindex='-1'] {
   background: var(--color-accent) !important;
   /* Dentro del borde del original: con borde propio la copia se movía 1 px y la última opción saltaba de línea. */
   border-width: 0 !important;
-  box-shadow: 0 0 calc(var(--glow, 0) * 26px) color-mix(in srgb, var(--color-accent) 70%, transparent) !important;
+  box-shadow: none !important;
 }
 .clip-layer > * { color: var(--color-on-accent) !important; background: transparent !important; border-color: transparent !important; }
 .clip-layer.clip-secondary { background: var(--color-secondary) !important; box-shadow: none !important; }
 .clip-layer.clip-secondary > * { color: var(--color-on-secondary) !important; }
+.clip-layer.clip-brand { background: var(--color-brand) !important; }
+.clip-layer.clip-brand > * { color: var(--color-on-brand) !important; }
 .clip-layer.clip-line { inset: auto 0 -1px 0 !important; height: 3px; }
-
-[data-style='glass'] .surface-card {
-  background: color-mix(in srgb, var(--color-surface) 62%, transparent);
-  backdrop-filter: blur(14px) saturate(1.4);
-}
 
 .page-title { font-family: var(--font-heading); }
 
@@ -223,8 +220,6 @@ select[aria-hidden='true'][tabindex='-1'] {
 .live-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: live-dot 2.4s ease-out infinite; }
 @keyframes live-dot { 0% { opacity: 0.55; scale: 1; } 70%, 100% { opacity: 0; scale: 2.6; } }
 
-/* «Calmado» en Apariencia, o «reducir movimiento» en el sistema: nada se mueve. */
-[data-motion='calm'] *, [data-motion='calm'] *::after { animation: none !important; transition-duration: 0.01ms !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::after { animation: none !important; transition-duration: 0.01ms !important; }
 }
@@ -246,10 +241,6 @@ html.first-load [data-enter='bar'] { transform-origin: 0 50%; animation: bar-in 
 html.first-load [data-enter='pop'] { animation: pop-scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s both; }
 html.first-load [data-enter='row'] { animation: fade-in 0.6s ease-out 0.3s both; }
 
-[data-density='compact'] .surface-card { padding: 14px !important; }
-[data-density='compact'] td { padding-top: 7px !important; padding-bottom: 7px !important; }
-[data-density='compact'] main { padding-top: 16px; }
-
 /* La copia de la cápsula (.clip-layer) oculta el botón de inicio. */
 .clip-layer .pill-home { visibility: hidden; }
 
@@ -267,7 +258,9 @@ html.first-load [data-enter='row'] { animation: fade-in 0.6s ease-out 0.3s both;
 
 /* Un error en el acceso sacude la tarjeta. */
 @keyframes shake { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } 90% { transform: translateX(1px); } }
-.auth-collage { animation: card-in 1.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.auth-photos > * { animation: card-in 1.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.auth-photos > :nth-child(2) { animation-delay: 0.08s; }
+.auth-photos > :nth-child(3) { animation-delay: 0.16s; }
 .auth-card { animation: card-in 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both; }
 .auth-card:has(.auth-error) { animation: shake 0.5s ease-out; }
 .auth-error { animation: fade-down 0.25s cubic-bezier(0.25, 1, 0.5, 1); }

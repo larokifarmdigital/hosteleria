@@ -50,7 +50,7 @@ export function HelpDialog({ user, onClose }: { user: SessionUser; onClose: () =
       return;
     }
     const label = REASONS.find(r => r.value === reason)!.label;
-    const subject = `[Hosteleria Studio] ${label} — ${user.name}`;
+    const subject = `[Hostely] ${label} — ${user.name}`;
     const fields = {
       Motivo: label,
       Mensaje: text,
@@ -67,7 +67,7 @@ export function HelpDialog({ user, onClose }: { user: SessionUser; onClose: () =
       return;
     }
     setSending(true);
-    const ok = await sendSupportMessage({ subject, fromName: 'Hosteleria Studio', replyTo: user.email, fields });
+    const ok = await sendSupportMessage({ subject, fromName: 'Hostely', replyTo: user.email, fields });
     setSending(false);
     if (!ok) { setFailed(true); return; }
     showSuccessToast('Mensaje enviado', `Te responderemos a ${user.email}.`);

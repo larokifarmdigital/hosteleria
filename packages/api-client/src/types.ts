@@ -49,25 +49,12 @@ export interface SessionUser {
   name: string;
   role: UserRole;
   avatarColor: string;
-  /** Apariencia del backoffice que eligió. Lo que falta se toma de la de siempre. */
+  /** Tema del backoffice que eligió (claro, oscuro o del sistema). */
   appearance: Appearance;
 }
 
 export interface Appearance {
   theme?: 'light' | 'dark' | 'system';
-  palette?: string;
-  primary?: string;
-  secondary?: string;
-  background?: string;
-  customBackground?: string | null;
-  textSize?: 'sm' | 'md' | 'lg' | 'xl';
-  glow?: number;
-  headingFont?: 'urbanist' | 'oswald';
-  style?: 'solid' | 'glass';
-  radius?: number;
-  density?: 'comfortable' | 'compact';
-  focusRing?: number;
-  motion?: 'full' | 'calm';
 }
 
 // ─── Restaurants ─────────────────────────────────────────────────

@@ -1,5 +1,6 @@
 'use server';
 
+import { THEME_COOKIE } from '@/lib/appearance';
 import { cookies, headers } from 'next/headers';
 import { extractIp } from '@/core/http/httpUtils';
 import { redirect } from 'next/navigation';
@@ -54,5 +55,7 @@ export async function logoutAction() {
   try { await api.auth.logout(); } catch { /* best-effort */ }
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE);
+  // El tema es de cada persona: quien entre después en este navegador verá el suyo.
+  cookieStore.delete(THEME_COOKIE);
   redirect('/login');
 }
