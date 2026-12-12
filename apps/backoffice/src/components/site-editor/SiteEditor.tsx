@@ -19,6 +19,7 @@ import { MediaPageClient } from '@/app/(app)/media/MediaPageClient';
 import { useEditor, useRestaurantDraft, useSpaceDraft } from './EditorContext';
 import { HeaderPublish, SaveIndicator, WebIndicator } from './EditorTopBar';
 import { LegalSection } from './LegalSection';
+import { EventsSection } from '@/components/events/EventsSection';
 import { RestaurantSection, UiTextsFold } from './RestaurantSections';
 import { GALLERY_TITLES } from '@/app/(app)/restaurants/[slug]/form/model';
 import { usePrefetchSpaceMenu, useUpdateSpace } from '@/lib/query/hooks';
@@ -254,6 +255,8 @@ function SectionContent({ section }: { section: SectionKey }) {
       return <MediaPageClient slug={restaurant.slug} embedded />;
     case 'legal':
       return <LegalSection />;
+    case 'events':
+      return <EventsSection />;
     case 'spaces':
       return (
         <div className="flex flex-col gap-8">

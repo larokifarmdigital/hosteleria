@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Clock, PanelTop, Store, UtensilsCrossed, X, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Clock, PanelTop, Store, UtensilsCrossed, X, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useReturnFocus } from '@/components/ui/useReturnFocus';
 import { useEditor } from './EditorContext';
@@ -16,7 +16,7 @@ const BUSINESS: SectionKey[] = ['contact', 'languages', 'search', 'legal', 'spac
 
 type Group = { label?: string; items: { key: SectionKey; e?: string }[] };
 
-/** Móvil: Carta y Horario a un toque; «Mi web» y «Negocio» abren la lista de secciones. */
+/** Móvil: Carta, Horario y Agenda a un toque; «Mi web» y «Negocio» abren la lista de secciones. */
 export function MobileEditorNav({ marks }: { marks: Marks }) {
   const { restaurant, spaces, space, section } = useEditor();
   const [sheet, setSheet] = useState<'web' | 'business' | null>(null);
@@ -32,12 +32,13 @@ export function MobileEditorNav({ marks }: { marks: Marks }) {
   const businessGroups: Group[] = [{ items: BUSINESS.map(key => ({ key })) }];
 
   const webKeys = new Set<SectionKey>(['cover', 'photos', ...WEB_HOME]);
-  const tab = section === 'menu' ? 'menu' : section === 'hours' ? 'hours' : webKeys.has(section) ? 'web' : 'business';
+  const tab = section === 'menu' ? 'menu' : section === 'hours' ? 'hours' : section === 'events' ? 'events' : webKeys.has(section) ? 'web' : 'business';
   const dot = (keys: Iterable<SectionKey>) => [...keys].some(k => marks.errors[k] || marks.pending[k]);
 
   const items: { id: string; label: string; Icon: LucideIcon; href?: string; sheet?: 'web' | 'business'; dot?: boolean }[] = [
     { id: 'menu', label: 'Carta', Icon: UtensilsCrossed, href: sectionHref(restaurant.slug, 'menu', { e }), dot: dot(['menu']) },
     { id: 'hours', label: 'Horario', Icon: Clock, href: sectionHref(restaurant.slug, 'hours', { e }), dot: dot(['hours']) },
+    { id: 'events', label: 'Agenda', Icon: CalendarDays, href: sectionHref(restaurant.slug, 'events') },
     { id: 'web', label: 'Mi web', Icon: PanelTop, sheet: 'web', dot: dot(webKeys) },
     { id: 'business', label: 'Negocio', Icon: Store, sheet: 'business', dot: dot(BUSINESS) }
   ];

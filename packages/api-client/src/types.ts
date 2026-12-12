@@ -397,6 +397,8 @@ export interface MediaReferences {
   galleries: Array<{ id: string; name: string }>;
   /** Sitios de la ficha del restaurante donde se usa. */
   restaurant: RestaurantMediaUse[];
+  /** Eventos de la agenda que la usan. */
+  events?: Array<{ id: string; title: I18nString }>;
   /** Sale en la web publicada: no se puede borrar hasta publicar sin ella. */
   published?: boolean;
 }
@@ -413,6 +415,34 @@ export interface LegalPage {
   lastUpdated: string | null;
   updatedAt: string;
 }
+
+// ─── Agenda (eventos) ────────────────────────────────────────────
+export type SiteEventState = 'draft' | 'published';
+/** Reservar (sin enlace = el de reservas del local), más información, entradas o llamar. */
+export type SiteEventButtonKind = 'book' | 'info' | 'tickets' | 'call';
+/** Fechas `YYYY-MM-DD` y horas `HH:MM` de pared, en la hora del restaurante. */
+export interface SiteEvent {
+  id: string;
+  /** null = todo el restaurante. */
+  spaceId: string | null;
+  title: I18nString;
+  description: I18nText;
+  imageAssetId: string | null;
+  startDate: string | null;
+  startTime: string | null;
+  endDate: string | null;
+  endTime: string | null;
+  allDay: boolean;
+  buttonKind: SiteEventButtonKind | null;
+  buttonUrl: string | null;
+  /** `published` = sale en la web hasta que termina; no espera a «Publicar cambios». */
+  state: SiteEventState;
+  ended: boolean;
+  ongoing: boolean;
+  publishedAt: string | null;
+  updatedAt: string;
+}
+export type SiteEventInput = Partial<Omit<SiteEvent, 'id' | 'ended' | 'ongoing' | 'publishedAt' | 'updatedAt'>>;
 
 // ─── Tareas pendientes ───────────────────────────────────────────
 /** Parte de la ficha del restaurante donde está el texto. */
@@ -511,8 +541,24 @@ export interface PublishedSite {
   /** Solo los espacios publicados, en su orden. */
   spaces: PublishedSpace[];
   legalPages: Pick<LegalPage, 'type' | 'title' | 'content' | 'lastUpdated'>[];
+  /** Agenda: publicados y sin terminar, por fecha. Sale en vivo (no espera a «Publicar»). Falta en respuestas antiguas. */
+  events?: PublishedEvent[];
   /** Por id de imagen. Un id que no esté aquí es una imagen que ya no existe. */
   media: Record<string, PublishedMedia>;
+}
+export interface PublishedEvent {
+  id: string;
+  spaceId: string | null;
+  title: I18nString;
+  description: I18nText;
+  imageAssetId: string | null;
+  startDate: string;
+  startTime: string | null;
+  endDate: string;
+  endTime: string | null;
+  allDay: boolean;
+  /** `book` sin `url` = el enlace de reservas (o el teléfono) del restaurante. */
+  button: { kind: SiteEventButtonKind; url: string | null } | null;
 }
 
 export interface UploadUrlResponse {

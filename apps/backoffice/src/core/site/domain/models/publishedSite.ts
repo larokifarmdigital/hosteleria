@@ -2,6 +2,7 @@ import type { I18nValue } from '@/core/shared/domain';
 import type { Dish, DishCategory, DishKind, MenuPart, Wine, WineCategory } from '@/core/menu/domain';
 import type { LegalPage, LegalPageType } from '@/core/legal/domain';
 import { posterKeyOf, type MediaAsset } from '@/core/media/domain';
+import type { EventButtonKind, SiteEvent } from '@/core/events/domain';
 import {
   RESTAURANT_CONTENT_KEYS,
   restaurantMediaUses,
@@ -64,6 +65,23 @@ export interface PublishedSpace extends SpaceContent {
   menuParts: { id: string; name: I18nValue; categories: { id: string; name: I18nValue; items: PublishedDish[] }[] }[];
 }
 
+/** Un evento de la agenda tal como lo lee la web (publicado y sin terminar). */
+export interface PublishedEvent {
+  id: string;
+  /** null = de todo el restaurante. */
+  spaceId: string | null;
+  title: I18nValue;
+  description: I18nValue;
+  imageAssetId: string | null;
+  startDate: string;
+  startTime: string | null;
+  endDate: string;
+  endTime: string | null;
+  allDay: boolean;
+  /** `book` sin `url` = el enlace de reservas (o el teléfono) del restaurante. */
+  button: { kind: EventButtonKind; url: string | null } | null;
+}
+
 export interface PublishedSite {
   restaurant: RestaurantContent & {
     slug: string;
@@ -77,6 +95,8 @@ export interface PublishedSite {
   /** Solo los espacios publicados, en su orden. */
   spaces: PublishedSpace[];
   legalPages: { type: LegalPageType; title: I18nValue; content: I18nValue; lastUpdated: string | null }[];
+  /** Agenda: no pasa por «Publicar cambios»; sale en vivo, por fecha. */
+  events: PublishedEvent[];
   /** Por id de imagen. Un id que no esté aquí es una imagen que ya no existe. */
   media: Record<string, PublishedMedia>;
 }
@@ -230,11 +250,7 @@ export function buildPublishedSite(
   const mediaMap: Record<string, PublishedMedia> = {};
   for (const m of media) {
     if (!wanted.has(m.id) || !m.confirmedAt || m.restaurantId !== r.id) continue;
-    const poster = posterKeyOf(m);
-    mediaMap[m.id] = {
-      url: `${base}/${m.r2Key}`, width: m.width, height: m.height, mimeType: m.mimeType, alt: m.altText ?? {},
-      ...(poster ? { posterUrl: `${base}/${poster}` } : {})
-    };
+    mediaMap[m.id] = toPublishedMedia(m, base);
   }
 
   // jsonb y la tabla de idiomas no guardan orden: se fija uno para que dos
@@ -253,6 +269,52 @@ export function buildPublishedSite(
     },
     spaces,
     legalPages: src.legalPages.map(p => ({ type: p.type, title: p.title, content: p.content, lastUpdated: p.lastUpdated })),
+    events: [],
     media: mediaMap
   };
+}
+
+function toPublishedMedia(m: MediaAsset, base: string): PublishedMedia {
+  const poster = posterKeyOf(m);
+  return {
+    url: `${base}/${m.r2Key}`, width: m.width, height: m.height, mimeType: m.mimeType, alt: m.altText ?? {},
+    ...(poster ? { posterUrl: `${base}/${poster}` } : {})
+  };
+}
+
+/**
+ * Añade la agenda a una web ya construida. Las fotos de los eventos entran en
+ * `media` con la misma regla: confirmadas, de este restaurante y que no sean vídeo.
+ */
+export function withEvents(
+  site: PublishedSite,
+  events: SiteEvent[],
+  media: MediaAsset[],
+  restaurantId: string,
+  mediaBaseUrl: string
+): PublishedSite {
+  const base = mediaBaseUrl.replace(/\/$/, '');
+  const usable = new Map(
+    media.filter(m => m.confirmedAt && m.restaurantId === restaurantId && !m.mimeType.startsWith('video/')).map(m => [m.id, m])
+  );
+  const extraMedia: Record<string, PublishedMedia> = {};
+  const list: PublishedEvent[] = events.flatMap(e => {
+    if (!e.startDate) return [];
+    const image = e.imageAssetId ? usable.get(e.imageAssetId) : undefined;
+    if (image) extraMedia[image.id] = toPublishedMedia(image, base);
+    return [{
+      id: e.id,
+      spaceId: e.spaceId,
+      title: e.title,
+      description: e.description,
+      imageAssetId: image ? image.id : null,
+      startDate: e.startDate,
+      startTime: e.allDay ? null : e.startTime,
+      endDate: e.endDate ?? e.startDate,
+      endTime: e.allDay ? null : e.endTime,
+      allDay: e.allDay,
+      button: e.buttonKind ? { kind: e.buttonKind, url: e.buttonKind === 'call' ? null : e.buttonUrl } : null
+    }];
+  });
+  return { ...site, events: list, media: { ...site.media, ...extraMedia } };
 }

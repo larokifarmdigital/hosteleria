@@ -35,14 +35,15 @@ export class MediaHasReferencesError extends DomainError {
   readonly status = 400;
   readonly dishesCount: number;
   readonly spacesCount: number;
-  constructor(dishesCount: number, spacesCount: number, inRestaurant = false, inPublishedSite = false) {
+  constructor(dishesCount: number, spacesCount: number, inRestaurant = false, inPublishedSite = false, eventsCount = 0) {
     const parts: string[] = [];
     if (dishesCount > 0) parts.push(`${dishesCount} plato${dishesCount === 1 ? '' : 's'}`);
     if (spacesCount > 0) parts.push(`${spacesCount} espacio${spacesCount === 1 ? '' : 's'}`);
+    if (eventsCount > 0) parts.push(`${eventsCount} evento${eventsCount === 1 ? '' : 's'} de la agenda`);
     if (inRestaurant) parts.push('la ficha del restaurante');
     if (inPublishedSite) parts.push('la web publicada');
     const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}` : parts[0];
-    super(`No puedes borrar este archivo: lo usa${dishesCount + spacesCount > 1 || parts.length > 1 ? 'n' : ''} ${list}.`);
+    super(`No puedes borrar este archivo: lo usa${dishesCount + spacesCount + eventsCount > 1 || parts.length > 1 ? 'n' : ''} ${list}.`);
     this.name = 'MediaHasReferencesError';
     this.dishesCount = dishesCount;
     this.spacesCount = spacesCount;
@@ -78,7 +79,7 @@ export class MediaNotInRestaurantError extends DomainError {
 
 /** Dónde se usa una imagen. `use` solo viene cuando la usa la ficha del restaurante. */
 export interface MediaReference {
-  kind: 'hero' | 'gallery' | 'dish' | 'restaurant';
+  kind: 'hero' | 'gallery' | 'dish' | 'restaurant' | 'event';
   refId: string;
   use?: import('@/core/restaurants/domain').RestaurantMediaUse;
 }

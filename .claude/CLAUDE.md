@@ -1,6 +1,6 @@
 # Hosteleria — Contexto del proyecto
 
-Última actualización: 2026-12-10
+Última actualización: 2026-12-12
 
 Monorepo de landings para un grupo de restauración/hostelería. Cada local (restaurante/bar) es una **app Astro independiente** con su **propio dominio** para optimizar SEO y GEO (posicionamiento geográfico local).
 
@@ -382,3 +382,9 @@ Convenciones que han quedado validadas por revisión visual en el navegador y po
   - Inicio: en móvil primero los restaurantes (tarjetas compactas) y las cifras en rejilla 2×2 (`KPI_GRID`). Restaurantes y Usuarios sin cifras en móvil; el filtro de Usuarios es un `Select`.
   - PWA: `app/manifest.ts`, iconos en `public/pwa/` y `app/apple-icon.png` (símbolo lila sobre ciruela), `viewport` con `viewportFit: cover` y `themeColor`, `appleWebApp`. `--safe-top` y `--header-h` suman la zona segura en modo standalone. Sin service worker.
   - Trampa: el api limita a 100 peticiones por minuto; muchas capturas seguidas dan 429 (avisos «issues» de Next en dev).
+- **Regla de trabajo (2026-12-12, Erick)**: Claude NO ejecuta pruebas e2e ni auditorías de accesibilidad (`ux-a11y-audit`, `ux-a11y-auditor`) en este proyecto: las lanza Erick, porque gastan mucha cuota de Neon (hay un refactor de caché pendiente en front y back). Esto prevalece sobre la regla global de auditar antes del commit. Claude verifica solo con vitest, tsc y `astro check`.
+- **Agenda, eventos del restaurante (2026-12-12, fase 1 de `.claude/plan-eventos-google.md`)**:
+  - Backoffice: tabla `events` (migración `0018`, aplicada en producción), `src/core/events` (domain/application/infrastructure), rutas `/restaurants/:slug/events` (`eventsRoutes.ts`), sección «Agenda» del editor (`components/events`, clave `events` en `sections.ts`). La copia de seguridad incluye `events` y las referencias de fotos (`media`) cuentan sus eventos.
+  - NO pasan por «Publicar cambios» ni por la copia publicada: `SiteEventsAttacher` los añade en vivo a la lectura pública y a la vista previa del borrador. Publicar, editar o despublicar un evento publicado dispara el rebuild de la web. El cron diario de limpieza reconstruye las webs con eventos que acabaron ayer u hoy.
+  - Webs: `content-client` entrega `restaurant.eventos`; `@hosteleria/utils/events` (fechas con `Intl` a las 12:00 UTC para no cambiar de día, `resolveEventButton`, textos en 7 idiomas; con reservas apagadas el botón dice «Llamar» en vez de «Reservar»); `@hosteleria/seo/events` (`buildEventsJsonLd` con el desfase de Madrid, y los eventos en llms.txt). `packages/ui/src/components/EventsExpiry.astro` oculta en el navegador (hora de Madrid) los `[data-event-end]` ya terminados y, si no queda ninguno, la sección `[data-events]` y los enlaces a su ancla. Las 6 webs llevan `sections/Agenda.astro`: la portada enseña todos los eventos, la página de un espacio solo los suyos; enlace «Agenda» en los menús y JSON-LD `Event`.
+  - e2e `apps/backoffice/e2e/events.cjs` escrita y sin ejecutar (la lanzará Erick).

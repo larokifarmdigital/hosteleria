@@ -2,6 +2,7 @@ import { type RestaurantRepository, RestaurantNotFoundError } from '@/core/resta
 import { buildPublishedSite, type PublishedSite } from '../domain/models/publishedSite';
 import type { PublishedSiteRepository } from '../domain/repositories/publishedSiteRepository';
 import type { SiteSourcesLoader } from './siteSources';
+import type { SiteEventsAttacher } from './siteEvents';
 
 /**
  * La web publicada: se construye desde la copia que se guardó al pulsar «Publicar».
@@ -12,7 +13,8 @@ export class GetPublishedSiteUseCase {
     private readonly restaurants: RestaurantRepository,
     private readonly copies: PublishedSiteRepository,
     private readonly sources: SiteSourcesLoader,
-    private readonly mediaBaseUrl: string
+    private readonly mediaBaseUrl: string,
+    private readonly events?: SiteEventsAttacher
   ) {}
 
   /** Un restaurante sin publicar responde igual que uno que no existe. */
@@ -23,6 +25,8 @@ export class GetPublishedSiteUseCase {
     // Restaurantes publicados antes de que existiera la copia: se calcula como antes
     // hasta que se publiquen otra vez.
     const copy = stored?.copy ?? await this.sources.toCopy(await this.sources.load(restaurant));
-    return buildPublishedSite(copy, copy.media, this.mediaBaseUrl)!;
+    const site = buildPublishedSite(copy, copy.media, this.mediaBaseUrl)!;
+    // La agenda no está en la copia: sale en vivo.
+    return this.events ? this.events.attach(site, restaurant) : site;
   }
 }

@@ -3,7 +3,7 @@
 // `{ _key: idioma, value }`.
 import type { PublishedMedia, PublishedSite, PublishedSpace } from '@hosteleria/api-client';
 import type {
-  CartaParte, Dish, DishCategory, Drink, DrinkCategory, Espacio, EspacioData, EspacioMenu, GrupoData, LegalPageDoc, Restaurant,
+  CartaParte, Dish, DishCategory, Drink, DrinkCategory, Espacio, EspacioData, EspacioMenu, Evento, GrupoData, LegalPageDoc, Restaurant,
   RestaurantData, ContentImage, Wine, WineCategory
 } from './types';
 import { markdownToBlocks } from './markdown';
@@ -156,6 +156,7 @@ function toRestaurant(site: PublishedSite): Restaurant {
           _key: b.id, titulo: t(b.title), texto: t(b.text), imagen: img(b.imageAssetId), ctaTexto: t(b.ctaText), ctaHref: b.ctaHref
         }))
       : undefined,
+    eventos: site.events?.length ? site.events.map(e => toEvento(e, media, locales)) : undefined,
     sobreEyebrow: t(r.about?.eyebrow),
     sobreTitulo: t(r.about?.title),
     // Texto plano con párrafos separados por una línea en blanco → un bloque por párrafo.
@@ -196,6 +197,24 @@ function toRestaurant(site: PublishedSite): Restaurant {
     faqTituloAcento: t(r.faq?.titleAccent),
     faq: r.faq?.items?.length ? r.faq.items.map(q => compact({ _key: q.id, pregunta: t(q.question), respuesta: t(q.answer) })) : undefined
   }) as Restaurant;
+}
+
+const BUTTON_KIND = { book: 'reservar', info: 'info', tickets: 'entradas', call: 'llamar' } as const;
+
+function toEvento(e: NonNullable<PublishedSite['events']>[number], media: Record<string, PublishedMedia>, locales: string[]): Evento {
+  return compact({
+    _id: e.id,
+    espacioId: e.spaceId ?? undefined,
+    titulo: i18n(e.title, locales),
+    descripcion: i18n(e.description, locales),
+    imagen: image(e.imageAssetId, media, locales),
+    fechaInicio: e.startDate,
+    horaInicio: e.startTime ?? undefined,
+    fechaFin: e.endDate,
+    horaFin: e.endTime ?? undefined,
+    todoElDia: e.allDay,
+    boton: e.button ? compact({ tipo: BUTTON_KIND[e.button.kind], url: e.button.url ?? undefined }) : undefined
+  }) as Evento;
 }
 
 function menuOf(space: PublishedSpace | undefined, locales: string[], media: Record<string, PublishedMedia> = {}): EspacioMenu {

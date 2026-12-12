@@ -1,0 +1,105 @@
+---
+// Agenda: eventos publicados en el backoffice. Sale en vivo (sin «Publicar cambios»)
+// y cada evento se esconde solo en el navegador cuando termina (EventsExpiry).
+import Rich from '@hosteleria/ui/components/Rich.astro';
+import EventsExpiry from '@hosteleria/ui/components/EventsExpiry.astro';
+import { t, stripEmphasis } from '@hosteleria/i18n-utils';
+import {
+  eventCopy, eventDateParts, eventDays, eventEndKey, eventHours, eventStartDatetime, isOvernight, resolveEventButton
+} from '@hosteleria/utils/events';
+import type { Espacio, Evento, Restaurant } from '../lib/queries';
+import { copyFor } from '../lib/copy';
+import Photo from '../components/Photo.astro';
+import Icon from '../components/Icon.astro';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import arrowUpRightIcon from '../assets/icons/arrow-up-right.svg?raw';
+import SplitText from '../components/SplitText.astro';
+
+interface Props {
+  events: Evento[];
+  restaurant: Restaurant;
+  /** Para poner el nombre del espacio en cada evento (portada con varios espacios). */
+  espacios?: Espacio[];
+  locale: string;
+  defaultLocale: string;
+  /** Prefijo de la página para el formulario de reserva (`#book`). */
+  bookingHref?: string;
+  light?: boolean;
+}
+
+const { events, restaurant, espacios = [], locale, defaultLocale, bookingHref = '', light = false } = Astro.props;
+const copy = eventCopy(locale);
+const c = copyFor(locale);
+const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
+const spaceName = (id?: string) => (id && espacios.length > 1 ? espacios.find(e => e._id === id)?.nombre : undefined);
+
+const items = events
+  .map(e => ({
+    id: e._id,
+    title: stripEmphasis(tt(e.titulo)),
+    text: tt(e.descripcion),
+    date: eventDateParts(e.fechaInicio, locale),
+    // Varios días: el primero en la hoja y el rango en el texto.
+    days: e.fechaFin !== e.fechaInicio && !isOvernight(e) ? eventDays(e, locale) : '',
+    hours: eventHours(e, locale),
+    datetime: eventStartDatetime(e),
+    end: eventEndKey(e),
+    space: spaceName(e.espacioId),
+    image: e.imagen,
+    button: resolveEventButton(e, restaurant, locale, bookingHref)
+  }))
+  .filter(e => e.title);
+---
+
+{
+  items.length > 0 && (
+    <section id='agenda' aria-labelledby='agenda-title' class:list={['py-24 md:py-32', light && 'light']} data-events>
+      <div class='wrap'>
+        <div class='border-b border-line-strong pb-10'>
+          <p class='mb-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-accent'>{copy.eyebrow}</p>
+          <h2 id='agenda-title' class='split display text-[clamp(40px,4.6vw,64px)] leading-[1.1] pb-1'><SplitText text={copy.title} /></h2>
+        </div>
+
+        <ol class='m-0 list-none p-0'>
+          {items.map(e => (
+            <li data-event-end={e.end} class='grid gap-x-10 gap-y-5 border-b border-line py-10 md:grid-cols-[112px_minmax(0,1fr)] lg:grid-cols-[112px_minmax(0,1fr)_300px] lg:py-12'>
+              <time datetime={e.datetime} class='flex items-baseline gap-3 md:block'>
+                <span class='display block text-[clamp(52px,5vw,72px)] leading-none text-accent'>{e.date.day}</span>
+                <span class='label mt-2 block'>{e.date.month} · {e.date.weekday}</span>
+              </time>
+              <div class='min-w-0'>
+                <h3 id={`agenda-${e.id}`} class='display text-[clamp(28px,2.6vw,36px)] leading-[1.15]'>{e.title}</h3>
+                <p class='mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] text-ink-soft'>
+                  {e.days && <span>{e.days}</span>}
+                  <span class='tabular-nums'>{e.hours}</span>
+                  {e.space && <span class='badge badge-soft'>{e.space}</span>}
+                </p>
+                {e.text && (
+                  <p class='mt-5 max-w-[62ch] whitespace-pre-line text-[17px] leading-relaxed text-ink-soft'><Rich text={e.text} strong='font-semibold text-ink' /></p>
+                )}
+                {e.button && (
+                  <a
+                    href={e.button.href}
+                    class='btn btn-ghost mt-7'
+                    aria-describedby={`agenda-${e.id}`}
+                    {...(e.button.external ? { target: '_blank', rel: 'noopener' } : {})}
+                  >
+                    {e.button.label}
+                    {e.button.external && <span class='sr-only'>{c.newTab}</span>}
+                    <Icon svg={e.button.external ? arrowUpRightIcon : arrowRightIcon} size={18} />
+                  </a>
+                )}
+              </div>
+              {e.image && (
+                <div class='card md:col-start-2 lg:col-start-auto'>
+                  <Photo image={e.image} locale={locale} defaultLocale={defaultLocale} maxWidth={720} sizes='(min-width: 1024px) 300px, 100vw' class='aspect-[4/3] w-full object-cover' />
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+    <EventsExpiry />
+  )
+}

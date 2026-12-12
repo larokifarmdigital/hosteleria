@@ -71,6 +71,29 @@ export type BloqueHome = {
   ctaHref?: string;
 };
 
+/** Botón de un evento: `reservar` sin `url` = la forma de reservar de siempre del local. */
+export type EventoBoton = { tipo: 'reservar' | 'info' | 'entradas' | 'llamar'; url?: string };
+
+/**
+ * Evento de la agenda: publicado y sin terminar cuando se compiló la web.
+ * Fechas `YYYY-MM-DD` y horas `HH:MM` de pared (hora de Madrid). Puede terminar
+ * antes del siguiente build: la web lo esconde en el navegador con `fechaFin`/`horaFin`.
+ */
+export type Evento = {
+  _id: string;
+  /** Espacio al que pertenece; sin él, es de todo el restaurante. */
+  espacioId?: string;
+  titulo?: CampoI18n;
+  descripcion?: CampoI18n;
+  imagen?: ContentImage;
+  fechaInicio: string;
+  horaInicio?: string;
+  fechaFin: string;
+  horaFin?: string;
+  todoElDia: boolean;
+  boton?: EventoBoton;
+};
+
 export type RedSocial =
   | 'facebook' | 'instagram' | 'linkedin' | 'pinterest' | 'telegram'
   | 'threads' | 'tiktok' | 'twitter' | 'whatsapp' | 'youtube';
@@ -88,6 +111,8 @@ export type Restaurant = {
   anyoFundacion?: number;
   espacios?: Espacio[];
   bloquesHome?: BloqueHome[];
+  /** Agenda, por fecha. Sin eventos, no viene. */
+  eventos?: Evento[];
   // Sobre nosotros (marca — compartido por todos los espacios)
   sobreEyebrow?: CampoI18n;
   sobreTitulo?: CampoI18n;

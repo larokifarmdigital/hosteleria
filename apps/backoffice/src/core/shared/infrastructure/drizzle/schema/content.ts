@@ -330,3 +330,39 @@ export const publishedSites = pgTable('published_sites', {
   publishedAt: timestamp('published_at', { withTimezone: true }).notNull().defaultNow(),
   publishedBy: text('published_by')
 });
+
+/**
+ * Agenda del restaurante: conciertos, catas, fechas especiales. No pasa por
+ * «Publicar cambios»: un evento publicado sale en la web en el siguiente build
+ * y deja de salir solo al terminar. Fechas y horas «de pared» de Madrid.
+ */
+export const events = pgTable(
+  'events',
+  {
+    id: text('id').primaryKey().$defaultFn(() => createId()),
+    restaurantId: text('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id, { onDelete: 'cascade' }),
+    // null = todo el restaurante. Si se borra el espacio, el evento pasa a ser del restaurante.
+    spaceId: text('space_id').references(() => spaces.id, { onDelete: 'set null' }),
+    title: i18nString('title'),
+    description: i18nText('description'),
+    imageAssetId: text('image_asset_id').references(() => mediaAssets.id, { onDelete: 'set null' }),
+    startDate: text('start_date'), // "YYYY-MM-DD"
+    startTime: text('start_time'), // "HH:MM"
+    endDate: text('end_date'),
+    endTime: text('end_time'),
+    allDay: boolean('all_day').notNull().default(false),
+    buttonKind: text('button_kind'), // 'book' | 'info' | 'tickets' | 'call'
+    buttonUrl: text('button_url'),
+    state: text('state').notNull().default('draft'), // 'draft' | 'published'
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    createdBy: text('created_by'),
+    updatedBy: text('updated_by'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => ({
+    byRestaurant: index('events_restaurant_end_idx').on(t.restaurantId, t.endDate)
+  })
+);

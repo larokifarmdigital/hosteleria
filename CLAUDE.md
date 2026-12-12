@@ -51,4 +51,5 @@ pnpm check                   # astro check en cada web
 
 - La única base de datos es la de producción. Las pruebas se hacen sobre el restaurante `pruebas` y se deja como estaba.
 - Nada de push ni despliegues sin que lo pida el responsable del proyecto.
+- Claude no ejecuta pruebas e2e ni auditorías de accesibilidad: las lanza el responsable (gastan cuota de Neon). Se verifica solo con vitest, tsc y `astro check`.
 - Las notas de trabajo detalladas son privadas y están en `.claude/` (ignorada por git).

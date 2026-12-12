@@ -37,5 +37,6 @@ export type {
   RestaurantData,
   EspacioData,
   EspacioMenu,
-  GrupoData
+  GrupoData,
+  Evento
 } from '@hosteleria/content-client';

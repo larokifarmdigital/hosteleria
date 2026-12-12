@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { t, stripEmphasis } from '@hosteleria/i18n-utils';
 import { buildAiSummary } from './summary.ts';
+import { eventsLlmsBlock } from './events.ts';
 import { localizeBookingUrl } from '@hosteleria/utils';
 import type { RestaurantData } from '@hosteleria/content-client';
 
@@ -127,6 +128,8 @@ export function createLlmsGET({ fetchRestaurantData }: CreateLlmsOpts): APIRoute
       .filter(Boolean)
       .join('\n\n');
 
+    const eventsBlock = eventsLlmsBlock(restaurant.eventos, defaultLocale);
+
     const body = `# ${nombre}
 
 > ${resumen}
@@ -140,7 +143,7 @@ ${contacto.telefono ? `- **Teléfono**: ${contacto.telefono}\n` : ''}${contacto.
 
 ${horarios}
 
-${dishesBlock ? `## Carta de platos\n\n${dishesBlock}\n\n` : ''}${winesBlock ? `## Carta de vinos\n\n${winesBlock}\n\n` : ''}${faqBlock ? `## Preguntas frecuentes\n\n${faqBlock}\n` : ''}
+${eventsBlock ? `## Próximos eventos\n\n${eventsBlock}\n\n` : ''}${dishesBlock ? `## Carta de platos\n\n${dishesBlock}\n\n` : ''}${winesBlock ? `## Carta de vinos\n\n${winesBlock}\n\n` : ''}${faqBlock ? `## Preguntas frecuentes\n\n${faqBlock}\n` : ''}
 ---
 
 _Generado automáticamente desde el CMS. Última actualización con cada publicación._

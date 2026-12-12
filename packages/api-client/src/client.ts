@@ -17,6 +17,8 @@ import type {
   MediaReferences,
   LegalPage,
   LegalPageType,
+  SiteEvent,
+  SiteEventInput,
   Invitation,
   PendingTask,
   SiteStatus,
@@ -242,6 +244,18 @@ export function createApiClient(opts: ApiClientOpts) {
         req<{ legalPage: LegalPage }>(`/restaurants/${restaurantSlug}/legal-pages/${type}`, { method: 'PUT', body: JSON.stringify(body) }).then(r => r.legalPage),
       delete: (restaurantSlug: string, type: LegalPageType) =>
         req<{ ok: true }>(`/restaurants/${restaurantSlug}/legal-pages/${type}`, { method: 'DELETE' })
+    },
+
+    // ─── Agenda (eventos) ───────────────────────────────────────
+    events: {
+      list: (restaurantSlug: string) =>
+        req<{ events: SiteEvent[] }>(`/restaurants/${restaurantSlug}/events`).then(r => r.events),
+      create: (restaurantSlug: string, body: SiteEventInput) =>
+        req<{ event: SiteEvent }>(`/restaurants/${restaurantSlug}/events`, { method: 'POST', body: JSON.stringify(body) }).then(r => r.event),
+      patch: (restaurantSlug: string, id: string, body: SiteEventInput) =>
+        req<{ event: SiteEvent }>(`/restaurants/${restaurantSlug}/events/${id}`, { method: 'PATCH', body: JSON.stringify(body) }).then(r => r.event),
+      delete: (restaurantSlug: string, id: string) =>
+        req<{ ok: true }>(`/restaurants/${restaurantSlug}/events/${id}`, { method: 'DELETE' })
     },
 
     // ─── Dishes ─────────────────────────────────────────────────

@@ -66,6 +66,7 @@ pasan una auditoría de accesibilidad (axe) a cada pantalla y diálogo que tocan
 | `site-status` | Tarjeta «Web» de la ficha y aviso de la carta, en todos sus estados. |
 | `pending-tasks` | Bloque «Pendiente» del panel de inicio y de la ficha; los enlaces llevan a su sitio. |
 | `drinks` | Pestaña de bebidas de la carta. |
+| `events` | Agenda: alta, validación al publicar, quitar de la web y borrar (api y pantalla, escritorio y móvil). |
 | `menu-order-photos` | Reordenar platos, vinos y categorías; marcar varias fotos a la vez. |
 | `images` | Subir, describir, asignar y borrar fotos (portada y plato). Deja fotos: pasa `pnpm e2e reset` después. |
 | `translations` | Avisos de traducción por idioma y sección, y bloqueo al publicar con textos a medias. |

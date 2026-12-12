@@ -19,7 +19,9 @@ export class DeleteMediaUseCase {
     if (refs.length > 0 || published) {
       const dishesCount = refs.filter(r => r.kind === 'dish').length;
       const spacesCount = new Set(refs.filter(r => r.kind === 'hero' || r.kind === 'gallery').map(r => r.refId)).size;
-      throw new MediaHasReferencesError(dishesCount, spacesCount, refs.some(r => r.kind === 'restaurant'), published);
+      throw new MediaHasReferencesError(
+        dishesCount, spacesCount, refs.some(r => r.kind === 'restaurant'), published, refs.filter(r => r.kind === 'event').length
+      );
     }
 
     // Primero el objeto, luego la fila: si el DELETE de R2 falla, la fila

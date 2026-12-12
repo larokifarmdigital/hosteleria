@@ -14,6 +14,8 @@ import SpaceBook from '../sections/space/SpaceBook.astro';
 import OtherSpaces from '../sections/space/OtherSpaces.astro';
 import Booking from '../sections/Booking.astro';
 import Visit from '../sections/Visit.astro';
+import Agenda from '../sections/Agenda.astro';
+import { eventCopy, eventsForSpace } from '@hosteleria/utils/events';
 import Story from '../sections/home/Story.astro';
 import HomeBlocks from '../sections/home/HomeBlocks.astro';
 import Events from '../sections/home/Events.astro';
@@ -43,9 +45,12 @@ const others = espacios.filter(e => e.slug?.current !== slug);
 const hoursConfigs = { [slug]: buildHoursUi(espacio.horariosSemana, locale).config };
 const c = copyFor(locale);
 const home = localizedPath('/', locale, defaultLocale);
+// Con un espacio, toda la agenda; con varios, la del espacio (la general sale en la portada).
+const events = single ? restaurant.eventos ?? [] : eventsForSpace(restaurant.eventos, espacio._id, { withGeneral: false });
 const sectionLinks = single
   ? [
       ...(hasMenu ? [{ href: `${home}#carta`, label: c.menuNav }] : []),
+      ...(events.length > 0 ? [{ href: `${home}#agenda`, label: eventCopy(locale).nav }] : []),
       ...(espacio.galeria?.length ? [{ href: `${home}#galeria`, label: c.gallery }] : [])
     ]
   : [];
@@ -76,6 +81,7 @@ const footerLinks = single
 <main id='main'>
   <SpaceHero espacio={espacio} booking={booking} hasMenu={hasMenu} locale={locale} defaultLocale={defaultLocale} />
   <SpaceIntro espacio={espacio} locale={locale} defaultLocale={defaultLocale} />
+  <Agenda events={events} restaurant={restaurant} espacios={espacios} locale={locale} defaultLocale={defaultLocale} />
   {single && <HomeBlocks blocks={restaurant.bloquesHome ?? []} part='intro' locale={locale} defaultLocale={defaultLocale} spaces={[slug]} single />}
   {single && <HomeBlocks blocks={restaurant.bloquesHome ?? []} part='rest' locale={locale} defaultLocale={defaultLocale} spaces={[slug]} single />}
   {single && <Story restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />}

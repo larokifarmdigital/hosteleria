@@ -1,4 +1,5 @@
 ---
+import { eventCopy } from '@hosteleria/utils/events';
 import { brandIcons } from '../lib/brand';
 import { fixedWidth } from '../lib/images';
 import { localizedPath } from '@hosteleria/i18n-utils';
@@ -14,6 +15,8 @@ import { img } from '../lib/content';
 import { bookingOf } from '../lib/booking';
 
 interface Props {
+  /** La página lleva la agenda (eventos). */
+  hasAgenda?: boolean;
   restaurant: Restaurant;
   locale: string;
   defaultLocale: string;
@@ -27,6 +30,7 @@ interface Props {
 }
 
 const {
+  hasAgenda = false,
   restaurant,
   locale,
   defaultLocale,
@@ -59,20 +63,20 @@ const links = mode === 'home'
   ? [
       { href: `${hrefPrefix}#about`, label: c.navPlace },
       ...(groupsOn ? [{ href: `${hrefPrefix}#groups`, label: c.navGroups }] : []),
-      { href: `${hrefPrefix}#visit`, label: c.navVisit }
+      ...(hasAgenda ? [{ href: `${hrefPrefix}#agenda`, label: eventCopy(locale).nav }] : []), { href: `${hrefPrefix}#visit`, label: c.navVisit }
     ]
   : mode === 'space'
     ? [
         { href: `${hrefPrefix}#menu`, label: c.navToday },
         { href: `${hrefPrefix}#gallery`, label: c.navGallery },
-        { href: `${hrefPrefix}#visit`, label: c.navVisit }
+        ...(hasAgenda ? [{ href: `${hrefPrefix}#agenda`, label: eventCopy(locale).nav }] : []), { href: `${hrefPrefix}#visit`, label: c.navVisit }
       ]
     : [
         { href: `${hrefPrefix}#menu`, label: c.navToday },
         { href: `${hrefPrefix}#about`, label: c.navPlace },
         { href: `${hrefPrefix}#gallery`, label: c.navGallery },
         ...(groupsOn ? [{ href: `${hrefPrefix}#groups`, label: c.navGroups }] : []),
-        { href: `${hrefPrefix}#visit`, label: c.navVisit }
+        ...(hasAgenda ? [{ href: `${hrefPrefix}#agenda`, label: eventCopy(locale).nav }] : []), { href: `${hrefPrefix}#visit`, label: c.navVisit }
       ];
 const brandHref = mode === 'space' && homeHref ? homeHref : hrefPrefix || '#top';
 ---

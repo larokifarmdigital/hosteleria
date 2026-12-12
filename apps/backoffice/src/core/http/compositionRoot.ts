@@ -101,8 +101,17 @@ import {
   SiteSourcesLoader,
   GetSiteChangesUseCase,
   RestorePublishedRowUseCase,
-  DiscardSiteChangesUseCase
+  DiscardSiteChangesUseCase,
+  SiteEventsAttacher
 } from '@/core/site';
+import {
+  DrizzleEventRepository,
+  ListEventsUseCase,
+  CreateEventUseCase,
+  UpdateEventUseCase,
+  DeleteEventUseCase,
+  SiteEventsLoader
+} from '@/core/events';
 import {
   ListUsersUseCase,
   CreateUserUseCase,
@@ -128,6 +137,7 @@ export function buildContainer(env: Env) {
   const winesRepo = new DrizzleWineRepository(env);
   const mediaRepo = new DrizzleMediaRepository(env);
   const legalPagesRepo = new DrizzleLegalPageRepository(env);
+  const eventsRepo = new DrizzleEventRepository(env);
   const sessionsRepo = new LuciaSessionRepository(env);
   const tokenGen = new DrizzleTokenGenerator(env);
 
@@ -139,7 +149,8 @@ export function buildContainer(env: Env) {
   const rebuildHook = new FetchRebuildHookCaller();
   const siteCopiesRepo = new DrizzlePublishedSiteRepository(env);
   const siteSources = new SiteSourcesLoader(spacesRepo, dishesRepo, winesRepo, legalPagesRepo, mediaRepo, languagesRepo);
-  const getSite = new GetPublishedSiteUseCase(restaurantsRepo, siteCopiesRepo, siteSources, env.R2_PUBLIC_URL);
+  const siteEvents = new SiteEventsAttacher(new SiteEventsLoader(eventsRepo), mediaRepo, env.R2_PUBLIC_URL);
+  const getSite = new GetPublishedSiteUseCase(restaurantsRepo, siteCopiesRepo, siteSources, env.R2_PUBLIC_URL, siteEvents);
   const saveSiteCopy = new SaveSiteCopyUseCase(restaurantsRepo, siteCopiesRepo, siteSources, env.R2_PUBLIC_URL);
 
   const patchRestaurant = new PatchRestaurantUseCase(restaurantsRepo, languagesRepo);
@@ -152,7 +163,7 @@ export function buildContainer(env: Env) {
     // Expuestos para middlewares que leen directo sin UC (p.ej. `requireRestaurant`).
     repos: {
       restaurantsRepo, usersRepo, sessionsRepo,
-      spacesRepo, dishesRepo, winesRepo, mediaRepo, languagesRepo, siteCopiesRepo
+      spacesRepo, dishesRepo, winesRepo, mediaRepo, languagesRepo, siteCopiesRepo, eventsRepo
     },
     services: { hasher, storage },
     // previewWebUrl: solo en local, para probar con una web local.
@@ -246,9 +257,16 @@ export function buildContainer(env: Env) {
       delete: new DeleteLegalPageUseCase(legalPagesRepo, restaurantsRepo)
     },
 
+    events: {
+      list: new ListEventsUseCase(eventsRepo, restaurantsRepo),
+      create: new CreateEventUseCase(eventsRepo, restaurantsRepo, spacesRepo),
+      update: new UpdateEventUseCase(eventsRepo, restaurantsRepo, spacesRepo),
+      delete: new DeleteEventUseCase(eventsRepo, restaurantsRepo)
+    },
+
     public: {
       getSite,
-      getDraftSite: new GetDraftSiteUseCase(restaurantsRepo, siteSources, env.R2_PUBLIC_URL),
+      getDraftSite: new GetDraftSiteUseCase(restaurantsRepo, siteSources, env.R2_PUBLIC_URL, siteEvents),
       saveCopy: saveSiteCopy,
       requestRebuild: new RequestSiteRebuildUseCase(restaurantsRepo, spacesRepo, rebuildHook),
       siteStatus: new GetSiteStatusUseCase(restaurantsRepo, getSite, new FetchSiteProbe())

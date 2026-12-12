@@ -14,6 +14,7 @@ import Story from '../sections/home/Story.astro';
 import Events from '../sections/home/Events.astro';
 import Faq from '../sections/home/Faq.astro';
 import Visit from '../sections/Visit.astro';
+import Agenda from '../sections/Agenda.astro';
 
 interface Props extends GrupoData {
   locale: string;
@@ -52,6 +53,7 @@ const hoursConfigs = Object.fromEntries(
   <HomeHero restaurant={restaurant} mainSpace={mainSpace} image={heroImage} booking={booking} locale={locale} defaultLocale={defaultLocale} />
   <HomeBlocks blocks={blocks} part='intro' locale={locale} defaultLocale={defaultLocale} spaces={slugs} />
   <Spaces espacios={espacios} locale={locale} defaultLocale={defaultLocale} />
+  <Agenda events={restaurant.eventos ?? []} restaurant={restaurant} espacios={espacios} locale={locale} defaultLocale={defaultLocale} bookingHref={mainSpace ? localizedPath(`/${mainSpace.slug?.current ?? ''}`, locale, defaultLocale) : ''} />
   <HomeBlocks blocks={blocks} part='rest' locale={locale} defaultLocale={defaultLocale} spaces={slugs} />
   <Story restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
   <Events restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />

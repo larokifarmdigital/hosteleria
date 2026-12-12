@@ -5,7 +5,7 @@
  * y las direcciones antiguas enlazan a ella.
  */
 export type SectionKey =
-  | 'hours' | 'contact' | 'languages'
+  | 'hours' | 'events' | 'contact' | 'languages'
   | 'cover' | 'home'
   | 'menu' | 'photos' | 'about' | 'groups' | 'faq'
   | 'media' | 'legal' | 'search' | 'spaces';
@@ -21,6 +21,7 @@ export interface SectionMeta {
 
 export const SECTIONS: SectionMeta[] = [
   { key: 'hours', label: 'Horario', hint: 'Los días y las horas en que abre. Un día sin turnos sale como cerrado.', perSpace: true },
+  { key: 'events', label: 'Agenda', hint: 'Conciertos, catas, menús de fechas especiales… Un evento publicado sale en tu web en uno o dos minutos, sin pulsar «Publicar cambios», y se quita solo cuando termina.' },
   { key: 'contact', label: 'Contacto y reservas', hint: 'Nombre, dirección, teléfono, redes y cómo se reserva.' },
   { key: 'languages', label: 'Idiomas', hint: 'En qué idiomas se puede leer la web.' },
   { key: 'cover', label: 'Portada', hint: 'Lo primero que se ve al entrar en la web: título, foto, botón y el texto de presentación.', perSpace: true },
@@ -39,7 +40,7 @@ export const SECTIONS: SectionMeta[] = [
 
 /** Con un solo espacio: lo de cada semana, la web de arriba abajo y la información del local. */
 export const SECTION_GROUPS: { label: string; keys: SectionKey[] }[] = [
-  { label: 'Día a día', keys: ['menu', 'hours'] },
+  { label: 'Día a día', keys: ['menu', 'hours', 'events'] },
   { label: 'Páginas de la web', keys: ['cover', 'photos', 'home', 'about', 'groups', 'faq'] },
   { label: 'Datos del negocio', keys: ['contact', 'languages', 'search', 'legal', 'spaces'] }
 ];
@@ -79,6 +80,8 @@ export function editorNav(spaces: { id: string; name: string; type: string; isDe
   // Al pasar de un espacio a otro se queda en la misma parte: de la carta de uno a la del otro.
   const spaceKey = SPACE_TABS.includes(current) ? current : 'menu';
   return [
+    // Carta y horario van por espacio; la agenda es de todo el restaurante.
+    { label: 'Día a día', entries: [plain('events')] },
     {
       label: 'Páginas de la web',
       entries: [

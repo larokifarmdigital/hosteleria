@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
-  BookOpen, Building2, CircleHelp, Clock, EyeOff, Globe, House, Images, LayoutGrid, MapPin,
+  BookOpen, Building2, CalendarDays, CircleHelp, Clock, EyeOff, Globe, House, Images, LayoutGrid, MapPin,
   PanelLeft, PanelTop, Phone, Scale, Search, Users, UtensilsCrossed, X, type LucideIcon
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -14,7 +14,7 @@ import { useEditor } from './EditorContext';
 import { editorNav, isEntryActive, localKindOf, sectionHref, sectionMeta, type NavEntry, type NavGroup, type SectionKey } from './sections';
 
 export const SECTION_ICONS: Record<SectionKey, LucideIcon> = {
-  menu: UtensilsCrossed, hours: Clock, cover: PanelTop, photos: Images, home: LayoutGrid,
+  menu: UtensilsCrossed, hours: Clock, events: CalendarDays, cover: PanelTop, photos: Images, home: LayoutGrid,
   about: BookOpen, groups: Users, faq: CircleHelp, contact: Phone, languages: Globe, search: Search, legal: Scale,
   spaces: Building2, media: Images
 };

@@ -12,7 +12,8 @@
     "./llms": "./src/llms.ts",
     "./buildInfo": "./src/buildInfo.ts",
     "./brandIcons": "./src/brandIcons.ts",
-    "./socialImage": "./src/socialImage.ts"
+    "./socialImage": "./src/socialImage.ts",
+    "./events": "./src/events.ts"
   },
   "dependencies": {
     "@hosteleria/i18n-utils": "workspace:*",

@@ -6,3 +6,4 @@ export * from './portableText.ts';
 export * from './schedule.ts';
 export * from './typography.ts';
 export * from './whatsapp.ts';
+export * from './events.ts';

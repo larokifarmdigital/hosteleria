@@ -127,6 +127,13 @@
       "when": 1796488932245,
       "tag": "0017_harsh_black_bolt",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797078274314,
+      "tag": "0018_stale_gideon",
+      "breakpoints": true
     }
   ]
 }

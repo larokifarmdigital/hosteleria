@@ -1,4 +1,5 @@
 ---
+import { eventCopy } from '@hosteleria/utils/events';
 import { localizedPath } from '@hosteleria/i18n-utils';
 import type { LocaleRef, Restaurant } from '@hosteleria/content-client';
 import { copyFor } from '../lib/copy';
@@ -11,6 +12,8 @@ import whatsappIcon from '../assets/icons/whatsapp.svg?raw';
 import envelopeIcon from '../assets/icons/envelope.svg?raw';
 
 interface Props {
+  /** La página lleva la agenda (eventos). */
+  hasAgenda?: boolean;
   restaurant: Restaurant;
   locale: string;
   defaultLocale: string;
@@ -27,6 +30,7 @@ interface Props {
 }
 
 const {
+  hasAgenda = false,
   restaurant,
   locale,
   defaultLocale,
@@ -56,15 +60,15 @@ const brandRest = partes?.[2] ?? restaurant.nombre;
 
 const groupsOn = restaurant.gruposActivo !== false && Boolean(restaurant.gruposTitulo?.length);
 const sectionLinks = mode === 'home'
-  ? [{ href: `${hrefPrefix}#about`, label: c.navPlace }, ...(groupsOn ? [{ href: `${hrefPrefix}#groups`, label: c.navGroups }] : []), { href: `${hrefPrefix}#visit`, label: c.navVisit }]
+  ? [{ href: `${hrefPrefix}#about`, label: c.navPlace }, ...(groupsOn ? [{ href: `${hrefPrefix}#groups`, label: c.navGroups }] : []), ...(hasAgenda ? [{ href: `${hrefPrefix}#agenda`, label: eventCopy(locale).nav }] : []), { href: `${hrefPrefix}#visit`, label: c.navVisit }]
   : mode === 'space'
-    ? [{ href: `${hrefPrefix}#today`, label: c.navToday }, { href: `${hrefPrefix}#gallery`, label: c.navGallery }, { href: `${hrefPrefix}#visit`, label: c.navVisit }]
+    ? [{ href: `${hrefPrefix}#today`, label: c.navToday }, { href: `${hrefPrefix}#gallery`, label: c.navGallery }, ...(hasAgenda ? [{ href: `${hrefPrefix}#agenda`, label: eventCopy(locale).nav }] : []), { href: `${hrefPrefix}#visit`, label: c.navVisit }]
     : [
         { href: `${hrefPrefix}#today`, label: c.navToday },
         { href: `${hrefPrefix}#about`, label: c.navPlace },
         { href: `${hrefPrefix}#gallery`, label: c.navGallery },
         ...(groupsOn ? [{ href: `${hrefPrefix}#groups`, label: c.navGroups }] : []),
-        { href: `${hrefPrefix}#visit`, label: c.navVisit }
+        ...(hasAgenda ? [{ href: `${hrefPrefix}#agenda`, label: eventCopy(locale).nav }] : []), { href: `${hrefPrefix}#visit`, label: c.navVisit }
       ];
 const links = [
   ...(mode === 'space' && homeHref ? [{ href: homeHref, label: c.homeLink }] : []),

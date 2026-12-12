@@ -7,6 +7,8 @@ import { fetchLegalPages } from '../lib/queries';
 import type { RestaurantData, EspacioData, LegalPageDoc } from '../lib/queries';
 import { img } from '../lib/content';
 import { homeHeroImage, isMultiSpace } from '../lib/site';
+import { buildEventsJsonLd } from '@hosteleria/seo/events';
+import { eventsForSpace } from '@hosteleria/utils/events';
 import { buildRestaurantJsonLd, buildFaqJsonLd, buildMenuJsonLd, geoFromMapUrl } from '@hosteleria/seo';
 import { t, resolveActiveLocales, localizedPath, stripEmphasis } from '@hosteleria/i18n-utils';
 
@@ -62,8 +64,14 @@ const breadcrumb = espacio && {
     { '@type': 'ListItem', position: 2, name: espacio.nombre, item: canonical }
   ]
 };
+const pageEvents = mode === 'space' && espacio ? eventsForSpace(restaurant.eventos, espacio._id, { withGeneral: false }) : restaurant.eventos ?? [];
+const eventsLd = buildEventsJsonLd({
+  events: pageEvents, restaurant, locale, defaultLocale, pageUrl: `${canonical}#agenda`, img,
+  spaceName: id => restaurant.espacios?.find(e => e._id === id)?.nombre
+});
 const jsonLd = [
   restaurantLd,
+  ...eventsLd,
   ...(breadcrumb ? [breadcrumb] : []),
   ...(mode === 'space' ? [] : [buildFaqJsonLd(restaurant.faq, locale, defaultLocale)]),
   ...(withMenu

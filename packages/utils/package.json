@@ -11,7 +11,8 @@
     "./schedule": "./src/schedule.ts",
     "./whatsapp": "./src/whatsapp.ts",
     "./typography": "./src/typography.ts",
-    "./blockLink": "./src/blockLink.ts"
+    "./blockLink": "./src/blockLink.ts",
+    "./events": "./src/events.ts"
   },
   "dependencies": {
     "@hosteleria/content-client": "workspace:*"

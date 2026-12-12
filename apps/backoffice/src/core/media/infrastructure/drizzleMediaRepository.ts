@@ -1,6 +1,6 @@
 import { eq, and, desc, sql, isNull, isNotNull, lt, inArray } from 'drizzle-orm';
 import { getDb, type I18nValue, type Env } from '@/core/shared';
-import { mediaAssets, dishes, restaurants } from '@/core/shared/infrastructure/drizzle/schema';
+import { mediaAssets, dishes, restaurants, events } from '@/core/shared/infrastructure/drizzle/schema';
 import type { MediaAsset, MediaReference, MediaUsage } from '../domain/models/media';
 import { restaurantMediaUses, type RestaurantContent, type RestaurantSnapshot } from '@/core/restaurants';
 import type { MediaRepository } from '../domain/repositories/mediaRepository';
@@ -113,7 +113,7 @@ export class DrizzleMediaRepository implements MediaRepository {
    * borrador sigue en la web hasta que se publique el cambio.
    */
   async findReferences(id: string): Promise<MediaReference[]> {
-    const [dishRows, spaceRows, restaurantRows] = await Promise.all([
+    const [dishRows, spaceRows, restaurantRows, eventRows] = await Promise.all([
       this.db.select({ id: dishes.id }).from(dishes).where(eq(dishes.imageAssetId, id)),
       this.db.execute(sql`
         SELECT s.id,
@@ -137,10 +137,12 @@ export class DrizzleMediaRepository implements MediaRepository {
         })
         .from(restaurants)
         .innerJoin(mediaAssets, eq(mediaAssets.restaurantId, restaurants.id))
-        .where(eq(mediaAssets.id, id))
+        .where(eq(mediaAssets.id, id)),
+      this.db.select({ id: events.id }).from(events).where(eq(events.imageAssetId, id))
     ]);
     const refs: MediaReference[] = [];
     for (const d of dishRows) refs.push({ kind: 'dish', refId: d.id });
+    for (const e of eventRows) refs.push({ kind: 'event', refId: e.id });
     for (const s of ((spaceRows as any).rows ?? []) as { id: string; inHero: boolean | null; inGallery: boolean | null }[]) {
       if (s.inHero) refs.push({ kind: 'hero', refId: s.id });
       if (s.inGallery) refs.push({ kind: 'gallery', refId: s.id });

@@ -32,6 +32,10 @@ export const qk = {
     all: ['siteStatus'] as const,
     byRestaurant: (restaurantSlug: string) => [...qk.siteStatus.all, restaurantSlug] as const
   },
+  events: {
+    all: ['events'] as const,
+    byRestaurant: (restaurantSlug: string) => ['events', restaurantSlug] as const
+  },
   legalPages: {
     all: ['legalPages'] as const,
     byRestaurant: (restaurantSlug: string) => [...qk.legalPages.all, restaurantSlug] as const

@@ -33,6 +33,7 @@ export function MediaDeleteDialog({ asset, defaultLocale, onClose }: Props) {
         ...(references.data.galleries ?? []).map(s => `Galería de «${s.name}»`),
         ...(references.data.restaurant ?? []).map(use => `Ficha del restaurante: ${RESTAURANT_USES[use]}`),
         ...references.data.dishes.map(d => `Plato «${d.name[defaultLocale] ?? Object.values(d.name).find(Boolean) ?? 'sin nombre'}»`),
+        ...(references.data.events ?? []).map(e => `Evento «${e.title[defaultLocale] ?? Object.values(e.title).find(Boolean) ?? 'sin título'}» de la agenda`),
         ...(references.data.published ? ['Tu web, tal como está publicada'] : [])
       ]
     : [];

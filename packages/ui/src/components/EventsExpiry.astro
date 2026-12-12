@@ -1,0 +1,26 @@
+---
+// La web es estática: un evento que termina antes del siguiente build seguiría en el HTML.
+// Esconde cada `[data-event-end]` ya pasado (hora de pared de Madrid) y, si en una
+// sección `[data-events]` no queda ninguno, también la sección y los enlaces del menú a su ancla.
+// Va justo después de la sección; sin JS se ve todo, como estaba al compilar.
+---
+
+<script is:inline>
+  (function () {
+    var p = {};
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    var now = p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute;
+    document.querySelectorAll('[data-event-end]').forEach(function (el) {
+      if (el.getAttribute('data-event-end') <= now) el.hidden = true;
+    });
+    document.querySelectorAll('[data-events]').forEach(function (section) {
+      if (section.querySelector('[data-event-end]:not([hidden])')) return;
+      section.hidden = true;
+      document.querySelectorAll('a[href$="#' + section.id + '"]').forEach(function (a) {
+        (a.closest('li') || a).hidden = true;
+      });
+    });
+  })();
+</script>

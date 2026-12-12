@@ -23,6 +23,8 @@ import Spaces from '../sections/Spaces.astro';
 import Intro from '../sections/Intro.astro';
 import Blocks from '../sections/Blocks.astro';
 import Booking from '../sections/Booking.astro';
+import Agenda from '../sections/Agenda.astro';
+import { eventsForSpace } from '@hosteleria/utils/events';
 import { copyFor } from '../lib/copy';
 import { homeHref, spaceHref, spacesOf } from '../lib/site';
 import type { Espacio } from '../lib/queries';
@@ -58,6 +60,8 @@ const espacio = pageSpace ?? restaurant.espacios?.[0];
 if (!espacio) throw new Error('Restaurante sin espacios[]');
 const c = copyFor(locale);
 const allSpaces = spacesOf(restaurant);
+// Portada (una o varias): toda la agenda. Página de un espacio: solo los suyos.
+const events = mode === 'space' ? eventsForSpace(restaurant.eventos, espacio._id, { withGeneral: false }) : restaurant.eventos ?? [];
 const spaceLinks = mode === 'single' ? [] : allSpaces.map(e => ({ href: spaceHref(e.slug!.current, locale, defaultLocale), label: e.nombre, current: e._id === espacio._id && mode === 'space' }));
 // Fuera de la portada, las anclas apuntan a su página.
 const pagePath = mode === 'space' ? spaceHref(espacio.slug!.current, locale, defaultLocale) : homeHref(locale, defaultLocale);
@@ -85,6 +89,7 @@ const waHref = buildWhatsAppHref(whatsappRaw, restaurant.nombre, locale);
   defaultLocale={defaultLocale}
   activeLocales={activeLocales}
   mode={mode}
+  hasAgenda={events.length > 0}
   spaces={spaceLinks}
   homeHref={home}
   langSwitcherPath={mode === 'space' ? `/${espacio.slug!.current}` : '/'}
@@ -100,6 +105,7 @@ const waHref = buildWhatsAppHref(whatsappRaw, restaurant.nombre, locale);
   bookingPhone={bookingPhone}
   bookingEmail={bookingEmail}
   mode={mode}
+  hasAgenda={events.length > 0}
   spaces={spaceLinks}
   homeHref={home}
   langSwitcherPath={mode === 'space' ? `/${espacio.slug!.current}` : '/'}
@@ -117,8 +123,10 @@ const waHref = buildWhatsAppHref(whatsappRaw, restaurant.nombre, locale);
   />
   {mode === 'home' && <Spaces spaces={allSpaces} locale={locale} defaultLocale={defaultLocale} />}
   {mode === 'home' && <Blocks restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />}
+  {mode === 'home' && <Agenda events={events} restaurant={restaurant} spaces={allSpaces} locale={locale} defaultLocale={defaultLocale} />}
   {mode !== 'home' && <Intro espacio={espacio} locale={locale} defaultLocale={defaultLocale} />}
   {mode === 'single' && <Blocks restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} single />}
+  {mode !== 'home' && <Agenda events={events} restaurant={restaurant} spaces={allSpaces} locale={locale} defaultLocale={defaultLocale} />}
   {mode !== 'home' && (
     <Today
       restaurant={restaurant}
