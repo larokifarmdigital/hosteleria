@@ -9,7 +9,7 @@ import HoursScript from './HoursScript.astro';
 import SpaceHero from '../sections/space/SpaceHero.astro';
 import SpaceIntro from '../sections/space/SpaceIntro.astro';
 import Menu from '../sections/space/Menu.astro';
-import Gallery from '../sections/space/Gallery.astro';
+import Gallery, { type GalleryVariant } from '../sections/space/Gallery.astro';
 import SpaceBook from '../sections/space/SpaceBook.astro';
 import OtherSpaces from '../sections/space/OtherSpaces.astro';
 import Booking from '../sections/Booking.astro';
@@ -64,6 +64,8 @@ const footerLinks = single
       { href: `${home}#visitanos`, label: c.visit }
     ]
   : [];
+// Cada espacio de Ocaña con su galería (por slug: no cambia si se reordenan). Uno nuevo, mosaico.
+const GALLERY_VARIANT: Record<string, GalleryVariant> = { cafe: 'marquee', apotheke: 'mosaic', club: 'stage' };
 ---
 
 <Header
@@ -97,7 +99,7 @@ const footerLinks = single
     locale={locale}
     defaultLocale={defaultLocale}
   />
-  <Gallery images={espacio.galeria ?? []} sections={restaurant.textosSecciones} locale={locale} defaultLocale={defaultLocale} />
+  <Gallery images={espacio.galeria ?? []} variant={GALLERY_VARIANT[espacio.slug?.current ?? ''] ?? 'mosaic'} sections={restaurant.textosSecciones} locale={locale} defaultLocale={defaultLocale} />
   <SpaceBook restaurant={restaurant} espacio={espacio} booking={booking} locale={locale} defaultLocale={defaultLocale} />
   {
     booking?.kind === 'form' && (

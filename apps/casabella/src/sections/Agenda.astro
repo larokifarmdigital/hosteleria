@@ -1,8 +1,8 @@
 ---
 // Agenda: eventos publicados en el backoffice. Salen en vivo (sin «Publicar cambios»)
 // y cada uno se esconde solo en el navegador al terminar (EventsExpiry).
-// Usa los tokens de la web (serif, acento, líneas), así que toma su piel.
-import Rich from '@hosteleria/ui/components/Rich.astro';
+// Tarjetas en rejilla (con 1–2 eventos no se estiran). La vista previa del evento en el backoffice
+// (`components/events/EventPreview.tsx`, tema «casabella») copia este diseño: al cambiarlo, cámbiala también.
 import EventsExpiry from '@hosteleria/ui/components/EventsExpiry.astro';
 import { t, stripEmphasis, type CampoI18n } from '@hosteleria/i18n-utils';
 import {
@@ -44,12 +44,15 @@ const items = (
       datetime: eventStartDatetime(e),
       end: eventEndKey(e),
       space: spaceName(e.espacioId),
-      photo: await responsive(img.url(e.imagen), '(min-width: 961px) 280px, 100vw', [400, 800]),
+      photo: await responsive(img.url(e.imagen), '(min-width: 761px) 400px, 100vw', [400, 800]),
       photoAlt: tt((e.imagen as { alt?: CampoI18n } | undefined)?.alt),
       button: resolveEventButton(e, restaurant, locale, bookingPage)
     }))
   )
 ).filter(e => e.title);
+
+// «mié · 21:00–23:30» o «vie · 9 dic – 12 dic · Todo el día».
+const when = (e: (typeof items)[number]) => [e.date.weekday, e.days, e.hours].filter(Boolean).join(' · ');
 ---
 
 {
@@ -61,60 +64,32 @@ const items = (
           <h2 id='agenda-title' class='h-section'>{copy.title}</h2>
         </header>
 
-        <ol class='list-none border-t border-line-strong'>
+        <ol class='agenda-grid m-0 grid list-none gap-6 p-0'>
           {items.map(e => (
-            <li
-              data-event-end={e.end}
-              class='grid gap-x-[clamp(20px,3vw,40px)] gap-y-4 border-b border-line py-[clamp(24px,3.4vw,40px)] grid-cols-[auto_minmax(0,1fr)] min-[961px]:grid-cols-[96px_minmax(0,1fr)_280px]'
-            >
-              <time datetime={e.datetime} class='flex flex-col items-start leading-none'>
-                <span class='font-serif text-accent tabular-nums text-[clamp(44px,5vw,64px)] leading-[0.9]'>{e.date.day}</span>
-                <span class='mt-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-ink-soft'>{e.date.month}</span>
-                <span class='mt-1 text-[13px] uppercase tracking-[0.12em] text-ink-soft'>{e.date.weekday}</span>
-              </time>
-
-              <div class='min-w-0'>
-                <h3 id={`agenda-${e.id}`} class='font-serif text-ink text-[clamp(24px,2.4vw,32px)] leading-[1.15]'>{e.title}</h3>
-                <p class='mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[15.5px] text-ink-soft'>
-                  {e.days && <span>{e.days}</span>}
-                  <span class='tabular-nums'>{e.hours}</span>
-                  {e.space && (
-                    <span class='inline-flex min-h-[30px] items-center rounded-full border border-line-strong px-3 text-[13.5px] font-semibold text-ink'>{e.space}</span>
-                  )}
-                </p>
-                {e.text && (
-                  <p class='mt-4 max-w-[62ch] whitespace-pre-line text-[16.5px] leading-[1.65] text-ink-soft'>
-                    <Rich text={e.text} strong='font-semibold text-ink' />
-                  </p>
-                )}
+            <li data-event-end={e.end} aria-labelledby={`agenda-${e.id}`} class='flex flex-col overflow-clip rounded-[var(--radius-card)] border border-line bg-surface'>
+              {e.photo && <img src={e.photo.src} srcset={e.photo.srcset} sizes={e.photo.sizes} width={e.photo.width} height={e.photo.height} alt={e.photoAlt} class='aspect-[16/10] w-full object-cover' loading='lazy' decoding='async' />}
+              <div class='flex flex-1 flex-col px-6 pb-7 pt-6'>
+                <div class='flex items-start gap-4'>
+                  <time datetime={e.datetime} class='agenda-date grid h-[72px] w-[68px] flex-none place-items-center content-center rounded-[12px] bg-accent text-white leading-none'>
+                    <span class='font-serif text-[34px] tabular-nums'>{e.date.day}</span>
+                    <span class='mt-1 text-[11px] font-bold uppercase tracking-[0.16em]'>{e.date.month}</span>
+                  </time>
+                  <div class='min-w-0'>
+                    <p class='text-[13px] font-semibold uppercase tracking-[0.12em] text-warm'>{when(e)}</p>
+                    <h3 id={`agenda-${e.id}`} class='mt-1.5 line-clamp-3 font-serif text-[26px] leading-[1.15] text-ink [overflow-wrap:anywhere]'>{e.title}</h3>
+                  </div>
+                </div>
+                {e.space && <p class='mt-4'><span class='inline-flex min-h-[30px] items-center rounded-full bg-warm-soft px-3 text-[13.5px] font-semibold text-accent'>{e.space}</span></p>}
+                {e.text && <p class='mt-4 line-clamp-3 text-[16px] leading-[1.6] text-ink-soft'>{e.text}</p>}
                 {e.button && (
-                  <CtaButton
-                    href={e.button.href}
-                    variant='ghost'
-                    class='mt-6'
-                    {...(e.button.external ? { target: '_blank', rel: 'noopener' } : {})}
-                  >
-                    {e.button.label}
-                    <span class='sr-only'>: {e.title}{e.button.external ? ` ${c.newTab}` : ''}</span>
-                  </CtaButton>
+                  <div class='mt-auto pt-6'>
+                    <CtaButton href={e.button.href} variant='primary' {...(e.button.external ? { target: '_blank', rel: 'noopener' } : {})}>
+                      {e.button.label}
+                      <span class='sr-only'>: {e.title}{e.button.external ? ` ${c.newTab}` : ''}</span>
+                    </CtaButton>
+                  </div>
                 )}
               </div>
-
-              {e.photo && (
-                <figure class='col-span-full overflow-clip rounded-[var(--radius-card)] bg-surface-2 aspect-[4/3] min-[961px]:col-span-1'>
-                  <img
-                    src={e.photo.src}
-                    srcset={e.photo.srcset}
-                    sizes={e.photo.sizes}
-                    width={e.photo.width}
-                    height={e.photo.height}
-                    alt={e.photoAlt}
-                    class='h-full w-full object-cover'
-                    loading='lazy'
-                    decoding='async'
-                  />
-                </figure>
-              )}
             </li>
           ))}
         </ol>
@@ -123,3 +98,9 @@ const items = (
     <EventsExpiry />
   )
 }
+
+<style>
+  /* Columnas de 340 px como mínimo: con uno o dos eventos la tarjeta no se estira. */
+  .agenda-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+
+</style>

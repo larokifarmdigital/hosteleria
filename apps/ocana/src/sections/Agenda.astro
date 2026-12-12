@@ -1,7 +1,6 @@
 ---
 // Agenda: eventos publicados en el backoffice. Sale en vivo (sin «Publicar cambios»)
 // y cada evento se esconde solo en el navegador cuando termina (EventsExpiry).
-import Rich from '@hosteleria/ui/components/Rich.astro';
 import EventsExpiry from '@hosteleria/ui/components/EventsExpiry.astro';
 import { t, stripEmphasis } from '@hosteleria/i18n-utils';
 import {
@@ -55,46 +54,47 @@ const items = events
   items.length > 0 && (
     <section id='agenda' aria-labelledby='agenda-title' class:list={['py-24 md:py-32', light && 'light']} data-events>
       <div class='wrap'>
-        <div class='border-b border-line-strong pb-10'>
+        <div class='mb-12 md:mb-14'>
           <p class='mb-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-accent'>{copy.eyebrow}</p>
           <h2 id='agenda-title' class='split display text-[clamp(40px,4.6vw,64px)] leading-[1.1] pb-1'><SplitText text={copy.title} /></h2>
         </div>
 
-        <ol class='m-0 list-none p-0'>
+        {/* Tarjetas del mismo tamaño siempre: con 1 o 2 eventos no se estiran. Sin texto sobre la foto: se lee con cualquiera. */}
+        <ol class='agenda-grid m-0 list-none p-0 grid gap-6'>
           {items.map(e => (
-            <li data-event-end={e.end} class='grid gap-x-10 gap-y-5 border-b border-line py-10 md:grid-cols-[112px_minmax(0,1fr)] lg:grid-cols-[112px_minmax(0,1fr)_300px] lg:py-12'>
-              <time datetime={e.datetime} class='flex items-baseline gap-3 md:block'>
-                <span class='display block text-[clamp(52px,5vw,72px)] leading-none text-accent'>{e.date.day}</span>
-                <span class='label mt-2 block'>{e.date.month} · {e.date.weekday}</span>
-              </time>
-              <div class='min-w-0'>
-                <h3 id={`agenda-${e.id}`} class='display text-[clamp(28px,2.6vw,36px)] leading-[1.15]'>{e.title}</h3>
-                <p class='mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] text-ink-soft'>
-                  {e.days && <span>{e.days}</span>}
-                  <span class='tabular-nums'>{e.hours}</span>
-                  {e.space && <span class='badge badge-soft'>{e.space}</span>}
-                </p>
-                {e.text && (
-                  <p class='mt-5 max-w-[62ch] whitespace-pre-line text-[17px] leading-relaxed text-ink-soft'><Rich text={e.text} strong='font-semibold text-ink' /></p>
-                )}
-                {e.button && (
-                  <a
-                    href={e.button.href}
-                    class='btn btn-ghost mt-7'
-                    aria-describedby={`agenda-${e.id}`}
-                    {...(e.button.external ? { target: '_blank', rel: 'noopener' } : {})}
-                  >
-                    {e.button.label}
-                    {e.button.external && <span class='sr-only'>{c.newTab}</span>}
-                    <Icon svg={e.button.external ? arrowUpRightIcon : arrowRightIcon} size={18} />
-                  </a>
-                )}
-              </div>
+            <li data-event-end={e.end} class='card flex flex-col border border-line bg-surface'>
               {e.image && (
-                <div class='card md:col-start-2 lg:col-start-auto'>
-                  <Photo image={e.image} locale={locale} defaultLocale={defaultLocale} maxWidth={720} sizes='(min-width: 1024px) 300px, 100vw' class='aspect-[4/3] w-full object-cover' />
+                <div class='relative'>
+                  <Photo image={e.image} locale={locale} defaultLocale={defaultLocale} maxWidth={800} sizes='(min-width: 768px) 400px, 100vw' class='aspect-[4/3] w-full object-cover' />
                 </div>
               )}
+              <div class:list={['relative flex flex-1 flex-col px-6 pb-7', e.image ? 'pt-11' : 'pt-7']}>
+                {/* La fecha, en una cápsula granate que pisa la foto. */}
+                <time datetime={e.datetime} class:list={['agenda-date', e.image && 'absolute left-6 top-0 -translate-y-1/2']}>
+                  <span class='display text-[30px] leading-none'>{e.date.day}</span>
+                  <span class='text-[12px] font-semibold uppercase tracking-[0.16em] leading-tight'>{e.date.month}<br />{e.date.weekday}</span>
+                </time>
+                <p class:list={['text-[12.5px] font-semibold uppercase tracking-[0.14em] text-accent', !e.image && 'mt-5']}>
+                  {e.days ? `${e.days} · ${e.hours}` : e.hours}
+                </p>
+                <h3 id={`agenda-${e.id}`} class='display mt-2 text-[28px] leading-[1.15] [overflow-wrap:anywhere]'>{e.title}</h3>
+                {e.space && <p class='mt-3'><span class='badge badge-soft'>{e.space}</span></p>}
+                {e.text && <p class='mt-3 line-clamp-3 text-[16px] leading-relaxed text-ink-soft'>{e.text}</p>}
+                {e.button && (
+                  <div class='mt-auto pt-6'>
+                    <a
+                      href={e.button.href}
+                      class='btn btn-primary'
+                      aria-describedby={`agenda-${e.id}`}
+                      {...(e.button.external ? { target: '_blank', rel: 'noopener' } : {})}
+                    >
+                      {e.button.label}
+                      {e.button.external && <span class='sr-only'>{c.newTab}</span>}
+                      <Icon svg={e.button.external ? arrowUpRightIcon : arrowRightIcon} size={18} />
+                    </a>
+                  </div>
+                )}
+              </div>
             </li>
           ))}
         </ol>
@@ -103,3 +103,20 @@ const items = events
     <EventsExpiry />
   )
 }
+
+<style>
+  /* Columnas de ~360 px: 3 en escritorio, 2 en tableta, 1 en móvil; las que sobran quedan vacías. */
+  .agenda-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+  .agenda-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    align-self: flex-start;
+    min-height: 56px;
+    padding: 0 20px 0 18px;
+    border-radius: 999px;
+    background: var(--color-cta);
+    color: var(--color-cta-ink);
+    box-shadow: 0 0 0 4px var(--color-surface), 0 10px 24px -12px rgb(0 0 0 / 0.7);
+  }
+</style>

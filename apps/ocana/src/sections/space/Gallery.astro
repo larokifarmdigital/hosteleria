@@ -1,5 +1,9 @@
 ---
-// Mosaico fijo de hasta cinco fotos para que nunca queden huecos; la última abre el visor con todas.
+// Galería de un espacio, en una de tres formas (cada espacio de Ocaña tiene su carácter):
+//   mosaic  → una grande y seis alrededor, la última con «+N»
+//   marquee → dos filas que avanzan solas en sentidos contrarios (con pausa)
+//   stage   → una foto grande con fundido, número, pie y miniaturas
+// Cada foto abre el visor con todas.
 import { t } from '@hosteleria/i18n-utils';
 import type { ContentImage } from '../../lib/queries';
 import type { CampoI18n } from '@hosteleria/i18n-utils';
@@ -17,14 +21,17 @@ import squaresFourIcon from '../../assets/icons/squares-four.svg?raw';
 import xIcon from '../../assets/icons/x.svg?raw';
 import SplitText from '../../components/SplitText.astro';
 
+export type GalleryVariant = 'mosaic' | 'marquee' | 'stage';
+
 interface Props {
   images: ContentImage[];
+  variant?: GalleryVariant;
   sections?: { galeriaEyebrow?: CampoI18n; galeriaTitulo?: CampoI18n };
   locale: string;
   defaultLocale: string;
 }
 
-const { images, sections = {}, locale, defaultLocale } = Astro.props;
+const { images, variant = 'mosaic', sections = {}, locale, defaultLocale } = Astro.props;
 const c = copyFor(locale);
 const galleryEyebrow = t(sections.galeriaEyebrow, locale, defaultLocale);
 const galleryTitle = t(sections.galeriaTitulo, locale, defaultLocale) || c.gallery;
@@ -42,80 +49,152 @@ const photos = (await Promise.all(
   })
 )).filter(p => p.src);
 const total = photos.length;
-// Móvil y tableta: mosaico de 5. Escritorio: fila horizontal de hasta 10 (fijada al bajar si hay movimiento).
-const shown = photos.slice(0, 10);
-const n = Math.min(5, total);
-const nWide = shown.length;
-const cell = (i: number) => {
-  if (n === 1) return 'col-span-2 row-span-2 md:col-span-4';
-  if (i === 0) return 'col-span-2 row-span-2';
-  if (n === 2) return 'col-span-2 row-span-2';
-  if (n === 3) return 'col-span-1 md:col-span-2';
-  if (n === 4) return i === 1 ? 'col-span-2' : 'col-span-1';
-  return 'col-span-1';
-};
-const more = total - n;
-const moreWide = total - nWide;
 const openLabel = (p: (typeof photos)[number], i: number) =>
   p.video ? (p.alt ? fill(c.watchVideo, { alt: p.alt }) : fill(c.openVideo, { n: i + 1, total })) : fill(c.openPhoto, { n: i + 1, total });
+const pad = (n: number) => String(n).padStart(2, '0');
+// Mosaico: hasta 7 (la última con «+N» si hay más). Cinta: dos filas alternas. Escenario: hasta 12.
+const mosaic = photos.slice(0, 7);
+// Cada fila de la cinta lleva 8 fotos: con pocas se repiten, para que la fila llene siempre el ancho.
+// La segunda empieza por la mitad, para no ir a la par. Solo la primera vez que sale una foto se lee y se recorre con Tab.
+const ROW = 8;
+const rows = total < 2 ? [] : [0, Math.ceil(total / 2)].map(start =>
+  Array.from({ length: ROW }, (_, k) => {
+    const idx = (start + k) % total;
+    return { p: photos[idx], idx, repeat: k >= total };
+  })
+);
+const stage = photos.slice(0, 12);
 ---
 
 {
   total > 0 && (
-    <section id='galeria' aria-labelledby='gallery-title' class='py-24 md:py-32' data-hgallery>
-      <div class='hg-sticky wrap'>
-        <div class='flex flex-wrap items-end justify-between gap-6'>
+    <section id='galeria' aria-labelledby='gallery-title' class='py-24 md:py-32' data-gallery-variant={variant}>
+      {variant !== 'stage' && (
+        <div class='wrap flex flex-wrap items-end justify-between gap-6'>
           <div>
             {galleryEyebrow && <p class='mb-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-accent'>{galleryEyebrow}</p>}
             <h2 id='gallery-title' class='split display text-[clamp(44px,5vw,68px)]'><SplitText text={galleryTitle} /></h2>
           </div>
-          {more > 0 && (
-            <button type='button' class='btn btn-ghost' data-gallery-open='0' aria-haspopup='dialog'>
-              <Icon svg={squaresFourIcon} size={18} />
-              {fill(c.seeAllPhotos, { total })}
-            </button>
+          <div class='flex flex-wrap gap-3'>
+            {variant === 'marquee' && (
+              <button type='button' class='btn btn-ghost' data-marquee-toggle aria-pressed='false' data-play={c.playPhotos}>{c.pausePhotos}</button>
+            )}
+            {total > 1 && (
+              <button type='button' class='btn btn-ghost' data-gallery-open='0' aria-haspopup='dialog'>
+                <Icon svg={squaresFourIcon} size={18} />
+                {fill(c.seeAllPhotos, { total })}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {variant === 'mosaic' && (
+        <div class='wrap'>
+          <ul class:list={['mosaic mt-12 grid list-none gap-3 p-0 md:gap-4', `n${mosaic.length}`]}>
+            {mosaic.map((p, i) => {
+              const more = i === mosaic.length - 1 && total > mosaic.length;
+              return (
+                <li class:list={['card relative', `m${i}`]}>
+                  <button type='button' class='zoom group relative block size-full' data-gallery-open={i} aria-haspopup='dialog'>
+                    <span class='sr-only'>{more ? fill(c.seeAllPhotos, { total }) : openLabel(p, i)}</span>
+                    <Photo image={p.image} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={i === 0 ? 1280 : 800} sizes={i === 0 ? '(min-width: 768px) 50vw, 100vw' : '(min-width: 768px) 25vw, 50vw'} class='size-full object-cover' />
+                    {more ? (
+                      <span class='absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[rgb(20_11_15/0.6)] text-ink transition-colors duration-300 group-hover:bg-[rgb(20_11_15/0.45)]' aria-hidden='true'>
+                        <span class='display text-[clamp(48px,5vw,72px)] italic leading-none'>+{total - mosaic.length}</span>
+                        <Icon svg={squaresFourIcon} size={22} />
+                      </span>
+                    ) : p.video ? (
+                      <span class='play-badge' aria-hidden='true'><Icon svg={playIcon} size={26} /></span>
+                    ) : (
+                      <span class='expand' aria-hidden='true'><Icon svg={arrowsOutIcon} size={18} /></span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {variant === 'marquee' && (
+        <div class='mt-12 flex flex-col gap-4 overflow-clip' data-marquee>
+          {rows.map((row, r) => (
+            <div class:list={['mq-row', r === 1 && 'mq-rev']}>
+              {/* Dos copias seguidas para que la fila no tenga fin; la segunda no se lee ni se recorre con Tab. */}
+              {[0, 1].map(copy => (
+                <ul class='mq-track m-0 flex list-none gap-4 p-0 pr-4' aria-hidden={copy === 1 ? 'true' : undefined}>
+                  {row.map(({ p, idx, repeat }, i) => {
+                    const hidden = copy === 1 || repeat || (r === 1 && rows[0].some(x => x.idx === idx && !x.repeat));
+                    return (
+                      <li class:list={['card flex-none', (i + r) % 3 === 0 ? 'w-[300px] md:w-[440px]' : 'w-[200px] md:w-[290px]']}>
+                        <button type='button' class='zoom group relative block h-[200px] w-full md:h-[300px]' data-gallery-open={idx} aria-haspopup='dialog' tabindex={hidden ? -1 : undefined} aria-hidden={hidden ? 'true' : undefined}>
+                          {!hidden && <span class='sr-only'>{openLabel(p, idx)}</span>}
+                          <Photo image={p.image} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={900} sizes='(min-width: 768px) 440px, 300px' class='size-full object-cover' />
+                          {p.video && <span class='play-badge' aria-hidden='true'><Icon svg={playIcon} size={26} /></span>}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {variant === 'stage' && (
+        <div class='wrap' data-stage>
+          <div class='grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)] lg:items-end'>
+            <div>
+              {galleryEyebrow && <p class='mb-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-accent'>{galleryEyebrow}</p>}
+              <h2 id='gallery-title' class='split display text-[clamp(44px,5vw,68px)]'><SplitText text={galleryTitle} /></h2>
+              {total > 1 && (
+                <p class='display mt-8 text-[64px] leading-none tabular-nums' aria-hidden='true'>
+                  <span data-stage-n>01</span><span class='text-[24px] text-ink-soft'> / {pad(total)}</span>
+                </p>
+              )}
+              {/* Pie de la foto grande: decorativo, cada botón ya se nombra. */}
+              <p class='mt-4 min-h-[3em] max-w-[32ch] text-[16px] text-ink-soft' aria-hidden='true' data-stage-caption>{photos[0]?.alt}</p>
+              <div class='mt-6 flex flex-wrap gap-3'>
+                {stage.length > 1 && (
+                  <>
+                    <button type='button' class='round-btn' data-stage-prev><Icon svg={arrowLeftIcon} size={20} /><span class='sr-only'>{c.prevPhoto}</span></button>
+                    <button type='button' class='round-btn' data-stage-next><Icon svg={arrowRightIcon} size={20} /><span class='sr-only'>{c.nextPhoto}</span></button>
+                  </>
+                )}
+                {total > 1 && (
+                  <button type='button' class='btn btn-ghost' data-gallery-open='0' aria-haspopup='dialog'>
+                    <Icon svg={squaresFourIcon} size={18} />
+                    {fill(c.seeAllPhotos, { total })}
+                  </button>
+                )}
+              </div>
+            </div>
+            <div class='card relative aspect-[4/5] md:aspect-[16/10]'>
+              {stage.map((p, i) => (
+                <button type='button' class='stage-slide absolute inset-0 block size-full' data-stage-slide={i} data-gallery-open={i} aria-haspopup='dialog' data-on={i === 0 ? '' : undefined} tabindex={i === 0 ? undefined : -1} aria-hidden={i === 0 ? undefined : 'true'}>
+                  <span class='sr-only'>{openLabel(p, i)}</span>
+                  <Photo image={p.image} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={1600} sizes='(min-width: 1024px) 66vw, 100vw' class='size-full object-cover' />
+                  {p.video && <span class='play-badge' aria-hidden='true'><Icon svg={playIcon} size={26} /></span>}
+                </button>
+              ))}
+            </div>
+          </div>
+          {stage.length > 1 && (
+            <ul class='stage-thumbs mt-6 flex list-none gap-3 overflow-x-auto p-0 pb-2' aria-label={c.thumbnails}>
+              {stage.map((p, i) => (
+                <li class='flex-none'>
+                  <button type='button' class='stage-thumb relative block h-[64px] w-[88px] overflow-clip rounded-[12px]' data-stage-thumb={i} aria-current={i === 0 ? 'true' : undefined}>
+                    <span class='sr-only'>{p.alt || `${i + 1} / ${total}`}</span>
+                    <Photo image={p.image} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={200} sizes='88px' class='size-full object-cover' />
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
-        <ul class='gallery-grid mt-12 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4' data-hg-track>
-          {shown.map((p, i) => {
-            // Mosaico: la 5.ª lleva «+N». Fila de escritorio: la última. El nombre cambia con ella.
-            const moreNarrow = i === n - 1 && more > 0;
-            const moreWideHere = i === nWide - 1 && moreWide > 0;
-            return (
-              <li class:list={['reveal-img card', cell(i), i >= n && 'wide-only']} style={`--i:${i % 5}`}>
-                <button
-                  type='button'
-                  class='zoom group relative block size-full'
-                  data-gallery-open={i}
-                  aria-haspopup='dialog'
-                >
-                  <span class='sr-only min-[961px]:hidden'>{moreNarrow ? fill(c.seeAllPhotos, { total }) : openLabel(p, i)}</span>
-                  <span class='sr-only max-[960px]:hidden'>{moreWideHere ? fill(c.seeAllPhotos, { total }) : openLabel(p, i)}</span>
-                  <Photo image={p.image} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={i === 0 ? 1280 : 800} class='size-full object-cover' sizes={i === 0 ? '(min-width: 961px) 620px, (min-width: 768px) 50vw, 100vw' : '(min-width: 961px) 360px, (min-width: 768px) 25vw, 50vw'} />
-                  {moreNarrow && (
-                    <span class='more-narrow absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[rgb(20_11_15/0.6)] text-ink transition-colors duration-300 group-hover:bg-[rgb(20_11_15/0.45)]' aria-hidden='true'>
-                      <span class='display text-[clamp(48px,5vw,72px)] italic leading-none'>+{more}</span>
-                      <Icon svg={squaresFourIcon} size={22} />
-                    </span>
-                  )}
-                  {moreWideHere && (
-                    <span class='more-wide absolute inset-0 flex-col items-center justify-center gap-2 bg-[rgb(20_11_15/0.6)] text-ink transition-colors duration-300 group-hover:bg-[rgb(20_11_15/0.45)]' aria-hidden='true'>
-                      <span class='display text-[clamp(48px,5vw,72px)] italic leading-none'>+{moreWide}</span>
-                      <Icon svg={squaresFourIcon} size={22} />
-                    </span>
-                  )}
-                  {!(moreNarrow || moreWideHere) && (p.video ? (
-                    <span class='play-badge' aria-hidden='true'><Icon svg={playIcon} size={26} /></span>
-                  ) : (
-                    <span class='expand' aria-hidden='true'><Icon svg={arrowsOutIcon} size={18} /></span>
-                  ))}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <div class='hg-progress' aria-hidden='true'><span data-hg-bar></span></div>
-      </div>
+      )}
 
       <dialog class='viewer' aria-label={c.gallery} data-gallery>
         <div class='viewer-inner'>
@@ -159,47 +238,54 @@ const openLabel = (p: (typeof photos)[number], i: number) =>
 }
 
 <style>
-  /* Escritorio: fila horizontal. Sin JS o con movimiento reducido se desliza a mano;
-     con MotionScript (`.hg-on`) la sección se queda fija y la fila avanza al bajar. */
-  .wide-only, .more-wide, .hg-progress { display: none; }
-  @media (min-width: 961px) {
-    .wide-only { display: block; }
-    .more-narrow { display: none; }
-    .more-wide { display: flex; }
-    .gallery-grid {
-      display: flex;
-      gap: 16px;
-      overflow-x: auto;
-      scroll-snap-type: x proximity;
-      padding-bottom: 12px;
-      scrollbar-color: var(--color-line-strong) transparent;
-    }
-    /* Sin JS, Tab no desplaza la fila si la foto ya asoma: el margen la trae entera. */
-    .gallery-grid { scroll-padding-inline-end: 380px; }
-    /* El alto sale del que queda bajo la cabecera y el título: en ventanas bajas cabe entera. */
-    .gallery-grid > li { flex: none; width: 360px; height: clamp(240px, calc(100svh - 300px), 480px); scroll-snap-align: start; }
-    .gallery-grid > li:first-child { width: 620px; }
-    .gallery-grid > li:nth-child(even) { height: clamp(200px, calc(100svh - 360px), 400px); align-self: end; }
-
-    /* `clip` y no `hidden`: con `hidden` el sticky deja de pegarse. Las fotos llegan al borde de la ventana. */
-    [data-hgallery].hg-on { padding-block: 0; overflow-x: clip; }
-    /* Arriba deja sitio a la cabecera, que vuelve al subir. */
-    .hg-on .hg-sticky { position: sticky; top: 0; height: 100svh; padding-top: calc(var(--header-h) + 28px); display: flex; flex-direction: column; justify-content: safe center; }
-    .hg-on .gallery-grid { overflow: visible; padding-bottom: 0; will-change: transform; }
-    .hg-on .hg-progress { display: block; height: 2px; margin-top: 28px; background: var(--color-line); border-radius: 2px; }
-    .hg-on .hg-progress span { display: block; height: 100%; background: var(--color-accent); transform: scaleX(0); transform-origin: 0 50%; }
+  /* Mosaico: la primera grande; el resto rellena sin huecos según cuántas haya. */
+  .mosaic { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 170px; }
+  .mosaic .m0 { grid-column: span 2; grid-row: span 2; }
+  .mosaic.n2 .m1, .mosaic.n4 .m3, .mosaic.n6 .m5 { grid-column: span 2; }
+  @media (min-width: 768px) {
+    .mosaic { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 230px; }
+    .mosaic.n1 .m0 { grid-column: span 4; }
+    .mosaic.n2 .m1 { grid-column: span 2; grid-row: span 2; }
+    .mosaic.n3 .m1, .mosaic.n3 .m2 { grid-column: span 2; }
+    .mosaic.n4 .m3 { grid-column: span 2; }
+    .mosaic.n6 .m5 { grid-column: span 4; }
+    .mosaic.n7 .m5, .mosaic.n7 .m6 { grid-column: span 2; }
   }
-  /* El `li` recorta y la foto (con `scale`) pinta encima del `outline`: el anillo va en una capa
-     por encima de la foto, en dos tonos para que se vea sobre cualquier fotografía. */
-  .gallery-grid button:focus-visible { outline-offset: -4px; }
-  .gallery-grid button:focus-visible::after {
+
+  /* Cinta: dos filas que avanzan en sentidos contrarios. Se paran con el ratón encima,
+     con el foco dentro o con el botón de pausa (WCAG 2.2.2). */
+  .mq-row { display: flex; width: max-content; }
+  .mq-track { animation: mq 70s linear infinite; }
+  .mq-rev .mq-track { animation-direction: reverse; animation-duration: 80s; }
+  .mq-row:hover .mq-track, .mq-row:focus-within .mq-track, [data-marquee][data-paused] .mq-track { animation-play-state: paused; }
+  @keyframes mq { to { translate: -100% 0; } }
+  /* Con movimiento reducido no se mueve: cada fila se desliza a mano y sin la copia. */
+  @media (prefers-reduced-motion: reduce) {
+    .mq-track { animation: none; }
+    .mq-track[aria-hidden] { display: none; }
+    .mq-row { width: auto; overflow-x: auto; }
+    [data-marquee-toggle] { display: none; }
+  }
+
+  /* Escenario: la foto grande cambia con un fundido. */
+  .stage-slide { opacity: 0; scale: 1.04; pointer-events: none; transition: opacity .7s ease, scale 1.2s var(--ease-out-soft); }
+  .stage-slide[data-on] { opacity: 1; scale: 1; pointer-events: auto; }
+  @media (prefers-reduced-motion: reduce) { .stage-slide { transition: none; scale: 1; } }
+  @media (min-width: 1024px) { .stage-thumbs { margin-left: calc(28.57% + 9px); } }
+  .stage-thumb { opacity: 0.5; transition: opacity .2s ease; }
+  .stage-thumb:hover { opacity: 0.85; }
+  .stage-thumb[aria-current='true'] { opacity: 1; box-shadow: 0 0 0 2px var(--color-accent); }
+
+  .zoom :global(img) { transition: scale .8s var(--ease-out-soft); }
+  @media (hover: hover) and (pointer: fine) { .zoom:hover :global(img) { scale: 1.05; } }
+  @media (prefers-reduced-motion: reduce) { .zoom:hover :global(img) { scale: 1; } }
+
+  /* La foto (con `scale`) tapa el `outline`: el anillo va en una capa encima, en dos tonos. */
+  #galeria :is(.zoom, .stage-slide):focus-visible { outline-offset: -4px; }
+  #galeria :is(.zoom, .stage-slide):focus-visible::after {
     content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none;
     box-shadow: inset 0 0 0 3px var(--color-ink), inset 0 0 0 5px #120a0d;
   }
-
-  .gallery-grid { grid-auto-rows: 160px; }
-  @media (min-width: 768px) { .gallery-grid { grid-auto-rows: 240px; } }
-  @media (min-width: 1280px) { .gallery-grid { grid-auto-rows: 280px; } }
 
   .expand {
     position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center;
@@ -275,6 +361,51 @@ const openLabel = (p: (typeof photos)[number], i: number) =>
 </style>
 
 <script is:inline>
+  // Cinta: botón de pausa.
+  (function () {
+    var m = document.querySelector('[data-marquee]');
+    var tg = document.querySelector('[data-marquee-toggle]');
+    if (!m || !tg) return;
+    var labels = { pause: tg.textContent, play: tg.getAttribute('data-play') };
+    tg.addEventListener('click', function () {
+      var paused = m.toggleAttribute('data-paused');
+      tg.setAttribute('aria-pressed', String(paused));
+      tg.textContent = paused ? labels.play : labels.pause;
+    });
+  })();
+
+  // Escenario: flechas y miniaturas cambian la foto grande, el número y el pie.
+  (function () {
+    var st = document.querySelector('[data-stage]');
+    if (!st) return;
+    var slides = Array.from(st.querySelectorAll('[data-stage-slide]'));
+    var thumbs = Array.from(st.querySelectorAll('[data-stage-thumb]'));
+    var n = st.querySelector('[data-stage-n]');
+    var cap = st.querySelector('[data-stage-caption]');
+    var photos = JSON.parse((document.querySelector('[data-gallery-photos]') || {}).textContent || '[]');
+    var cur = 0;
+    function show(i) {
+      cur = (i + slides.length) % slides.length;
+      slides.forEach(function (s, j) {
+        var on = j === cur;
+        s.toggleAttribute('data-on', on);
+        if (on) { s.removeAttribute('tabindex'); s.removeAttribute('aria-hidden'); }
+        else { s.setAttribute('tabindex', '-1'); s.setAttribute('aria-hidden', 'true'); }
+      });
+      thumbs.forEach(function (t, j) {
+        if (j === cur) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
+      });
+      var list = thumbs[cur] && thumbs[cur].closest('ul');
+      if (list) { var t = thumbs[cur]; list.scrollTo({ left: t.offsetLeft - (list.clientWidth - t.clientWidth) / 2, behavior: 'smooth' }); }
+      if (n) n.textContent = String(cur + 1).padStart(2, '0');
+      if (cap) cap.textContent = (photos[cur] && photos[cur].alt) || '';
+    }
+    var prev = st.querySelector('[data-stage-prev]'), next = st.querySelector('[data-stage-next]');
+    if (prev) prev.addEventListener('click', function () { show(cur - 1); });
+    if (next) next.addEventListener('click', function () { show(cur + 1); });
+    thumbs.forEach(function (t, j) { t.addEventListener('click', function () { show(j); }); });
+  })();
+
   (function () {
     var dialog = document.querySelector('[data-gallery]');
     var data = document.querySelector('[data-gallery-photos]');

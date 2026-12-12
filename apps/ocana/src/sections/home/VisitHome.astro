@@ -1,0 +1,209 @@
+---
+// «Visítanos» de la portada (con varios espacios): la dirección con cómo llegar y contacto,
+// una tarjeta por espacio con su foto, si está abierto y su horario, y el mapa junto a «Bueno saber».
+// Las páginas de espacio siguen con `sections/Visit.astro`.
+import type { Espacio, Restaurant } from '../../lib/queries';
+import { copyFor, fill, spaceTypeLabel } from '../../lib/copy';
+import { buildHoursUi } from '../../lib/hours';
+import { getLocation, telHref, waHref } from '../../lib/location';
+import { formatAvgPrice, paymentLabels, serviceLabels } from '../../lib/business';
+import { img } from '../../lib/content';
+import { localizedPath, t } from '@hosteleria/i18n-utils';
+import Icon from '../../components/Icon.astro';
+import Photo from '../../components/Photo.astro';
+import SplitText from '../../components/SplitText.astro';
+import arrowRightIcon from '../../assets/icons/arrow-right.svg?raw';
+import envelopeIcon from '../../assets/icons/envelope.svg?raw';
+import mapPinIcon from '../../assets/icons/map-pin.svg?raw';
+import phoneIcon from '../../assets/icons/phone.svg?raw';
+import whatsappIcon from '../../assets/icons/whatsapp.svg?raw';
+
+interface Props {
+  restaurant: Restaurant;
+  espacios: Espacio[];
+  locale: string;
+  defaultLocale: string;
+}
+
+const { restaurant, espacios, locale, defaultLocale } = Astro.props;
+const c = copyFor(locale);
+const { dir, mapSrc, mapsUrl } = getLocation(restaurant, locale);
+const contacto = restaurant.contacto ?? {};
+
+const spaces = espacios.map(e => ({
+  key: e.slug?.current ?? e._id,
+  name: e.nombre,
+  type: spaceTypeLabel(e.tipo, locale),
+  href: localizedPath(`/${e.slug?.current ?? ''}`, locale, defaultLocale),
+  image: img.url(e.heroImagen) ? e.heroImagen : undefined,
+  ui: buildHoursUi(e.horariosSemana, locale),
+  facts: [t(e.heroMetaIzq, locale, defaultLocale), t(e.heroMetaDer, locale, defaultLocale)].filter(Boolean)
+}));
+const payments = paymentLabels(restaurant.formasPago, locale);
+const avgPrice = formatAvgPrice(restaurant.precioMedio, locale, c.avgPrice);
+const services = serviceLabels(restaurant.serviciosExtras, locale);
+const tags = [...(avgPrice ? [avgPrice] : []), ...services];
+// El hueco del mapa enseña una foto del sitio hasta que se pide el mapa.
+const mapPhoto = img.url(restaurant.seoImagen) ? restaurant.seoImagen : espacios.find(e => img.url(e.heroImagen))?.heroImagen;
+const place = [dir.codigoPostal, dir.ciudad].filter(Boolean).join(' ') + (dir.barrio ? `, ${dir.barrio}` : '');
+---
+
+<section id='visitanos' aria-labelledby='visit-title' class='light py-24 md:py-32'>
+  <div class='wrap'>
+    <!-- Dirección y cómo llegar -->
+    <div class='grid gap-8 border-b border-line-strong pb-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end'>
+      <div>
+        <p class='mb-3 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.14em] text-accent'>
+          <Icon svg={mapPinIcon} size={16} />{c.visit}
+        </p>
+        <h2 id='visit-title' class='split display text-[clamp(44px,5.4vw,76px)] leading-[1.02]'><SplitText text={dir.calle ?? c.visit} /></h2>
+        {place && <p class='mt-3 text-[19px] text-ink-soft'>{place}</p>}
+      </div>
+      <div class='flex flex-wrap gap-3'>
+        {mapsUrl && (
+          <a href={mapsUrl} target='_blank' rel='noopener' class='btn btn-primary' data-directions>
+            <Icon svg={mapPinIcon} size={18} />
+            {c.getDirections}
+            <span class='sr-only'>{c.newTab}</span>
+          </a>
+        )}
+        {contacto.telefono && (
+          <a href={telHref(contacto.telefono)} class='btn btn-ghost'>
+            <Icon svg={phoneIcon} size={18} />
+            {contacto.telefono}
+          </a>
+        )}
+        {contacto.whatsapp && (
+          <a href={waHref(contacto.whatsapp)} target='_blank' rel='noopener' class='btn btn-ghost'>
+            <Icon svg={whatsappIcon} size={18} />
+            {c.whatsapp}
+            <span class='sr-only'>{c.newTab}</span>
+          </a>
+        )}
+      </div>
+    </div>
+
+    <!-- Una tarjeta por espacio: foto, si está abierto ahora y su horario -->
+    {spaces.length > 0 && (
+      <ul class='visit-spaces mt-12 grid list-none gap-6 p-0'>
+        {spaces.map(s => (
+          <li class='card flex flex-col border border-line bg-surface'>
+            {s.image && (
+              <Photo image={s.image} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={800} sizes='(min-width: 1024px) 400px, 100vw' class='aspect-[16/10] w-full object-cover' />
+            )}
+            <div class='flex flex-1 flex-col p-6 md:p-7'>
+              <div class='flex items-start justify-between gap-4'>
+                <div class='min-w-0'>
+                  {s.type && <p class='label'>{s.type}</p>}
+                  <h3 class='display mt-1.5 text-[28px] leading-[1.1]'>{s.name}</h3>
+                </div>
+                {s.ui.hasHours && (
+                  <p class='status mt-1 flex-none text-[14px] font-semibold' data-open-status={s.key} hidden>
+                    <span data-status-label></span>
+                  </p>
+                )}
+              </div>
+              {s.ui.hasHours ? (
+                <dl class='mt-5 space-y-1.5 border-t border-line pt-4 text-[15px] text-ink-soft' data-hours-week={s.key}>
+                  {s.ui.week.map(row => (
+                    <div class='hours-row flex justify-between gap-6' data-hours-row={row.days.join(',')}>
+                      <dt>{row.name}</dt>
+                      <dd class='tabular-nums'>{row.shifts.length ? row.shifts.join(', ') : s.ui.strings.closedDay}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p class='mt-5 border-t border-line pt-4 text-[15px] text-ink-soft'>{c.hoursOnRequest}</p>
+              )}
+              {s.facts.length > 0 && (
+                <ul class='mt-4 flex list-none flex-wrap gap-2 p-0'>
+                  {s.facts.map(f => <li class='badge badge-soft text-[13px] font-medium'>{f}</li>)}
+                </ul>
+              )}
+              <p class='mt-auto pt-6'>
+                <a href={s.href} class='link'>
+                  {s.name}
+                  <Icon svg={arrowRightIcon} size={16} />
+                </a>
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    )}
+
+    <!-- El mapa y lo que conviene saber -->
+    <div class='mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'>
+      {mapSrc && (
+        <div class='map-wrap card relative min-h-[320px] bg-surface lg:min-h-[440px]' data-map>
+          <template data-map-frame>
+            <!-- Fuera del recorrido con Tab: el mapa incrustado no deja marcar el foco y «Cómo llegar» ya lleva a Google Maps. -->
+            <iframe
+              src={mapSrc}
+              title={fill(c.mapTitle, { name: restaurant.nombre })}
+              tabindex='-1'
+              referrerpolicy='no-referrer-when-downgrade'
+              class='map absolute inset-0 size-full border-0'
+            />
+          </template>
+          <!-- El mapa de Google pesa ~450 KB: se carga solo al pedirlo. Mientras, una foto del sitio. -->
+          <div class='absolute inset-0' data-map-placeholder>
+            {mapPhoto && <Photo image={mapPhoto} locale={locale} defaultLocale={defaultLocale} decorative maxWidth={1200} sizes='(min-width: 1024px) 760px, 100vw' class='absolute inset-0 size-full object-cover' />}
+            <div class='map-veil absolute inset-0 flex flex-col items-start justify-end gap-4 p-6 md:p-8'>
+              <p class='display max-w-[18ch] text-[clamp(26px,2.6vw,34px)] leading-[1.1] text-[#fff6f0]'>{dir.calle}</p>
+              <button type='button' class='btn btn-light' data-map-load>
+                <Icon svg={mapPinIcon} size={18} />
+                {c.showMap}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {(payments.length > 0 || tags.length > 0 || contacto.email) && (
+        <div class='card border border-line bg-surface p-7 md:p-8'>
+          <p class='label'>{c.goodToKnow}</p>
+          {tags.length > 0 && (
+            <ul class='mt-4 flex list-none flex-wrap gap-2 p-0'>
+              {tags.map(tag => <li class='badge badge-soft text-[13px] font-medium'>{tag}</li>)}
+            </ul>
+          )}
+          {payments.length > 0 && (
+            <p class='mt-5 text-[15px] leading-snug text-ink-soft'><span class='font-semibold text-ink'>{c.payment}:</span> {payments.join(', ')}</p>
+          )}
+          {contacto.email && (
+            <p class='mt-6 border-t border-line pt-5'>
+              <a href={`mailto:${contacto.email}`} class='link'>
+                <Icon svg={envelopeIcon} size={16} />
+                {contacto.email}
+              </a>
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('#visitanos [data-map]').forEach(wrap => {
+    const button = wrap.querySelector<HTMLButtonElement>('[data-map-load]');
+    const frame = wrap.querySelector<HTMLTemplateElement>('[data-map-frame]');
+    button?.addEventListener('click', () => {
+      if (!frame) return;
+      wrap.querySelector('[data-map-placeholder]')?.remove();
+      wrap.prepend(frame.content.cloneNode(true));
+      // El botón desaparece: el foco va a «Cómo llegar», que sigue llevando a Google Maps.
+      document.querySelector<HTMLElement>('#visitanos [data-directions]')?.focus();
+    }, { once: true });
+  });
+</script>
+
+<style>
+  /* Una columna por espacio (3 con los de Ocaña), sin estirarse si hay menos. */
+  .visit-spaces { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+  .hours-row[data-today] { color: var(--color-ink); font-weight: 600; }
+  .map { filter: grayscale(0.35) sepia(0.12); }
+  /* Velo para que el texto y el botón se lean sobre cualquier foto. */
+  .map-veil { background: linear-gradient(180deg, rgb(26 16 20 / 0.1) 0%, rgb(26 16 20 / 0.35) 45%, rgb(26 16 20 / 0.85) 100%); }
+</style>

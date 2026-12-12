@@ -13,7 +13,7 @@ import Spaces from '../sections/home/Spaces.astro';
 import Story from '../sections/home/Story.astro';
 import Events from '../sections/home/Events.astro';
 import Faq from '../sections/home/Faq.astro';
-import Visit from '../sections/Visit.astro';
+import VisitHome from '../sections/home/VisitHome.astro';
 import Agenda from '../sections/Agenda.astro';
 
 interface Props extends GrupoData {
@@ -58,7 +58,7 @@ const hoursConfigs = Object.fromEntries(
   <Story restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
   <Events restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
   <Faq restaurant={restaurant} locale={locale} defaultLocale={defaultLocale} />
-  <Visit restaurant={restaurant} espacios={espacios} locale={locale} defaultLocale={defaultLocale} />
+  <VisitHome restaurant={restaurant} espacios={espacios} locale={locale} defaultLocale={defaultLocale} />
 </main>
 
 <Footer restaurant={restaurant} espacios={espacios} legalPages={legalPages} locale={locale} defaultLocale={defaultLocale} />

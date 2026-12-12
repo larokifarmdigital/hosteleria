@@ -21,7 +21,7 @@ export interface SectionMeta {
 
 export const SECTIONS: SectionMeta[] = [
   { key: 'hours', label: 'Horario', hint: 'Los días y las horas en que abre. Un día sin turnos sale como cerrado.', perSpace: true },
-  { key: 'events', label: 'Agenda', hint: 'Conciertos, catas, menús de fechas especiales… Un evento publicado sale en tu web en uno o dos minutos, sin pulsar «Publicar cambios», y se quita solo cuando termina.' },
+  { key: 'events', label: 'Agenda', hint: 'Conciertos, catas, menús de fechas especiales… Un evento publicado sale en tu web en uno o dos minutos, sin pulsar «Publicar cambios», y se quita solo cuando termina. Con la vista previa abierta, ves los eventos (también los borradores) en tu web.' },
   { key: 'contact', label: 'Contacto y reservas', hint: 'Nombre, dirección, teléfono, redes y cómo se reserva.' },
   { key: 'languages', label: 'Idiomas', hint: 'En qué idiomas se puede leer la web.' },
   { key: 'cover', label: 'Portada', hint: 'Lo primero que se ve al entrar en la web: título, foto, botón y el texto de presentación.', perSpace: true },

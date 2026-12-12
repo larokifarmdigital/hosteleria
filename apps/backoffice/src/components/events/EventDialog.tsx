@@ -17,6 +17,8 @@ import { gapsByLocale, translationGaps } from '@/lib/forms/translations';
 import { useCreateEvent, useUpdateEvent } from '@/lib/query/hooks';
 import { EVENT_DESCRIPTION_MAX, EVENT_TITLE_MAX, addDays, publishIssues, type EventContent, type EventIssue } from '@/core/events/domain';
 import { BUTTON_LABELS } from './eventFormat';
+import { EventPreview, type EventPreviewData } from './EventPreview';
+import { useEditor } from '@/components/site-editor/EditorContext';
 
 interface FormValues {
   title: I18nValues;
@@ -116,6 +118,17 @@ export function EventDialog({ restaurantSlug, locales, defaultLocale, localeName
   const startTime = watch('startTime');
   const endTime = watch('endTime');
   const overnight = !allDay && !multiDay && !!startTime && !!endTime && endTime <= startTime;
+  const { restaurant } = useEditor();
+
+  // Vista previa en vivo: lo escrito, con la forma que tendrá al guardar.
+  const live = toContent(watch(), event);
+  const spaceName = live.spaceId ? spaces.find(s => s.id === live.spaceId)?.name : undefined;
+  const previewIn = (code: string): EventPreviewData => ({
+    title: live.title[code]?.trim() ? live.title[code]! : live.title[defaultLocale] ?? '',
+    description: live.description[code]?.trim() ? live.description[code]! : live.description[defaultLocale] ?? '',
+    startDate: live.startDate, endDate: live.endDate, startTime: live.startTime, endTime: live.endTime, allDay: live.allDay,
+    imageAssetId: live.imageAssetId, buttonKind: live.buttonKind, buttonUrl: live.buttonUrl, spaceName
+  });
 
   const showIssues = (issues: EventIssue[], values: FormValues) => {
     let first: string | null = null;
@@ -195,11 +208,12 @@ export function EventDialog({ restaurantSlug, locales, defaultLocale, localeName
     <Modal
       open
       onClose={requestClose}
-      size="lg"
+      size="xl"
       title={event ? 'Editar evento' : 'Nuevo evento'}
       description={published ? 'Está en tu web: lo que cambies sale en uno o dos minutos.' : undefined}
       footer={footer}
     >
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
       <FormProvider {...form}>
         <form noValidate onSubmit={e => { e.preventDefault(); void save(published)(); }} className="flex flex-col gap-6">
           <div>
@@ -308,6 +322,20 @@ export function EventDialog({ restaurantSlug, locales, defaultLocale, localeName
           </fieldset>
         </form>
       </FormProvider>
+      <aside aria-label="Vista previa del evento" className="max-lg:border-t max-lg:border-[color:var(--color-border)] max-lg:pt-6 lg:sticky lg:top-0">
+        <EventPreview
+          data={previewIn(locale)}
+          googleData={previewIn(defaultLocale)}
+          locale={locale}
+          defaultLocale={defaultLocale}
+          restaurantSlug={restaurantSlug}
+          restaurantName={restaurant.name}
+          logoUrl={restaurant.logoUrl}
+          acceptsBookings={restaurant.acceptsBookings}
+          bookingUrl={restaurant.contact?.bookingUrl}
+        />
+      </aside>
+      </div>
     </Modal>
   );
 }

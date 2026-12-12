@@ -14,6 +14,9 @@ import { useEditor, useFlushAll } from './EditorContext';
 
 /** Web real del restaurante (`/preview/`, con el borrador) junto al editor; se recarga al guardar. */
 
+/** Secciones del editor que se ven en un punto concreto de la portada: la vista previa va ahí. */
+const SECTION_ANCHOR: Partial<Record<string, string>> = { events: 'agenda' };
+
 const OPEN_KEY = 'bo-preview-open';
 // Ancho de portátil; el alto llena el panel (con un alto fijo quedaba un hueco vacío debajo).
 const DESKTOP = { w: 1280, h: 800 };
@@ -97,7 +100,8 @@ export function SitePreview() {
 }
 
 function PreviewFrame({ onBack }: { onBack?: () => void }) {
-  const { restaurant } = useEditor();
+  const { restaurant, section } = useEditor();
+  const anchor = SECTION_ANCHOR[section];
   const flushAll = useFlushAll();
   const qc = useQueryClient();
   const [device, setDevice] = useState<'mobile' | 'desktop'>('mobile');
@@ -105,6 +109,10 @@ function PreviewFrame({ onBack }: { onBack?: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const current = useRef<string | null>(null);
+  // Portada de la vista previa, tal como la da el api (para ir a un ancla de la portada).
+  const home = useRef<string | null>(null);
+  const anchorRef = useRef(anchor);
+  anchorRef.current = anchor;
   const box = useRef<HTMLDivElement>(null);
   const [boxSize, setBoxSize] = useState({ w: 0, h: 0 });
 
@@ -115,7 +123,10 @@ function PreviewFrame({ onBack }: { onBack?: () => void }) {
       try {
         await flushAll();
         const { url } = await api.previewLink(restaurant.slug);
-        if (alive) { current.current = url; setSrc(url); }
+        if (!alive) return;
+        home.current = url;
+        current.current = anchorRef.current ? atAnchor(url, anchorRef.current) : url;
+        setSrc(current.current);
       } catch (err) {
         if (alive) setError(err instanceof ApiError ? err.message : 'No se ha podido abrir la vista previa.');
       }
@@ -124,8 +135,10 @@ function PreviewFrame({ onBack }: { onBack?: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restaurant.slug]);
 
+  // En una sección con ancla (Agenda), cada recarga vuelve a ella: es lo que se acaba de cambiar.
   const reload = useCallback(() => {
     if (!current.current) return;
+    if (anchorRef.current && home.current) current.current = atAnchor(home.current, anchorRef.current);
     const u = new URL(current.current);
     u.searchParams.set('_r', String(Date.now()));
     setLoading(true);
@@ -142,6 +155,11 @@ function PreviewFrame({ onBack }: { onBack?: () => void }) {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [src]);
+
+  // Al entrar en una sección con ancla, la vista previa salta a ella.
+  useEffect(() => {
+    if (anchor && home.current) reload();
+  }, [anchor, reload]);
 
   useEffect(() => {
     let timer: number | undefined;
@@ -215,5 +233,7 @@ function PreviewFrame({ onBack }: { onBack?: () => void }) {
 }
 
 const withoutReload = (href: string) => { const u = new URL(href); u.searchParams.delete('_r'); return u.toString(); };
+
+const atAnchor = (href: string, anchor: string) => { const u = new URL(href); u.hash = anchor; return u.toString(); };
 
 const TOOL = 'grid h-9 w-9 flex-shrink-0 cursor-pointer place-items-center rounded-full border border-[color:var(--color-border-strong)] bg-transparent text-[color:var(--color-ink-soft)] transition-colors hover:bg-[color:var(--color-surface-2)] hover:text-[color:var(--color-ink)]';
