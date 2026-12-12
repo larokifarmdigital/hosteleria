@@ -23,14 +23,17 @@ export class DrizzleMediaRepository implements MediaRepository {
 
   async list(filters?: {
     restaurantSlug?: string;
+    restaurantId?: string;
     usage?: MediaUsage;
     missingAlt?: boolean;
   }): Promise<MediaAsset[]> {
     const conds = [isNotNull(mediaAssets.confirmedAt)];
-    if (filters?.restaurantSlug) {
-      const r = await this.db.query.restaurants.findFirst({
-        where: eq(restaurants.slug, filters.restaurantSlug)
-      });
+    if (filters?.restaurantId) {
+      conds.push(eq(mediaAssets.restaurantId, filters.restaurantId));
+    } else if (filters?.restaurantSlug) {
+      // Solo el id: la fila entera lleva la copia publicada (jsonb grande).
+      const [r] = await this.db.select({ id: restaurants.id }).from(restaurants)
+        .where(eq(restaurants.slug, filters.restaurantSlug)).limit(1);
       if (!r) return [];
       conds.push(eq(mediaAssets.restaurantId, r.id));
     }

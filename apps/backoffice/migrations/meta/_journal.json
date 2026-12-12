@@ -134,6 +134,13 @@
       "when": 1797078274314,
       "tag": "0018_stale_gideon",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797081279233,
+      "tag": "0019_mighty_proemial_gods",
+      "breakpoints": true
     }
   ]
 }

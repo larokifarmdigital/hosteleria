@@ -100,6 +100,7 @@ import {
   SaveSiteCopyUseCase,
   SiteSourcesLoader,
   GetSiteChangesUseCase,
+  stampedBySlug,
   RestorePublishedRowUseCase,
   DiscardSiteChangesUseCase,
   SiteEventsAttacher
@@ -150,12 +151,23 @@ export function buildContainer(env: Env) {
   const siteCopiesRepo = new DrizzlePublishedSiteRepository(env);
   const siteSources = new SiteSourcesLoader(spacesRepo, dishesRepo, winesRepo, legalPagesRepo, mediaRepo, languagesRepo);
   const siteEvents = new SiteEventsAttacher(new SiteEventsLoader(eventsRepo), mediaRepo, env.R2_PUBLIC_URL);
-  const getSite = new GetPublishedSiteUseCase(restaurantsRepo, siteCopiesRepo, siteSources, env.R2_PUBLIC_URL, siteEvents);
+  // Lo caro se guarda en memoria mientras no cambie la marca del restaurante (`content_changed_at`,
+  // la mueven triggers): cada lectura cuesta una consulta mínima en vez de una docena.
+  const contentStamp = (slug: string) => restaurantsRepo.contentStamp(slug);
+  // La web publicada lleva eventos, que dejan de salir al terminar: además, caduca al minuto.
+  const getSite = stampedBySlug(
+    new GetPublishedSiteUseCase(restaurantsRepo, siteCopiesRepo, siteSources, env.R2_PUBLIC_URL, siteEvents),
+    contentStamp,
+    { maxAgeMs: 60_000 }
+  );
   const saveSiteCopy = new SaveSiteCopyUseCase(restaurantsRepo, siteCopiesRepo, siteSources, env.R2_PUBLIC_URL);
 
   const patchRestaurant = new PatchRestaurantUseCase(restaurantsRepo, languagesRepo);
   const patchSpace = new PatchSpaceUseCase(spacesRepo, restaurantsRepo);
-  const pendingTasks = new GetPendingTasksUseCase(restaurantsRepo, spacesRepo, dishesRepo, winesRepo, legalPagesRepo, mediaRepo);
+  const pendingTasks = stampedBySlug(
+    new GetPendingTasksUseCase(restaurantsRepo, spacesRepo, dishesRepo, winesRepo, legalPagesRepo, mediaRepo),
+    contentStamp
+  );
   const discardRestaurant = new DiscardChangesUseCase(restaurantsRepo, languagesRepo);
   const discardSpace = new DiscardSpaceChangesUseCase(spacesRepo);
 
@@ -176,7 +188,7 @@ export function buildContainer(env: Env) {
       patch: patchRestaurant,
       publishAll: new PublishSiteUseCase(restaurantsRepo, spacesRepo, patchRestaurant, patchSpace, pendingTasks),
       discard: discardRestaurant,
-      changes: new GetSiteChangesUseCase(restaurantsRepo, siteCopiesRepo, siteSources),
+      changes: stampedBySlug(new GetSiteChangesUseCase(restaurantsRepo, siteCopiesRepo, siteSources), contentStamp),
       restoreRow: new RestorePublishedRowUseCase(restaurantsRepo, spacesRepo, siteCopiesRepo, dishesRepo, winesRepo),
       discardAll: new DiscardSiteChangesUseCase(
         restaurantsRepo, spacesRepo, siteCopiesRepo, dishesRepo, winesRepo, legalPagesRepo, discardRestaurant, discardSpace

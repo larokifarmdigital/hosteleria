@@ -8,17 +8,10 @@ export async function allowedSpaceIds(c: Context<AppBindings>): Promise<Set<stri
   const user = c.get('user')!;
   if (user.role === 'admin') return null;
 
-  const container = c.get('container');
-  const restaurantIds = await container.repos.usersRepo.listRestaurantIds(user.id);
-  if (restaurantIds.length === 0) return new Set();
-
-  const restaurants = await container.repos.restaurantsRepo.listAccessibleBy(restaurantIds);
-  const spaceLists = await Promise.all(
-    restaurants.map(r => container.spaces.list.execute(r.slug))
-  );
-  const ids = new Set<string>();
-  for (const batch of spaceLists) for (const s of batch) ids.add(s.id);
-  return ids;
+  const { usersRepo, spacesRepo } = c.get('container').repos;
+  const restaurantIds = await usersRepo.listRestaurantIds(user.id);
+  // Solo los ids de los espacios: leer espacios con horario por cada petición a la carta costaba mucho.
+  return new Set(await spacesRepo.listIdsByRestaurantIds(restaurantIds));
 }
 
 export async function assertSpaceAccess(c: Context<AppBindings>, spaceId: string): Promise<void> {

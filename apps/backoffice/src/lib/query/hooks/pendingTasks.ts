@@ -4,13 +4,13 @@ import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { api } from '../../api/browser';
 import { qk } from '../keys';
 
-// Siempre al día: la lista cambia con cualquier guardado, en esta pantalla o en otra.
+// Cualquier guardado la invalida (MutationCache), así que no hace falta que caduque pronto: cada
+// cálculo cuesta varias consultas a la base de datos. Lo que cambie otra persona llega en 5 minutos.
 const options = (restaurantSlug: string, stamp = 0) => ({
   queryKey: qk.pendingTasks.byRestaurant(restaurantSlug, stamp),
   queryFn: () => api.pendingTasks(restaurantSlug),
   enabled: Boolean(restaurantSlug),
-  // Cualquier guardado la invalida (MutationCache): al cambiar de sección no hace falta repetirla.
-  staleTime: 30_000,
+  staleTime: 5 * 60_000,
   placeholderData: keepPreviousData
 });
 

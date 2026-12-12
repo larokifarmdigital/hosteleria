@@ -7,7 +7,8 @@ import { useErrorToast } from '../../api/errorHandling';
 import { qk } from '../keys';
 
 // La agenda no pasa por «Publicar cambios»: sus escrituras no cambian lo que queda por publicar.
-const meta = { keepsSiteChanges: true };
+// Un evento publicado cambia la web al momento (sin «Publicar cambios»).
+const meta = { keepsSiteChanges: true, changesWeb: true };
 
 export function useEvents(restaurantSlug: string) {
   return useQuery({

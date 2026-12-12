@@ -76,6 +76,7 @@ export function usePublishAll(slug: string) {
   const toastError = useErrorToast();
   return useMutation({
     mutationFn: () => api.restaurants.publishAll(slug),
+    meta: { changesWeb: true },
     onSuccess: ({ restaurant }) => {
       qc.setQueryData(qk.restaurants.detail(slug), restaurant);
       qc.invalidateQueries({ queryKey: qk.restaurants.lists() });

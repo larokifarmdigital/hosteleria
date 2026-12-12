@@ -78,6 +78,10 @@ export const restaurants = pgTable('restaurants', {
   lastRebuildAt: timestamp('last_rebuild_at', { withTimezone: true }),
   lastRebuildOk: boolean('last_rebuild_ok'),
   publishedSnapshot: jsonb('published_snapshot'),
+  /** Última vez que cambió algo del restaurante (ficha, espacios, carta, legales, fotos, eventos,
+   *  copia publicada, idiomas). La mantienen triggers de Postgres (migración 0019): las cachés del
+   *  servidor la comparan para saber si lo que guardan sigue valiendo. No se escribe desde el código. */
+  contentChangedAt: timestamp('content_changed_at', { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   updatedBy: text('updated_by')

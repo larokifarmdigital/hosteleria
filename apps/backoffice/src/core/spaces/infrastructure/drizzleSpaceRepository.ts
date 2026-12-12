@@ -1,4 +1,4 @@
-import { eq, and, ne, asc, count } from 'drizzle-orm';
+import { eq, and, ne, asc, count, inArray } from 'drizzle-orm';
 import { getDb, type Env } from '@/core/shared';
 import { spaces, spaceSchedule, restaurants } from '@/core/shared/infrastructure/drizzle/schema';
 import { SPACE_CONTENT_KEYS, type Space, type SpaceSnapshot, type ScheduleDay } from '../domain/models/space';
@@ -12,17 +12,27 @@ export class DrizzleSpaceRepository implements SpaceRepository {
 
   /** `space_schedule` guarda una fila por turno — las agrupamos por día aquí. */
   private async loadSchedule(spaceId: string): Promise<ScheduleDay[]> {
+    return (await this.loadSchedules([spaceId])).get(spaceId) ?? [];
+  }
+
+  /** Los horarios de varios espacios en una sola consulta. */
+  private async loadSchedules(spaceIds: string[]): Promise<Map<string, ScheduleDay[]>> {
+    const out = new Map<string, ScheduleDay[]>();
+    if (spaceIds.length === 0) return out;
     const rows = await this.db
       .select()
       .from(spaceSchedule)
-      .where(eq(spaceSchedule.spaceId, spaceId))
+      .where(inArray(spaceSchedule.spaceId, spaceIds))
       .orderBy(asc(spaceSchedule.day), asc(spaceSchedule.order));
-    const byDay = new Map<string, ScheduleDay>();
+    const byDay = new Map<string, Map<string, ScheduleDay>>();
     for (const r of rows) {
-      if (!byDay.has(r.day)) byDay.set(r.day, { day: r.day, shifts: [] });
-      byDay.get(r.day)!.shifts.push({ open: r.open, close: r.close });
+      const days = byDay.get(r.spaceId) ?? new Map<string, ScheduleDay>();
+      byDay.set(r.spaceId, days);
+      if (!days.has(r.day)) days.set(r.day, { day: r.day, shifts: [] });
+      days.get(r.day)!.shifts.push({ open: r.open, close: r.close });
     }
-    return [...byDay.values()];
+    for (const [id, days] of byDay) out.set(id, [...days.values()]);
+    return out;
   }
 
   async findById(id: string): Promise<Space | null> {
@@ -40,7 +50,8 @@ export class DrizzleSpaceRepository implements SpaceRepository {
   }
 
   async listByRestaurantSlug(slug: string): Promise<Space[]> {
-    const r = await this.db.query.restaurants.findFirst({ where: eq(restaurants.slug, slug) });
+    // Solo el id: la fila entera lleva la copia publicada (jsonb grande).
+    const [r] = await this.db.select({ id: restaurants.id }).from(restaurants).where(eq(restaurants.slug, slug)).limit(1);
     if (!r) return [];
     return this.listByRestaurantId(r.id);
   }
@@ -50,7 +61,14 @@ export class DrizzleSpaceRepository implements SpaceRepository {
       where: eq(spaces.restaurantId, restaurantId),
       orderBy: [asc(spaces.order)]
     });
-    return Promise.all(rows.map(async row => rowToSpace({ ...row, schedule: await this.loadSchedule(row.id) })));
+    const schedules = await this.loadSchedules(rows.map(r => r.id));
+    return rows.map(row => rowToSpace({ ...row, schedule: schedules.get(row.id) ?? [] }));
+  }
+
+  async listIdsByRestaurantIds(restaurantIds: string[]): Promise<string[]> {
+    if (restaurantIds.length === 0) return [];
+    const rows = await this.db.select({ id: spaces.id }).from(spaces).where(inArray(spaces.restaurantId, restaurantIds));
+    return rows.map(r => r.id);
   }
 
   async countByRestaurant(restaurantId: string): Promise<number> {

@@ -3,7 +3,8 @@ import type { I18nValue } from '@/core/shared/domain';
 
 export interface WineRepository {
   findById(id: string): Promise<Wine | null>;
-  list(filters?: { restaurantSlug?: string; categoryId?: string }): Promise<Wine[]>;
+  /** `spaceIds` evita buscar los espacios por el slug cuando ya se tienen. */
+  list(filters?: { restaurantSlug?: string; spaceIds?: string[]; categoryId?: string }): Promise<Wine[]>;
 
   create(input: Omit<Wine, 'id'>): Promise<Wine>;
   update(id: string, patch: Partial<Wine>, actorId: string): Promise<void>;
@@ -13,6 +14,7 @@ export interface WineRepository {
   reorderCategories(ids: string[]): Promise<void>;
 
   listCategories(spaceId?: string): Promise<WineCategory[]>;
+  listCategoriesForSpaces(spaceIds: string[]): Promise<WineCategory[]>;
   findCategoryById(id: string): Promise<WineCategory | null>;
   createCategory(input: { spaceId: string; name: I18nValue; order: number }): Promise<WineCategory>;
 

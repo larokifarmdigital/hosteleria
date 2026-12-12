@@ -2,6 +2,10 @@ import type { Restaurant, RestaurantSnapshot } from '../models/restaurant';
 
 export interface RestaurantRepository {
   findBySlug(slug: string): Promise<Restaurant | null>;
+  /** Solo el id (la fila entera lleva las copias publicadas). */
+  findIdBySlug(slug: string): Promise<string | null>;
+  /** Marca de «algo cambió» del restaurante (`content_changed_at`, la mueven triggers). `null` si no existe. */
+  contentStamp(slug: string): Promise<string | null>;
   findById(id: string): Promise<Restaurant | null>;
 
   /** `null` = admin (sin filtro); `string[]` = ids explícitos del editor. */

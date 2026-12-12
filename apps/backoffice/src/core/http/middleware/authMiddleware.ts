@@ -51,11 +51,11 @@ export function requireRestaurant(paramName = 'slug') {
     if (!slug) throw new HTTPException(400, { message: 'MISSING_SLUG' });
 
     const { restaurantsRepo, usersRepo } = c.get('container').repos;
-    const [r, allowedIds] = await Promise.all([
-      restaurantsRepo.findBySlug(slug),
+    const [id, allowedIds] = await Promise.all([
+      restaurantsRepo.findIdBySlug(slug),
       usersRepo.listRestaurantIds(user.id)
     ]);
-    if (!r || !allowedIds.includes(r.id)) {
+    if (!id || !allowedIds.includes(id)) {
       throw new HTTPException(403, { message: 'RESTAURANT_FORBIDDEN' });
     }
     await next();

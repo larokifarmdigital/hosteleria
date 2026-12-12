@@ -19,17 +19,18 @@ export class GetPendingTasksUseCase {
     const restaurant = await this.restaurants.findBySlug(slug);
     if (!restaurant) throw new RestaurantNotFoundError(slug);
 
-    const [spaces, dishes, wines, legalPages, media] = await Promise.all([
+    const [spaces, legalPages, media] = await Promise.all([
       this.spaces.listByRestaurantId(restaurant.id),
-      this.dishes.list({ restaurantSlug: slug }),
-      this.wines.list({ restaurantSlug: slug }),
       this.legalPages.listByRestaurantId(restaurant.id),
-      this.media.list({ restaurantSlug: slug })
+      this.media.list({ restaurantId: restaurant.id })
     ]);
-    const [dishCategories, wineCategories, menuParts] = await Promise.all([
-      Promise.all(spaces.map(s => this.dishes.listCategories(s.id))).then(lists => lists.flat()),
-      Promise.all(spaces.map(s => this.wines.listCategories(s.id))).then(lists => lists.flat()),
-      Promise.all(spaces.map(s => this.dishes.listParts(s.id))).then(lists => lists.flat())
+    const spaceIds = spaces.map(s => s.id);
+    const [dishes, wines, dishCategories, wineCategories, menuParts] = await Promise.all([
+      this.dishes.list({ spaceIds }),
+      this.wines.list({ spaceIds }),
+      this.dishes.listCategoriesForSpaces(spaceIds),
+      this.wines.listCategoriesForSpaces(spaceIds),
+      this.dishes.listPartsForSpaces(spaceIds)
     ]);
 
     return buildPendingTasks({ restaurant, spaces, dishCategories, dishes, wineCategories, wines, menuParts, legalPages, media });

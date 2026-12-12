@@ -8,6 +8,8 @@ export interface SpaceRepository {
   listByRestaurantSlug(slug: string): Promise<Space[]>;
   listByRestaurantId(restaurantId: string): Promise<Space[]>;
   countByRestaurant(restaurantId: string): Promise<number>;
+  /** Solo los ids, para comprobar permisos sin leer espacios ni horarios. */
+  listIdsByRestaurantIds(restaurantIds: string[]): Promise<string[]>;
 
   create(input: {
     restaurantId: string;

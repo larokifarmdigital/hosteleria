@@ -11,6 +11,8 @@ export interface MediaRepository {
   /** Solo subidas confirmadas. */
   list(filters?: {
     restaurantSlug?: string;
+    /** Si ya se tiene, evita buscar el restaurante por el slug. */
+    restaurantId?: string;
     usage?: MediaUsage;
     missingAlt?: boolean;
   }): Promise<MediaAsset[]>;

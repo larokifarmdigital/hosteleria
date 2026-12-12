@@ -1,14 +1,14 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/browser';
 import { useErrorToast } from '../../api/errorHandling';
 import { qk } from '../keys';
 
 /**
- * ¿Enseña la web lo último publicado? Se vuelve a preguntar al terminar cualquier
- * guardado de la pantalla y, mientras la web se está actualizando, cada 15 s.
+ * ¿Enseña la web lo último publicado? Se vuelve a preguntar tras lo que cambia la web
+ * (mutaciones con `meta.changesWeb`) y, mientras la web se está actualizando, cada 15 s.
  */
 export function useSiteStatus(restaurantSlug: string) {
   const query = useQuery({
@@ -19,16 +19,20 @@ export function useSiteStatus(restaurantSlug: string) {
     refetchInterval: q => (q.state.data?.state === 'updating' ? 15_000 : false)
   });
   const { refetch } = query;
-  const saving = useIsMutating() > 0;
-  const wasSaving = useRef(false);
+  // Solo lo que cambia la web (publicar, un evento publicado) la vuelve a preguntar: cada pregunta
+  // monta la web publicada entera, y el guardado automático no la cambia.
+  const qc = useQueryClient();
   useEffect(() => {
-    if (saving) { wasSaving.current = true; return; }
-    if (!wasSaving.current || !restaurantSlug) return;
-    wasSaving.current = false;
-    // El aviso a la web sale al guardar: se espera un momento antes de mirar.
-    const timer = setTimeout(() => { void refetch(); }, 1500);
-    return () => clearTimeout(timer);
-  }, [saving, restaurantSlug, refetch]);
+    if (!restaurantSlug) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const unsubscribe = qc.getMutationCache().subscribe(event => {
+      if (event.type !== 'updated' || event.mutation.state.status !== 'success' || !event.mutation.meta?.changesWeb) return;
+      // El aviso a la web sale al guardar: se espera un momento antes de mirar.
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => { void refetch(); }, 1500);
+    });
+    return () => { unsubscribe(); if (timer) clearTimeout(timer); };
+  }, [qc, restaurantSlug, refetch]);
   return query;
 }
 

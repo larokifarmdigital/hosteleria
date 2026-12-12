@@ -7,7 +7,7 @@ import type { GetPublishedSiteUseCase } from './getPublishedSiteUseCase';
 export class GetSiteStatusUseCase {
   constructor(
     private readonly restaurants: RestaurantRepository,
-    private readonly publishedSite: GetPublishedSiteUseCase,
+    private readonly publishedSite: Pick<GetPublishedSiteUseCase, 'execute'>,
     private readonly probe: SiteProbe
   ) {}
 

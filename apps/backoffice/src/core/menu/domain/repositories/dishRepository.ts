@@ -6,6 +6,8 @@ export interface DishRepository {
   /** `missingLocale` filtra los que NO tienen `name` en ese código ISO. */
   list(filters?: {
     restaurantSlug?: string;
+    /** Evita buscar los espacios por el slug cuando ya se tienen. */
+    spaceIds?: string[];
     categoryId?: string;
     missingLocale?: string;
     /** Sin `kind` salen platos y bebidas. */
@@ -20,6 +22,8 @@ export interface DishRepository {
   reorderCategories(ids: string[]): Promise<void>;
 
   listCategories(spaceId?: string, kind?: DishKind): Promise<DishCategory[]>;
+  /** Las de varios espacios en una sola consulta (orden: espacio y luego `order`). */
+  listCategoriesForSpaces(spaceIds: string[]): Promise<DishCategory[]>;
   findCategoryById(id: string): Promise<DishCategory | null>;
 
   createCategory(input: { spaceId: string; name: I18nValue; order: number; kind?: DishKind; partId?: string | null }): Promise<DishCategory>;
@@ -34,6 +38,7 @@ export interface DishRepository {
   deleteKind(spaceId: string, kind: 'dish' | 'drink'): Promise<void>;
 
   listParts(spaceId?: string): Promise<MenuPart[]>;
+  listPartsForSpaces(spaceIds: string[]): Promise<MenuPart[]>;
   findPartById(id: string): Promise<MenuPart | null>;
   createPart(input: { spaceId: string; name: I18nValue; order: number }): Promise<MenuPart>;
   updatePart(id: string, patch: { name?: I18nValue }): Promise<void>;

@@ -19,17 +19,18 @@ export class SiteSourcesLoader {
   ) {}
 
   async load(restaurant: Restaurant): Promise<PublishedSiteSources> {
-    const [spaces, dishes, wines, legalPages, languages] = await Promise.all([
+    const [spaces, legalPages, languages] = await Promise.all([
       this.spaces.listByRestaurantId(restaurant.id),
-      this.dishes.list({ restaurantSlug: restaurant.slug }),
-      this.wines.list({ restaurantSlug: restaurant.slug }),
       this.legalPages.listByRestaurantId(restaurant.id),
       this.languages.list()
     ]);
-    const [dishCategories, wineCategories, menuParts] = await Promise.all([
-      Promise.all(spaces.map(s => this.dishes.listCategories(s.id))).then(lists => lists.flat()),
-      Promise.all(spaces.map(s => this.wines.listCategories(s.id))).then(lists => lists.flat()),
-      Promise.all(spaces.map(s => this.dishes.listParts(s.id))).then(lists => lists.flat())
+    const spaceIds = spaces.map(s => s.id);
+    const [dishes, wines, dishCategories, wineCategories, menuParts] = await Promise.all([
+      this.dishes.list({ spaceIds }),
+      this.wines.list({ spaceIds }),
+      this.dishes.listCategoriesForSpaces(spaceIds),
+      this.wines.listCategoriesForSpaces(spaceIds),
+      this.dishes.listPartsForSpaces(spaceIds)
     ]);
     return { restaurant, spaces, dishCategories, dishes, wineCategories, wines, menuParts, legalPages, languages };
   }

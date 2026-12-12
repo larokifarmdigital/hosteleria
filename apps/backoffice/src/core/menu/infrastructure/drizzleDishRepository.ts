@@ -17,17 +17,19 @@ export class DrizzleDishRepository implements DishRepository {
 
   async list(filters?: {
     restaurantSlug?: string;
+    spaceIds?: string[];
     categoryId?: string;
     missingLocale?: string;
     kind?: DishKind;
   }): Promise<Dish[]> {
     // El filtro público es por slug, pero `dishes` solo guarda `spaceId` —
     // resolvemos slug → spaceIds primero (bail-out si el restaurant no existe).
-    let spaceIdsFilter: string[] | null = null;
-    if (filters?.restaurantSlug) {
-      const r = await this.db.query.restaurants.findFirst({
-        where: eq(restaurants.slug, filters.restaurantSlug)
-      });
+    let spaceIdsFilter: string[] | null = filters?.spaceIds ?? null;
+    if (spaceIdsFilter && spaceIdsFilter.length === 0) return [];
+    if (!spaceIdsFilter && filters?.restaurantSlug) {
+      // Solo el id: la fila entera lleva la copia publicada (jsonb grande).
+      const [r] = await this.db.select({ id: restaurants.id }).from(restaurants)
+        .where(eq(restaurants.slug, filters.restaurantSlug)).limit(1);
       if (!r) return [];
       const sRows = await this.db
         .select({ id: spaces.id })
@@ -119,6 +121,12 @@ export class DrizzleDishRepository implements DishRepository {
     return rows.map(rowToDishCategory);
   }
 
+  async listCategoriesForSpaces(spaceIds: string[]): Promise<DishCategory[]> {
+    if (spaceIds.length === 0) return [];
+    const rows = await this.db.select().from(dishCategories).where(inArray(dishCategories.spaceId, spaceIds));
+    return bySpaceOrder(rows.map(rowToDishCategory), spaceIds);
+  }
+
   async findCategoryById(id: string): Promise<DishCategory | null> {
     const [row] = await this.db.select().from(dishCategories).where(eq(dishCategories.id, id)).limit(1);
     return row ? rowToDishCategory(row) : null;
@@ -163,6 +171,12 @@ export class DrizzleDishRepository implements DishRepository {
       .where(spaceId ? eq(menuParts.spaceId, spaceId) : undefined)
       .orderBy(asc(menuParts.order));
     return rows.map(rowToMenuPart);
+  }
+
+  async listPartsForSpaces(spaceIds: string[]): Promise<MenuPart[]> {
+    if (spaceIds.length === 0) return [];
+    const rows = await this.db.select().from(menuParts).where(inArray(menuParts.spaceId, spaceIds));
+    return bySpaceOrder(rows.map(rowToMenuPart), spaceIds);
   }
 
   async findPartById(id: string): Promise<MenuPart | null> {
@@ -212,4 +226,10 @@ export class DrizzleDishRepository implements DishRepository {
       await this.db.insert(dishes).values({ id: d.id, ...values }).onConflictDoUpdate({ target: dishes.id, set: values });
     }
   }
+}
+
+/** Varias filas de varios espacios en una consulta, en el orden de `spaceIds`, luego por `order` y, en empate, por id. */
+function bySpaceOrder<T extends { id: string; spaceId: string; order: number }>(rows: T[], spaceIds: string[]): T[] {
+  const at = new Map(spaceIds.map((id, i) => [id, i]));
+  return [...rows].sort((a, b) => (at.get(a.spaceId)! - at.get(b.spaceId)!) || (a.order - b.order) || a.id.localeCompare(b.id));
 }

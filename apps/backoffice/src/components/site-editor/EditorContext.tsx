@@ -4,11 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useSearchParams } from 'next/navigation';
 import { FormProvider, useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
 import type { Restaurant, Space } from '@hosteleria/api-client';
 import { useTranslationStatus } from '@/lib/forms/useTranslationStatus';
 import { useUnsavedChangesWarning } from '@/lib/forms/useUnsavedChangesWarning';
-import { qk } from '@/lib/query/keys';
 import { usePatchRestaurant, usePatchSpace } from '@/lib/query/hooks';
 import * as restaurantForm from '@/app/(app)/restaurants/[slug]/form/model';
 import * as spaceForm from './spaceForm';
@@ -156,7 +154,6 @@ function focusLater<T extends Record<string, unknown>>(form: UseFormReturn<T>, p
 
 function RestaurantDraftHost({ children }: { children: React.ReactNode }) {
   const { restaurant, locales, localeNames, goTo, setLocale } = useEditor();
-  const qc = useQueryClient();
   const form = useForm<restaurantForm.FormValues>({
     resolver: zodResolver(restaurantForm.schema),
     defaultValues: restaurantForm.toForm(restaurant),
@@ -170,8 +167,8 @@ function RestaurantDraftHost({ children }: { children: React.ReactNode }) {
   const autosave = useAutosave({
     form,
     save: async values => {
+      // Las tareas pendientes las vuelve a pedir la caché de mutaciones al acabar la racha de guardados.
       await patch.mutateAsync(restaurantForm.toPatch(values, current.current));
-      void qc.invalidateQueries({ queryKey: qk.pendingTasks.all });
     }
   });
 
@@ -200,7 +197,6 @@ function RestaurantDraftHost({ children }: { children: React.ReactNode }) {
 
 function SpaceDraftHost({ space, children }: { space: Space; children: React.ReactNode }) {
   const { restaurant, locales, localeNames, goTo, setLocale } = useEditor();
-  const qc = useQueryClient();
   const form = useForm<spaceForm.SpaceFormValues>({
     resolver: zodResolver(spaceForm.schema),
     defaultValues: spaceForm.toForm(space, locales),
@@ -213,8 +209,8 @@ function SpaceDraftHost({ space, children }: { space: Space; children: React.Rea
   const autosave = useAutosave({
     form,
     save: async values => {
+      // Las tareas pendientes las vuelve a pedir la caché de mutaciones al acabar la racha de guardados.
       await patch.mutateAsync(spaceForm.toPatch(values, current.current));
-      void qc.invalidateQueries({ queryKey: qk.pendingTasks.all });
     }
   });
 

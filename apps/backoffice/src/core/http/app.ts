@@ -63,6 +63,8 @@ export function createApp(options: AppOptions = {}) {
     bucket: 'global',
     limit: 100,
     windowSeconds: 60,
+    // En memoria: escribir en Neon en cada petición era la consulta que más se repetía.
+    store: 'memory',
     keyFn: (c) => {
       const user = c.get('user');
       return user ? `user:${user.id}` : getClientIp(c);

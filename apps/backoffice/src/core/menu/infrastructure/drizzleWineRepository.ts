@@ -15,12 +15,13 @@ export class DrizzleWineRepository implements WineRepository {
     return row ? rowToWine(row) : null;
   }
 
-  async list(filters?: { restaurantSlug?: string; categoryId?: string }): Promise<Wine[]> {
-    let spaceIdsFilter: string[] | null = null;
-    if (filters?.restaurantSlug) {
-      const r = await this.db.query.restaurants.findFirst({
-        where: eq(restaurants.slug, filters.restaurantSlug)
-      });
+  async list(filters?: { restaurantSlug?: string; spaceIds?: string[]; categoryId?: string }): Promise<Wine[]> {
+    let spaceIdsFilter: string[] | null = filters?.spaceIds ?? null;
+    if (spaceIdsFilter && spaceIdsFilter.length === 0) return [];
+    if (!spaceIdsFilter && filters?.restaurantSlug) {
+      // Solo el id: la fila entera lleva la copia publicada (jsonb grande).
+      const [r] = await this.db.select({ id: restaurants.id }).from(restaurants)
+        .where(eq(restaurants.slug, filters.restaurantSlug)).limit(1);
       if (!r) return [];
       const sRows = await this.db
         .select({ id: spaces.id })
@@ -98,6 +99,12 @@ export class DrizzleWineRepository implements WineRepository {
     return rows.map(rowToWineCategory);
   }
 
+  async listCategoriesForSpaces(spaceIds: string[]): Promise<WineCategory[]> {
+    if (spaceIds.length === 0) return [];
+    const rows = await this.db.select().from(wineCategories).where(inArray(wineCategories.spaceId, spaceIds));
+    return bySpaceOrder(rows.map(rowToWineCategory), spaceIds);
+  }
+
   async findCategoryById(id: string): Promise<WineCategory | null> {
     const row = await this.db.query.wineCategories.findFirst({ where: eq(wineCategories.id, id) });
     return row ? rowToWineCategory(row) : null;
@@ -151,4 +158,10 @@ export class DrizzleWineRepository implements WineRepository {
       await this.db.insert(wines).values({ id: w.id, ...values }).onConflictDoUpdate({ target: wines.id, set: values });
     }
   }
+}
+
+/** Varias filas de varios espacios en una consulta, en el orden de `spaceIds`, luego por `order` y, en empate, por id. */
+function bySpaceOrder<T extends { id: string; spaceId: string; order: number }>(rows: T[], spaceIds: string[]): T[] {
+  const at = new Map(spaceIds.map((id, i) => [id, i]));
+  return [...rows].sort((a, b) => (at.get(a.spaceId)! - at.get(b.spaceId)!) || (a.order - b.order) || a.id.localeCompare(b.id));
 }

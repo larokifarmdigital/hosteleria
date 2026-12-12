@@ -70,6 +70,16 @@ export class DrizzleRestaurantRepository implements RestaurantRepository {
     return row ? rowToRestaurant(row) : null;
   }
 
+  async findIdBySlug(slug: string): Promise<string | null> {
+    const [row] = await this.db.select({ id: restaurants.id }).from(restaurants).where(eq(restaurants.slug, slug)).limit(1);
+    return row?.id ?? null;
+  }
+
+  async contentStamp(slug: string): Promise<string | null> {
+    const [row] = await this.db.select({ at: restaurants.contentChangedAt }).from(restaurants).where(eq(restaurants.slug, slug)).limit(1);
+    return row ? row.at.toISOString() : null;
+  }
+
   async findById(id: string): Promise<Restaurant | null> {
     const result = await this.db.execute(this.buildSelectQuery(sql`WHERE r.id = ${id}`));
     const row = (result as any).rows[0] as RestaurantRow | undefined;
@@ -95,7 +105,7 @@ export class DrizzleRestaurantRepository implements RestaurantRepository {
     defaultLocaleId: string;
     activeLocaleIds: string[];
   }): Promise<Restaurant> {
-    const existing = await this.db.query.restaurants.findFirst({ where: eq(restaurants.slug, input.slug) });
+    const [existing] = await this.db.select({ id: restaurants.id }).from(restaurants).where(eq(restaurants.slug, input.slug)).limit(1);
     if (existing) throw new SlugTakenError(input.slug);
 
     // Invariante del dominio: el default siempre está en los activos.
