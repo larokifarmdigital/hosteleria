@@ -118,7 +118,7 @@ if (drinkGroups.length) partsList.push({ key: 'bebidas', label: drinksTitle, eye
       <div class:list={['grid gap-6 items-stretch', photos.length > 0 && 'min-[1061px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]']}>
         <article class='moulding moulding-light flex flex-col rounded-[var(--radius-card)] bg-surface text-ink shadow-[0_30px_60px_-30px_rgb(0_0_0/0.55)] p-[clamp(28px,3.8vw,52px)]'>
           <p class='pill self-start bg-warm-soft text-accent'>{c.menuToday}</p>
-          <h3 class='mt-5 font-serif font-semibold text-ink text-[clamp(34px,3.4vw,48px)] leading-[1.06]'>{featured.name}</h3>
+          <h3 class='mt-5 font-serif font-semibold text-ink text-[clamp(30px,3vw,42px)] leading-[1.06]'>{featured.name}</h3>
           <div class='mt-6 pt-6 border-t border-line-strong flex flex-wrap items-end justify-between gap-x-8 gap-y-4'>
             <p class='max-w-[40ch] text-ink-soft text-[16.5px] leading-[1.6]'>{featured.note || c.menuChanges}</p>
             <p class='flex items-baseline gap-2'>
@@ -182,7 +182,7 @@ if (drinkGroups.length) partsList.push({ key: 'bebidas', label: drinksTitle, eye
     {partsList.length > 0 && (
       <div id='carta' data-scroll-anchor class:list={['scroll-mt-[calc(var(--nav-h)+16px)] moulding moulding-light rounded-[var(--radius-lg)] bg-surface text-ink p-[clamp(24px,4vw,56px)] [--mould-inset:14px]', featured && 'mt-[clamp(48px,7vw,88px)]']}>
         <div class='flex flex-wrap items-end justify-between gap-x-10 gap-y-6'>
-          <h3 class='font-serif font-semibold text-ink text-[clamp(32px,3.2vw,44px)] leading-[1.06]'>{c.navMenu}</h3>
+          <h3 class='font-serif font-semibold text-ink text-[clamp(28px,2.8vw,38px)] leading-[1.06]'>{c.navMenu}</h3>
           {partsList.length > 1 && (
             <div role='tablist' aria-label={c.menuParts} hidden data-tabs class='inline-flex flex-wrap gap-1 rounded-full border border-line bg-surface p-1.5'>
               {partsList.map((p, i) => (
@@ -239,7 +239,7 @@ if (drinkGroups.length) partsList.push({ key: 'bebidas', label: drinksTitle, eye
                   aria-labelledby={cat.id}
                   class='menu-cat'
                 >
-                  <h4 id={cat.id} class:list={['cat-title font-serif font-semibold text-accent text-[28px] leading-tight border-b border-line-strong pb-3', p.cats.length === 1 && partsList.length > 1 && 'sr-only']}>{cat.name}</h4>
+                  <h4 id={cat.id} class:list={['cat-title font-serif font-semibold text-accent text-[25px] leading-tight border-b border-line-strong pb-3', p.cats.length === 1 && partsList.length > 1 && 'sr-only']}>{cat.name}</h4>
                   {p.kind === 'wine' ? (
                     <table class='mt-2 w-full border-collapse text-left'>
                       <thead>

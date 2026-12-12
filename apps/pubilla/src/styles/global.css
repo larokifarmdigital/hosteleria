@@ -1,5 +1,7 @@
-@import "@fontsource-variable/cormorant-garamond/wght.css";
-@import "@fontsource-variable/cormorant-garamond/wght-italic.css";
+@import "@fontsource/dm-serif-display/latin-400.css";
+@import "@fontsource/dm-serif-display/latin-400-italic.css";
+@import "@fontsource/dm-serif-display/latin-ext-400.css";
+@import "@fontsource/dm-serif-display/latin-ext-400-italic.css";
 @import "@fontsource/libre-baskerville/latin-400.css";
 @import "@fontsource/libre-baskerville/latin-700.css";
 /* Solo latín y latín ampliado: el resto de subconjuntos de Onest (símbolos, cirílico…) se descargaba sin usarse. */
@@ -57,7 +59,7 @@
   --wa-outline-hover: rgb(18 53 102 / 0.7);
 
   /* `serif` conserva el nombre por el paquete UI: aquí es la de titulares. */
-  --font-serif: 'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, serif;
+  --font-serif: 'DM Serif Display', Georgia, serif;
   --font-accent: 'Libre Baskerville', Georgia, serif;
   --font-sans: 'Onest Variable', 'Onest', system-ui, sans-serif;
 }
@@ -108,7 +110,9 @@
 
   h1, h2, h3 { text-wrap: balance; }
   h1, h2, h3, h4 { font-weight: 600; }
-  /* Solo Cormorant tiene cursiva real; en Onest lo destacado va en color. */
+  /* DM Serif Display solo tiene un peso: sin negrita sintética. */
+  html { font-synthesis-weight: none; }
+  /* Solo la letra de titulares tiene cursiva real; en Onest lo destacado va en color. */
   em, i { font-style: normal; }
   :is(.font-serif, .h-section, h1, h2) :is(em, i) { font-style: italic; }
   p { text-wrap: pretty; }
@@ -125,27 +129,9 @@
   [tabindex='-1']:focus { outline: none; }
 }
 
-#top :focus-visible,
 .tiles-blue :focus-visible,
 .on-dark :focus-visible,
 #nav:not([data-scrolled='true']) :focus-visible { outline-color: var(--color-warm-soft); }
-
-#top::after {
-  content: '';
-  position: absolute;
-  inset: calc(var(--nav-h) + 14px) clamp(12px, 2vw, 22px) clamp(12px, 2vw, 22px);
-  z-index: 1;
-  border: 1px solid rgb(244 236 220 / 0.38);
-  border-radius: 28px;
-  pointer-events: none;
-}
-
-/* Móvil: el velo diagonal dejaba sin contraste la mitad derecha del texto del hero. */
-@media (max-width: 960px) {
-  #top > [data-hero-veil] {
-    background-image: linear-gradient(to top, rgb(10 22 44 / 0.78), rgb(10 22 44 / 0.62) 50%, rgb(10 22 44 / 0.5));
-  }
-}
 
 @layer components {
   .section-y { padding-block: var(--section-y); }
@@ -168,9 +154,9 @@
     background: var(--color-cream);
     color: var(--color-rotulo);
     font-family: var(--font-serif);
-    font-weight: 700;
-    font-size: clamp(17px, 1.5vw, 20px);
-    letter-spacing: 0.14em;
+    font-weight: 400;
+    font-size: clamp(16px, 1.4vw, 19px);
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     line-height: 1;
     box-shadow:
@@ -199,10 +185,10 @@
 
   .h-section {
     font-family: var(--font-serif);
-    font-weight: 600;
-    line-height: 1.06;
-    letter-spacing: -0.005em;
-    font-size: clamp(40px, 5.2vw, 70px);
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    font-size: clamp(34px, 4.4vw, 58px);
     padding-bottom: 0.04em;
     color: var(--color-ink);
   }

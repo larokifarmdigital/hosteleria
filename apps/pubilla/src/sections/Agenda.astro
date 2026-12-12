@@ -13,6 +13,8 @@ import { img } from '../lib/content';
 import { responsive } from '../lib/images';
 import { copyFor } from '../lib/copy';
 import CtaButton from '../components/CtaButton.astro';
+import Icon from '../components/Icon.astro';
+import clockIcon from '../assets/icons/clock.svg?raw';
 
 interface Props {
   events: Evento[];
@@ -52,7 +54,7 @@ const items = (
 ).filter(e => e.title);
 
 // «mié · 21:00–23:30» o «vie · 9 dic – 12 dic · Todo el día».
-const when = (e: (typeof items)[number]) => [e.date.weekday, e.days, e.hours].filter(Boolean).join(' · ');
+const when = (e: (typeof items)[number]) => [e.days, e.hours].filter(Boolean).join(' · ');
 ---
 
 {
@@ -66,25 +68,30 @@ const when = (e: (typeof items)[number]) => [e.date.weekday, e.days, e.hours].fi
 
         <ol class='agenda-grid m-0 grid list-none gap-6 p-0'>
           {items.map(e => (
-            <li data-event-end={e.end} aria-labelledby={`agenda-${e.id}`} class='relative flex flex-col overflow-clip rounded-[var(--radius-card)] bg-blau text-white'>
-              <span aria-hidden='true' class='agenda-mould'></span>
+            <li data-event-end={e.end} aria-labelledby={`agenda-${e.id}`} class='agenda-card relative flex flex-col rounded-[var(--radius-card)] bg-surface border border-line'>
               {e.photo && (
-                <div class='relative px-3 pt-3'>
-                  <img src={e.photo.src} srcset={e.photo.srcset} sizes={e.photo.sizes} width={e.photo.width} height={e.photo.height} alt={e.photoAlt} class='aspect-[4/3] w-full rounded-[16px] object-cover' loading='lazy' decoding='async' />
+                <div class='relative p-2.5'>
+                  <img src={e.photo.src} srcset={e.photo.srcset} sizes={e.photo.sizes} width={e.photo.width} height={e.photo.height} alt={e.photoAlt} class='aspect-[16/10] w-full rounded-[16px] object-cover' loading='lazy' decoding='async' />
                 </div>
               )}
-              <div class='relative flex flex-1 flex-col px-7 pb-8 pt-6'>
-                <time datetime={e.datetime} class='agenda-plaque self-start'>
-                  <span class='font-accent text-[22px] leading-none tabular-nums'>{e.date.day}</span>
-                  <span class='font-accent text-[12px] uppercase leading-none tracking-[0.14em]'>{e.date.month}</span>
+              <div class:list={['relative flex flex-1 flex-col px-7 pb-7', e.photo ? 'pt-14' : 'pt-7']}>
+                <!-- Hoja de calendario: mes en la banda roja del rótulo, día en grande. -->
+                <time datetime={e.datetime} class:list={['agenda-leaf', e.photo && 'absolute left-7 top-0 -translate-y-[62%]']}>
+                  <span class='block bg-rotulo text-white font-accent text-[11px] uppercase tracking-[0.16em] py-1.5'>{e.date.month}</span>
+                  <span class='block font-accent text-blau text-[32px] leading-none pt-3 [font-variant-numeric:lining-nums_tabular-nums]'>{e.date.day}</span>
+                  <span class='block mt-1.5 pb-2.5 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-muted'>{e.date.weekday}</span>
                 </time>
-                <p class='mt-5 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#ffb8a8]'>{when(e)}</p>
-                <h3 id={`agenda-${e.id}`} class='mt-3 line-clamp-3 font-serif text-[30px] font-semibold leading-[1.1] text-white [overflow-wrap:anywhere]'>{e.title}</h3>
-                {e.space && <p class='mt-2 text-[14px] font-semibold text-cream'>{e.space}</p>}
-                {e.text && <p class='mt-3 line-clamp-3 text-[16px] leading-[1.6] text-white/85'>{e.text}</p>}
+                {when(e) && (
+                  <p class:list={['flex items-center gap-2 text-[14px] font-semibold text-accent tabular-nums', !e.photo && 'mt-5']}>
+                    <Icon svg={clockIcon} size={17} class='shrink-0' />{when(e)}
+                  </p>
+                )}
+                <h3 id={`agenda-${e.id}`} class='mt-2.5 line-clamp-3 font-serif text-[26px] font-semibold leading-[1.12] text-ink [overflow-wrap:anywhere]'>{e.title}</h3>
+                {e.space && <p class='mt-3'><span class='inline-flex items-center min-h-[30px] px-3 rounded-full bg-warm-soft text-accent text-[13.5px] font-semibold'>{e.space}</span></p>}
+                {e.text && <p class='mt-3 line-clamp-3 text-[16px] leading-[1.6] text-ink-soft'>{e.text}</p>}
                 {e.button && (
                   <div class='mt-auto pt-6'>
-                    <CtaButton href={e.button.href} variant='onDark' {...(e.button.external ? { target: '_blank', rel: 'noopener' } : {})}>
+                    <CtaButton href={e.button.href} variant='primary' {...(e.button.external ? { target: '_blank', rel: 'noopener' } : {})}>
                       {e.button.label}
                       <span class='sr-only'>: {e.title}{e.button.external ? ` ${c.newTab}` : ''}</span>
                     </CtaButton>
@@ -103,12 +110,11 @@ const when = (e: (typeof items)[number]) => [e.date.weekday, e.days, e.hours].fi
 <style>
   /* Columnas de 340 px como mínimo: con uno o dos eventos la tarjeta no se estira. */
   .agenda-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
-  /* Moldura de la puerta: una línea crema dentro del borde. */
-  .agenda-mould { position: absolute; inset: 8px; border: 1px solid rgb(244 236 220 / 0.28); border-radius: calc(var(--radius-card) - 6px); pointer-events: none; }
-  /* Placa del rótulo: crema, letras rojas y doble filete. */
-  .agenda-plaque {
-    display: inline-flex; align-items: baseline; gap: 8px; padding: 8px 14px 7px;
-    background: var(--color-cream); color: var(--color-rotulo); border-radius: 4px;
-    box-shadow: inset 0 0 0 2px var(--color-cream), inset 0 0 0 3px rgb(179 38 30 / 0.45);
+  .agenda-card { box-shadow: 0 1px 0 rgb(16 44 82 / 0.04), 0 22px 44px -30px rgb(16 44 82 / 0.45); }
+  /* Hoja de calendario con el doble filete de la placa del rótulo. */
+  .agenda-leaf {
+    display: block; width: 84px; overflow: clip; text-align: center;
+    background: var(--color-cream); border-radius: 10px;
+    box-shadow: 0 0 0 4px var(--color-surface), 0 14px 28px -14px rgb(16 44 82 / 0.55);
   }
 </style>

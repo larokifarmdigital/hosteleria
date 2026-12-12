@@ -126,8 +126,8 @@ const legalCls =
           )}
           {waHref && whatsappRaw && (
             <li>
-              <a href={waHref} target='_blank' rel='noopener' class={contactCls}>
-                <Icon svg={whatsappIcon} size={18} class={contactIconCls} />WhatsApp · {whatsappRaw}
+              <a href={waHref} target='_blank' rel='noopener' class:list={[contactCls, 'tabular-nums']}>
+                <Icon svg={whatsappIcon} size={18} class={contactIconCls} /><span class='sr-only'>WhatsApp: </span>{whatsappRaw}
               </a>
             </li>
           )}

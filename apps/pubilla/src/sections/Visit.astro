@@ -35,91 +35,104 @@ const payments = (restaurant.formasPago ?? []).map(p => paymentLabel(p, locale))
 
 if (!mapSrc && blocks.length === 0 && !dir.calle) return null;
 const coverImage = restaurant.sobreImagenes?.[0] ?? espacio?.galeria?.[0];
-const cover = coverImage ? await responsive(img.url(coverImage), '(min-width: 961px) 100vw, 100vw') : undefined;
+const cover = coverImage ? await responsive(img.url(coverImage), '(min-width: 961px) 50vw, 100vw') : undefined;
 ---
 
-<section id='visit' aria-labelledby='visit-title' class='relative isolate bg-surface-2'>
-  {mapSrc && (
-    <!-- Fuera del Tab: un iframe de otro origen no deja marcar el foco; «Cómo llegar» cubre el acceso. -->
-    <!-- El mapa de Google pesa ~450 KB de JS: se carga solo al pedirlo. -->
-    <div class='map-wrap relative overflow-clip h-[380px] min-[961px]:absolute min-[961px]:inset-0 min-[961px]:h-auto' data-map-wrap tabindex='-1' aria-label={`${c.mapTitle}${area ? `, ${area}` : ''}`}>
-      <div class='map-placeholder absolute inset-0 grid place-items-center min-[961px]:justify-end min-[961px]:pr-[12%]' data-map-placeholder>
-        {cover && <img src={cover.src} srcset={cover.srcset} sizes={cover.sizes} width={cover.width} height={cover.height} alt='' loading='lazy' decoding='async' class='absolute inset-0 w-full h-full object-cover' />}
-        {cover && <span aria-hidden='true' class='absolute inset-0 bg-[linear-gradient(100deg,rgb(16_44_82/0.88),rgb(16_44_82/0.6)_55%,rgb(16_44_82/0.45))]'></span>}
-        <button type='button' class='relative inline-flex min-h-12 items-center gap-2 rounded-full bg-surface border border-line-strong px-6 font-semibold text-ink shadow-[var(--shadow-card-lift)] cursor-pointer transition-[border-color,color,transform] duration-200 hover:border-accent hover:text-accent active:scale-[0.97]' data-map-load>
-          <Icon svg={mapPinIcon} size={20} class='text-accent' />
-          {c.showMap}
-        </button>
-      </div>
-      <template data-map-template>
-        <iframe
-          src={mapSrc}
-          title={`${c.mapTitle}${area ? `, ${area}` : ''}`}
-          tabindex='-1'
-          referrerpolicy='no-referrer-when-downgrade'
-          class='block w-full h-full border-0 [filter:grayscale(0.35)_contrast(0.95)]'
-        ></iframe>
-      </template>
-    </div>
-  )}
+<section id='visit' aria-labelledby='visit-title' class='section-y px-(--gap) tiles'>
+  <div class='mx-auto max-w-[var(--max)]'>
+    <header class='mb-[clamp(32px,4vw,56px)] max-w-[720px]'>
+      <p class='eyebrow mb-4'>{c.visitEyebrow}</p>
+      <h2 id='visit-title' class='h-section'>{c.visitTitle}</h2>
+      {dir.calle && (
+        <p class='mt-5 flex items-start gap-3 text-ink-soft text-[17px] leading-[1.5]'>
+          <Icon svg={mapPinIcon} size={20} class='text-accent mt-0.5 shrink-0' />
+          <span>
+            <span class='sr-only'>{c.addressTitle}: </span>
+            <span class='text-ink font-semibold'>{dir.calle}</span>, {[dir.codigoPostal, dir.ciudad].filter(Boolean).join(' ')}
+            {dir.barrio && <> · {dir.barrio}</>}
+          </span>
+        </p>
+      )}
+    </header>
 
-  <div class='relative px-(--gap) py-[clamp(40px,10vh,120px)] min-[961px]:pointer-events-none'>
-    <div class='mx-auto max-w-[var(--max)]'>
-      <article class='min-[961px]:pointer-events-auto w-full max-w-[500px] rounded-[var(--radius-lg)] bg-surface shadow-[var(--shadow-card-lift)] p-[clamp(24px,3vw,44px)]'>
-        <p class='eyebrow mb-3'>{c.visitEyebrow}</p>
-        <h2 id='visit-title' class='font-serif text-ink text-[clamp(34px,3.4vw,46px)] leading-[1.08] mb-6'>{c.visitTitle}</h2>
-
-        {dir.calle && (
-          <p class='flex items-start gap-3 text-ink-soft text-[16px] leading-[1.5] mb-5'>
-            <Icon svg={mapPinIcon} size={20} class='text-accent mt-0.5 shrink-0' />
-            <span>
-              <span class='sr-only'>{c.addressTitle}: </span>
-              {dir.calle}, {[dir.codigoPostal, dir.ciudad].filter(Boolean).join(' ')}
-              {dir.barrio && <span class='block text-muted'>{dir.barrio}</span>}
-            </span>
-          </p>
-        )}
-
+    <div class='grid items-start gap-[clamp(24px,3vw,44px)] min-[961px]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]'>
+      <!-- Horarios: hoy en grande y la semana debajo -->
+      <div class='grid gap-8'>
         {blocks.map((block) => (
-          <div class='mb-6' data-hours-key={block.key}>
-            <div class='flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-2 min-h-[32px]'>
-              <h3 class='label'>{block.label}</h3>
-              <p data-open-status class='status-badge'>
-                <span class='status-dot' aria-hidden='true'></span>
-                <span class='font-semibold' data-status-label></span>
-                <span data-status-detail></span>
-              </p>
+          <div data-hours-key={block.key} class='rounded-[var(--radius-lg)] bg-surface border border-line shadow-[var(--shadow-card)] overflow-clip'>
+            <div class='on-dark moulding relative bg-blau text-white px-[clamp(22px,2.6vw,34px)] py-[clamp(22px,2.4vw,30px)] [--mould-inset:8px]'>
+              <div class='relative flex flex-wrap items-center justify-between gap-3'>
+                <h3 class='font-accent text-[12.5px] uppercase tracking-[0.16em] text-white/85'>{block.label}</h3>
+                <p data-open-status class='status-badge'>
+                  <span class='status-dot' aria-hidden='true'></span>
+                  <span class='font-semibold' data-status-label></span>
+                  <span data-status-detail></span>
+                </p>
+              </div>
+              <p class='relative mt-4 text-white/75 text-[14px] font-semibold uppercase tracking-[0.12em]'>{block.hours.strings.today}</p>
+              <p data-today-hours class='relative mt-1 font-sans font-semibold text-[clamp(24px,2.4vw,32px)] leading-[1.25] [font-variant-numeric:lining-nums_tabular-nums] tracking-[-0.01em]'></p>
             </div>
-            <HoursList hours={block.hours} />
-            {block.facts.length > 0 && (
-              <ul class='mt-4 flex flex-wrap gap-2 list-none'>
-                {block.facts.map((f) => <li class='inline-flex items-center min-h-[36px] px-3.5 rounded-full bg-warm-soft text-ink text-[14px] font-medium'>{f}</li>)}
-              </ul>
-            )}
+            <div class='p-[clamp(14px,1.8vw,22px)]'>
+              <HoursList hours={block.hours} />
+              {block.facts.length > 0 && (
+                <ul class='mt-4 flex flex-wrap gap-2 list-none'>
+                  {block.facts.map((f) => <li class='inline-flex items-center min-h-[36px] px-3.5 rounded-full bg-warm-soft text-ink text-[14px] font-medium'>{f}</li>)}
+                </ul>
+              )}
+            </div>
           </div>
         ))}
+      </div>
 
-        <div class='flex flex-wrap gap-3'>
-          {mapsUrl && (
-            <CtaButton href={mapsUrl} target='_blank' rel='noopener' class='max-[480px]:w-full'>
-              {c.directions}
-            </CtaButton>
-          )}
-          {phone && (
-            <a
-              href={telHref(phone)}
-              class='inline-flex items-center gap-2 min-h-[48px] px-5 rounded-full border border-line-strong text-ink font-semibold text-[15.5px] tabular-nums cursor-pointer transition-[background-color,border-color,transform] duration-200 hover:border-accent hover:text-accent active:scale-[0.97] max-[480px]:w-full max-[480px]:justify-center'
-            >
-              <Icon svg={phoneIcon} size={18} />
-              <span class='sr-only'>{c.phoneTitle}: </span>{phone}
-            </a>
-          )}
-        </div>
-        {payments.length > 0 && (
-          <p class='mt-5 text-ink-soft text-[14.5px] leading-[1.55]'><span class='font-semibold text-ink'>{c.payLabel}:</span> {payments.join(' · ')}</p>
+      <!-- Mapa y cómo llegar -->
+      <div class='grid gap-5'>
+        {mapSrc && (
+          <!-- Fuera del Tab: un iframe de otro origen no deja marcar el foco; «Cómo llegar» cubre el acceso. -->
+          <!-- El mapa de Google pesa ~450 KB de JS: se carga solo al pedirlo. -->
+          <div class='map-wrap moulding relative overflow-clip rounded-[var(--radius-lg)] aspect-[4/3] max-[600px]:aspect-[4/4] shadow-[var(--shadow-card-lift)] [--mould-inset:12px]' data-map-wrap tabindex='-1' aria-label={`${c.mapTitle}${area ? `, ${area}` : ''}`}>
+            <div class='map-placeholder absolute inset-0 grid place-items-center' data-map-placeholder>
+              {cover && <img src={cover.src} srcset={cover.srcset} sizes={cover.sizes} width={cover.width} height={cover.height} alt='' loading='lazy' decoding='async' class='absolute inset-0 w-full h-full object-cover' />}
+              {cover && <span aria-hidden='true' class='absolute inset-0 bg-[rgb(16_44_82/0.45)]'></span>}
+              <button type='button' class='relative z-[2] inline-flex min-h-12 items-center gap-2 rounded-full bg-surface border border-line-strong px-6 font-semibold text-ink shadow-[var(--shadow-card-lift)] cursor-pointer transition-[border-color,color,transform] duration-200 hover:border-accent hover:text-accent active:scale-[0.97]' data-map-load>
+                <Icon svg={mapPinIcon} size={20} class='text-accent' />
+                {c.showMap}
+              </button>
+            </div>
+            <template data-map-template>
+              <iframe
+                src={mapSrc}
+                title={`${c.mapTitle}${area ? `, ${area}` : ''}`}
+                tabindex='-1'
+                referrerpolicy='no-referrer-when-downgrade'
+                class='absolute inset-0 block w-full h-full border-0 [filter:grayscale(0.35)_contrast(0.95)]'
+              ></iframe>
+            </template>
+          </div>
         )}
-        {noBookings && <p class='mt-2 text-muted text-[14.5px]'>{c.noBookings}</p>}
-      </article>
+
+        <div class='rounded-[var(--radius-lg)] bg-surface border border-line shadow-[var(--shadow-card)] p-[clamp(20px,2.4vw,30px)]'>
+          <div class='flex flex-wrap gap-3'>
+            {mapsUrl && (
+              <CtaButton href={mapsUrl} target='_blank' rel='noopener' class='max-[480px]:w-full'>
+                {c.directions}
+              </CtaButton>
+            )}
+            {phone && (
+              <a
+                href={telHref(phone)}
+                class='inline-flex items-center gap-2 min-h-[48px] px-5 rounded-full border border-line-strong text-ink font-semibold text-[15.5px] tabular-nums cursor-pointer transition-[background-color,border-color,transform] duration-200 hover:border-accent hover:text-accent active:scale-[0.97] max-[480px]:w-full max-[480px]:justify-center'
+              >
+                <Icon svg={phoneIcon} size={18} />
+                <span class='sr-only'>{c.phoneTitle}: </span>{phone}
+              </a>
+            )}
+          </div>
+          {payments.length > 0 && (
+            <p class='mt-5 pt-5 border-t border-line text-ink-soft text-[14.5px] leading-[1.6]'><span class='font-semibold text-ink'>{c.payLabel}:</span> {payments.join(' · ')}</p>
+          )}
+          {noBookings && <p class='mt-2 text-muted text-[14.5px]'>{c.noBookings}</p>}
+        </div>
+      </div>
     </div>
   </div>
 </section>

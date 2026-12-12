@@ -1,5 +1,5 @@
 import {
-  Archivo, Big_Shoulders, Bodoni_Moda, Commissioner, Cormorant_Garamond, Federant, Figtree, Fraunces,
+  Archivo, Big_Shoulders, Bodoni_Moda, Commissioner, DM_Serif_Display, Federant, Figtree, Fraunces,
   Instrument_Sans, Jost, Libre_Baskerville, Onest, Playfair_Display
 } from 'next/font/google';
 
@@ -18,7 +18,7 @@ const instrument = Instrument_Sans({ subsets: ['latin'], display: 'swap', preloa
 // Casabella usa Fraunces con el eje SOFT a 100 (más redondeada y algo más ancha).
 const fraunces = Fraunces({ subsets: ['latin'], axes: ['SOFT'], display: 'swap', preload: false });
 const figtree = Figtree({ subsets: ['latin'], display: 'swap', preload: false });
-const cormorant = Cormorant_Garamond({ weight: ['500', '600'], subsets: ['latin'], display: 'swap', preload: false });
+const dmSerif = DM_Serif_Display({ weight: '400', subsets: ['latin'], display: 'swap', preload: false });
 const baskerville = Libre_Baskerville({ weight: '400', subsets: ['latin'], display: 'swap', preload: false });
 const onest = Onest({ subsets: ['latin'], display: 'swap', preload: false });
 // La Principal carga Bodoni con su tamaño óptico: a 28 px el navegador lo ajusta solo, como en la web.
@@ -80,9 +80,9 @@ export const WEB_THEMES: Record<string, WebTheme> = {
     cardRadius: 14, titleWeight: 400, button: LIGHT_BUTTON('#1c2622', 999, false, 15)
   },
   pubilla: {
-    layout: 'framed', serif: cormorant.className, sans: onest.className, accentFont: baskerville.className,
+    layout: 'framed', serif: dmSerif.className, sans: onest.className, accentFont: baskerville.className,
     bg: '#f2f4f5', ink: '#13203a', inkSoft: '#2b3a53', muted: '#4c5a70', accent: '#1d4a87', line: '#d5dde3', lineStrong: '#b2bfca',
-    cardRadius: 24, titleWeight: 600, button: LIGHT_BUTTON('#13203a', 999, false, 15)
+    cardRadius: 24, titleWeight: 400, button: LIGHT_BUTTON('#13203a', 999, false, 15)
   },
   'la-principal': {
     layout: 'stamp', serif: bodoni.className, sans: archivo.className,

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CalendarDays, ImageIcon } from 'lucide-react';
+import { CalendarDays, Clock, ImageIcon } from 'lucide-react';
 import type { SiteEventButtonKind } from '@hosteleria/api-client';
 import { Segmented } from '@/components/ui/Segmented';
 import { stripEmphasis } from '@/lib/forms/emphasis';
@@ -257,28 +257,44 @@ function TileCard(props: CardProps) {
 function FramedCard(props: CardProps) {
   const { theme: t, data, image } = props;
   const x = cardTexts(props);
+  const when = [x.days, x.hours].filter(Boolean).join(' · ');
+  const leaf = (
+    <span
+      className={cn('block w-[84px] overflow-hidden rounded-[10px] text-center', image && 'absolute left-7 top-0 -translate-y-[62%]')}
+      style={{ background: '#f4ecdc', boxShadow: '0 0 0 4px #fbfcfc, 0 14px 28px -14px rgb(16 44 82 / 0.55)' }}
+    >
+      {x.start ? (
+        <>
+          <span className={cn('block py-1.5 text-[11px] uppercase tracking-[0.16em] text-white', t.accentFont)} style={{ background: '#b3261e' }}>{x.month}</span>
+          <span className={cn('block pt-3 text-[32px] leading-none [font-variant-numeric:lining-nums_tabular-nums]', t.accentFont)} style={{ color: '#102c52' }}>{x.day}</span>
+          <span className="mt-1.5 block pb-2.5 text-[11.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: t.muted }}>{x.weekday}</span>
+        </>
+      ) : <span className="grid h-[84px] place-items-center" style={{ color: '#b3261e' }}><CalendarDays aria-hidden className="h-7 w-7" /></span>}
+    </span>
+  );
   return (
     <Shell>
-      <article aria-label="Vista previa en la web" className={cn('relative flex flex-col overflow-hidden text-white', t.sans)} style={{ background: '#102c52', borderRadius: t.cardRadius }}>
-        <span aria-hidden className="pointer-events-none absolute inset-2 border" style={{ borderColor: 'rgb(244 236 220 / 0.28)', borderRadius: t.cardRadius - 6 }} />
-        {image && <div className="relative px-3 pt-3"><Img src={image} className="aspect-[4/3] w-full rounded-[16px] object-cover" /></div>}
-        <div className="relative flex flex-col px-7 pb-8 pt-6">
-          <span
-            className="inline-flex items-baseline gap-2 self-start rounded-[4px] px-[14px] pb-[7px] pt-2"
-            style={{ background: '#f4ecdc', color: '#b3261e', boxShadow: 'inset 0 0 0 2px #f4ecdc, inset 0 0 0 3px rgb(179 38 30 / 0.45)' }}
-          >
-            {x.start ? (
-              <>
-                <span className={cn('text-[22px] leading-none tabular-nums', t.accentFont)}>{x.day}</span>
-                <span className={cn('text-[12px] uppercase leading-none tracking-[0.14em]', t.accentFont)}>{x.month}</span>
-              </>
-            ) : <CalendarDays aria-hidden className="h-5 w-5" />}
-          </span>
-          <p className="m-0 mt-5 text-[13px] font-semibold uppercase tracking-[0.12em]" style={{ color: '#ffb8a8' }}>{x.when}</p>
-          <h3 className={cn('m-0 mt-3 line-clamp-3 text-[30px] font-semibold leading-[1.1] [overflow-wrap:anywhere]', t.serif, !x.title && 'opacity-60')}>{placeholderTitle(x.title)}</h3>
-          {data.spaceName && <p className="m-0 mt-2 text-[14px] font-semibold" style={{ color: '#f4ecdc' }}>{data.spaceName}</p>}
-          {x.text && <p className="m-0 mt-3 line-clamp-3 text-[16px] leading-[1.6] text-white/85">{x.text}</p>}
-          {x.button && <div className="pt-6"><WebButton label={x.button} bg="#dce7f4" fg={t.ink} /></div>}
+      <article
+        aria-label="Vista previa en la web"
+        className={cn('relative flex flex-col border', t.sans)}
+        style={{ background: '#fbfcfc', borderColor: t.line, borderRadius: t.cardRadius, color: t.ink, boxShadow: '0 1px 0 rgb(16 44 82 / 0.04), 0 22px 44px -30px rgb(16 44 82 / 0.45)' }}
+      >
+        {image && <div className="relative p-2.5"><Img src={image} className="aspect-[16/10] w-full rounded-[16px] object-cover" /></div>}
+        <div className={cn('relative flex flex-col px-7 pb-7', image ? 'pt-14' : 'pt-7')}>
+          {leaf}
+          {when && (
+            <p className={cn('m-0 flex items-center gap-2 text-[14px] font-semibold tabular-nums', !image && 'mt-5')} style={{ color: t.accent }}>
+              <Clock aria-hidden className="h-[17px] w-[17px] shrink-0" />{when}
+            </p>
+          )}
+          <h3 className={cn('m-0 mt-2.5 line-clamp-3 text-[26px] font-normal leading-[1.12] [overflow-wrap:anywhere]', t.serif)} style={{ color: x.title ? t.ink : t.muted }}>{placeholderTitle(x.title)}</h3>
+          {data.spaceName && (
+            <p className="m-0 mt-3">
+              <span className="inline-flex min-h-[30px] items-center rounded-full px-3 text-[13.5px] font-semibold" style={{ background: '#dce7f4', color: t.accent }}>{data.spaceName}</span>
+            </p>
+          )}
+          {x.text && <p className="m-0 mt-3 line-clamp-3 text-[16px] leading-[1.6]" style={{ color: t.inkSoft }}>{x.text}</p>}
+          {x.button && <div className="pt-6"><WebButton label={x.button} bg={t.accent} fg="#ffffff" /></div>}
         </div>
       </article>
     </Shell>

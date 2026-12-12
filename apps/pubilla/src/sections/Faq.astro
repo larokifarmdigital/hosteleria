@@ -4,6 +4,9 @@ import type { Restaurant } from '../lib/queries';
 import Icon from '../components/Icon.astro';
 import plusIcon from '../assets/icons/plus.svg?raw';
 import { telHref } from '../lib/location';
+import { responsive } from '../lib/images';
+import { img } from '../lib/content';
+import phoneIcon from '../assets/icons/phone.svg?raw';
 
 interface Props {
   restaurant: Restaurant;
@@ -26,63 +29,66 @@ const titleText = t(restaurant.faqTitulo, locale, defaultLocale) || (
                     'Antes de venir');
 
 const phone = restaurant.contacto?.telefono ?? '';
-const moreText =
-  locale === 'en' ? 'Something else you want to ask? Call us on' :
-  locale === 'ca' ? 'Tens un altre dubte? Truca’ns al' :
-                    '¿Tienes otra duda? Llámanos al';
+const photoSrc = restaurant.sobreImagenes?.[1] ?? restaurant.sobreImagenes?.[0];
+const photo = await responsive(img.url(photoSrc), '(min-width: 961px) 30vw, 100vw', [400, 800]);
+const askText = locale === 'en' ? 'Something else you want to ask?' : locale === 'ca' ? 'Tens un altre dubte?' : '¿Tienes otra duda?';
+const callLabel = locale === 'en' ? 'Call us' : locale === 'ca' ? 'Truca’ns' : 'Llámanos';
 import Rich from '@hosteleria/ui/components/Rich.astro';
 import { accentTitle } from '../lib/title';
 ---
 
-<section id='faq' class='section-y px-(--gap) bg-surface'>
-  <div class='mx-auto max-w-[840px]'>
-    <header class='reveal text-center mb-12 max-[960px]:mb-9'>
-      <p class='eyebrow mb-4'>{eyebrowText}</p>
-      <h2 class='h-section'><Rich text={accentTitle(titleText, t(restaurant.faqTituloAcento, locale, defaultLocale))} /></h2>
-    </header>
+<section id='faq' class='section-y px-(--gap) tiles'>
+  <div class='mx-auto max-w-[var(--max)] grid items-start gap-x-[clamp(40px,6vw,96px)] gap-y-10 min-[961px]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]'>
+    <div class='reveal flex flex-col gap-8'>
+      <header>
+        <p class='eyebrow mb-4'>{eyebrowText}</p>
+        <h2 class='h-section'><Rich text={accentTitle(titleText, t(restaurant.faqTituloAcento, locale, defaultLocale))} /></h2>
+      </header>
 
-    <div class='stagger border-t border-line-strong'>
-      {restaurant.faq.map((item) => (
-        <details class='reveal faq-item group border-b border-line'>
-          <summary
-            class='flex items-center justify-between gap-6 py-5 cursor-pointer list-none
-                   [&::-webkit-details-marker]:hidden transition-colors duration-200 hover:text-accent'
-          >
-            <span class='font-serif font-semibold leading-[1.25] text-[clamp(22px,2vw,26px)]'>
-              {t(item.pregunta, locale, defaultLocale)}
-            </span>
-            <span
-              class='flex items-center justify-center w-9 h-9 rounded-full border border-line-strong text-ink shrink-0
-                     transition-transform duration-300 ease-[cubic-bezier(.65,0,.35,1)]
-                     group-open:rotate-45 motion-reduce:transition-none'
-            >
-              <Icon svg={plusIcon} size={16} />
-            </span>
-          </summary>
-          <div
-            class='faq-body overflow-hidden opacity-0 h-0
-                   transition-[height,opacity] duration-[360ms] ease-[cubic-bezier(.65,0,.35,1)]
-                   group-open:opacity-100 group-open:h-auto motion-reduce:transition-none'
-          >
-            <p class='text-muted text-[16px] leading-[1.7] max-w-[62ch] pr-14 pb-6 max-[700px]:pr-2'>
-              <Rich text={t(item.respuesta, locale, defaultLocale)} strong='font-semibold text-ink' />
-            </p>
+      {phone && (
+        <div class='on-dark moulding relative overflow-clip rounded-[var(--radius-card)] bg-blau text-white shadow-[var(--shadow-card-lift)] [--mould-inset:10px]'>
+          {photo && (
+            <img src={photo.src} srcset={photo.srcset} sizes={photo.sizes} width={photo.width} height={photo.height} alt='' loading='lazy' decoding='async' class='aspect-[16/9] w-full object-cover max-[960px]:hidden' />
+          )}
+          <div class='relative p-[clamp(24px,2.6vw,34px)]'>
+            <p class='font-serif text-[clamp(22px,2vw,26px)] leading-tight'>{askText}</p>
+            <a href={telHref(phone)} class='mt-5 inline-flex items-center gap-3 min-h-[52px] px-6 rounded-full bg-cream text-blau font-semibold text-[16px] tabular-nums cursor-pointer transition-[background-color,transform] duration-200 hover:bg-white active:scale-[0.97]'>
+              <Icon svg={phoneIcon} size={18} />
+              <span class='sr-only'>{callLabel}: </span>{phone}
+            </a>
           </div>
-        </details>
-      ))}
+        </div>
+      )}
     </div>
 
-    {phone && (
-      <p class='reveal mt-10 text-center text-muted text-[16px] leading-[1.6]'>
-        {moreText}{' '}
-        <a
-          href={telHref(phone)}
-          class='font-semibold text-accent tabular-nums whitespace-nowrap underline underline-offset-4 decoration-accent/40 transition-colors duration-200 hover:text-accent-hover hover:decoration-accent'
-        >{phone}</a>
-      </p>
-    )}
+    <ol class='stagger grid gap-3 list-none'>
+      {restaurant.faq.map((item, i) => (
+        <li class='reveal'>
+          <details class='faq-item group rounded-[var(--radius-card)] bg-surface border border-line shadow-[var(--shadow-card)] transition-[background-color,border-color] duration-300 open:bg-blau open:border-blau'>
+            <summary class='flex items-center gap-4 px-[clamp(18px,2vw,28px)] py-5 cursor-pointer list-none [&::-webkit-details-marker]:hidden'>
+              <span aria-hidden='true' class='grid place-items-center size-10 shrink-0 rounded-full bg-warm-soft font-accent text-[14px] text-accent tabular-nums transition-colors duration-300 group-open:bg-cream group-open:text-rotulo'>{String(i + 1).padStart(2, '0')}</span>
+              <span class='flex-1 font-serif font-semibold leading-[1.25] text-[clamp(19px,1.7vw,22px)] text-ink transition-colors duration-200 [.group:not([open]):hover_&]:text-accent group-open:text-white'>
+                {t(item.pregunta, locale, defaultLocale)}
+              </span>
+              <span class='grid place-items-center size-9 rounded-full border border-line-strong text-ink shrink-0 transition-[rotate,border-color,color] duration-300 ease-[cubic-bezier(.65,0,.35,1)] group-open:rotate-45 group-open:border-white/50 group-open:text-white motion-reduce:transition-none'>
+                <Icon svg={plusIcon} size={16} />
+              </span>
+            </summary>
+            <div class='faq-body overflow-hidden opacity-0 h-0 transition-[height,opacity] duration-[360ms] ease-[cubic-bezier(.65,0,.35,1)] group-open:opacity-100 group-open:h-auto motion-reduce:transition-none'>
+              <p class='text-white/90 text-[16px] leading-[1.7] max-w-[62ch] pl-[calc(clamp(18px,2vw,28px)+3.5rem)] pr-[clamp(18px,2vw,28px)] pb-6 max-[600px]:pl-[clamp(18px,2vw,28px)]'>
+                <Rich text={t(item.respuesta, locale, defaultLocale)} strong='font-semibold text-white' />
+              </p>
+            </div>
+          </details>
+        </li>
+      ))}
+    </ol>
   </div>
 </section>
+
+<style>
+  .faq-item[open] :focus-visible { outline-color: var(--color-cream); }
+</style>
 
 <script is:inline>
   (function () {

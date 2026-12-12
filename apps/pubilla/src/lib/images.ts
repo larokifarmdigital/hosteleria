@@ -15,7 +15,7 @@ let photosAsIs = false;
 export const servePhotosAsIs = () => { photosAsIs = true; };
 
 /** Sizes de la portada; la precarga usa los mismos para pedir la misma variante. */
-export const HERO_SIZES = '100vw';
+export const HERO_SIZES = '(min-width: 961px) 45vw, 100vw';
 
 /** Descarga y optimiza fotos de R2 al compilar; si falla, devuelve la URL original para no romper el build. */
 export async function responsive(url: string | undefined, sizes: string, widths: number[] = WIDTHS): Promise<ResponsiveImage | undefined> {
