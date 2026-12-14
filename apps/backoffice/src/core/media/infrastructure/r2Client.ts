@@ -79,6 +79,14 @@ export class R2Client {
     await assertOk(res, 'PUT', key);
   }
 
+  /** Como `get`, pero `null` si el objeto no existe. */
+  async getIfExists(key: string): Promise<Uint8Array | null> {
+    const res = await this.send(this.objectUrl(key), { method: 'GET' });
+    if (res.status === 404) return null;
+    await assertOk(res, 'GET', key);
+    return new Uint8Array(await res.arrayBuffer());
+  }
+
   async get(key: string): Promise<Uint8Array> {
     const res = await this.send(this.objectUrl(key), { method: 'GET' });
     await assertOk(res, 'GET', key);

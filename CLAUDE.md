@@ -23,7 +23,7 @@ packages/
   utils/ booking-form/ tailwind-config/
 ```
 
-Cada web lee en el build `GET <backoffice>/api/public/restaurants/:slug` con `CONTENT_API_URL` y `RESTAURANT_SLUG`.
+Cada web lee en el build `GET <backoffice>/api/public/restaurants/:slug` con `CONTENT_API_URL` y `RESTAURANT_SLUG`. Esa lectura sale de un archivo en R2 (`_sites/<slug>.json`) para no despertar la BD: lo que cambie lo que muestra una web debe marcar `rebuild` en la ruta del api (refresca el archivo). Un único cron nocturno (`/api/cron/nightly`).
 
 ## Comandos
 

@@ -2,3 +2,4 @@
 export * from './drizzlePublishedSiteRepository';
 export * from './fetchRebuildHookCaller';
 export * from './fetchSiteProbe';
+export * from './r2PublishedSiteFiles';

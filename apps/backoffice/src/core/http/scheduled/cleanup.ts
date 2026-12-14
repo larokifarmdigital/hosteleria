@@ -19,6 +19,8 @@ async function rebuildSitesWithEndedEvents(now: Date): Promise<number> {
     const r = await container.repos.restaurantsRepo.findById(id);
     if (!r) continue;
     const pending = await container.public.requestRebuild.prepareForRestaurant(r.slug);
+    // El archivo que lee la web, antes del aviso: así la agenda ya sale sin el evento terminado.
+    await container.public.refreshSiteFile.forRestaurant(r.slug);
     if (!pending) continue;
     await container.public.requestRebuild.deliver(pending);
     requested++;

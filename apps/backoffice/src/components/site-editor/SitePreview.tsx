@@ -18,6 +18,8 @@ import { useEditor, useFlushAll } from './EditorContext';
 const SECTION_ANCHOR: Partial<Record<string, string>> = { events: 'agenda' };
 
 const OPEN_KEY = 'bo-preview-open';
+/** Calma tras el último guardado antes de recargar la vista previa. */
+const PREVIEW_RELOAD_DELAY_MS = 2000;
 // Ancho de portátil; el alto llena el panel (con un alto fijo quedaba un hueco vacío debajo).
 const DESKTOP = { w: 1280, h: 800 };
 
@@ -161,14 +163,24 @@ function PreviewFrame({ onBack }: { onBack?: () => void }) {
     if (anchor && home.current) reload();
   }, [anchor, reload]);
 
+  // Cada recarga pide el borrador entero al api: se espera a que acabe la ráfaga de guardados
+  // (escribiendo, el guardado automático salta cada segundo) y no se recarga con la pestaña oculta.
   useEffect(() => {
     let timer: number | undefined;
+    let pending = false;
+    const run = () => {
+      if (document.hidden) { pending = true; return; }
+      pending = false;
+      reload();
+    };
     const unsubscribe = qc.getMutationCache().subscribe(event => {
       if (event.type !== 'updated' || event.mutation.state.status !== 'success') return;
       window.clearTimeout(timer);
-      timer = window.setTimeout(reload, 700);
+      timer = window.setTimeout(run, PREVIEW_RELOAD_DELAY_MS);
     });
-    return () => { unsubscribe(); window.clearTimeout(timer); };
+    const onVisible = () => { if (!document.hidden && pending) run(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { unsubscribe(); window.clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [qc, reload]);
 
   useEffect(() => {

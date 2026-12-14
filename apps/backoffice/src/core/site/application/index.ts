@@ -11,3 +11,4 @@ export * from './siteChangesUseCases';
 export * from './siteSources';
 export * from './siteEvents';
 export * from './stampedCache';
+export * from './publicSiteFile';

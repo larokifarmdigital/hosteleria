@@ -146,7 +146,10 @@ export function createRestaurantsRoutes() {
   });
 
   app.delete('/:slug', requireAdmin, async (c) => {
-    await c.get('container').restaurants.delete.execute(c.req.param('slug'));
+    const slug = c.req.param('slug');
+    await c.get('container').restaurants.delete.execute(slug);
+    await c.get('container').public.refreshSiteFile.remove(slug)
+      .catch(err => console.error('[restaurants] no se pudo borrar lo publicado de', slug, err instanceof Error ? err.message : err));
     return c.json({ ok: true });
   });
 

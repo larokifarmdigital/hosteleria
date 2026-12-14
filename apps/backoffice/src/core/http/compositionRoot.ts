@@ -106,7 +106,10 @@ import {
   stampedBySlug,
   RestorePublishedRowUseCase,
   DiscardSiteChangesUseCase,
-  SiteEventsAttacher
+  SiteEventsAttacher,
+  R2PublishedSiteFiles,
+  ReadPublicSiteUseCase,
+  RefreshPublicSiteFileUseCase
 } from '@/core/site';
 import {
   DrizzleEventRepository,
@@ -161,11 +164,12 @@ export function buildContainer(env: Env) {
   // la mueven triggers): cada lectura cuesta una consulta mínima en vez de una docena.
   const contentStamp = (slug: string) => restaurantsRepo.contentStamp(slug);
   // La web publicada lleva eventos, que dejan de salir al terminar: además, caduca al minuto.
-  const getSite = stampedBySlug(
-    new GetPublishedSiteUseCase(restaurantsRepo, siteCopiesRepo, siteSources, env.R2_PUBLIC_URL, siteEvents),
-    contentStamp,
-    { maxAgeMs: 60_000 }
-  );
+  const computeSite = new GetPublishedSiteUseCase(restaurantsRepo, siteCopiesRepo, siteSources, env.R2_PUBLIC_URL, siteEvents);
+  // Lo que leen las webs al compilar vive en R2 (`_sites/<slug>.json`): compilar no despierta Neon.
+  // Se reescribe junto a cada aviso de rebuild; si falta, se calcula de la BD y se guarda.
+  const siteFiles = new R2PublishedSiteFiles(env);
+  const getSite = new ReadPublicSiteUseCase(siteFiles, computeSite);
+  const refreshSiteFile = new RefreshPublicSiteFileUseCase(restaurantsRepo, spacesRepo, computeSite, siteFiles);
   const saveSiteCopy = new SaveSiteCopyUseCase(restaurantsRepo, siteCopiesRepo, siteSources, env.R2_PUBLIC_URL);
 
   const patchRestaurant = new PatchRestaurantUseCase(restaurantsRepo, languagesRepo);
@@ -288,9 +292,16 @@ export function buildContainer(env: Env) {
 
     public: {
       getSite,
-      getDraftSite: new GetDraftSiteUseCase(restaurantsRepo, siteSources, env.R2_PUBLIC_URL, siteEvents),
+      // La vista previa pide el borrador en cada página y cada recarga: mientras nada cambie
+      // (la marca del restaurante), se sirve el de memoria con una consulta mínima.
+      getDraftSite: stampedBySlug(
+        new GetDraftSiteUseCase(restaurantsRepo, siteSources, env.R2_PUBLIC_URL, siteEvents),
+        contentStamp,
+        { maxAgeMs: 60_000 }
+      ),
       saveCopy: saveSiteCopy,
       requestRebuild: new RequestSiteRebuildUseCase(restaurantsRepo, spacesRepo, rebuildHook),
+      refreshSiteFile,
       siteStatus: new GetSiteStatusUseCase(restaurantsRepo, getSite, new FetchSiteProbe())
     },
 

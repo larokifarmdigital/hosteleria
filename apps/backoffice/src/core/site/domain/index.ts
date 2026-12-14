@@ -8,3 +8,4 @@ export * from './repositories/publishedSiteRepository';
 export * from './services/rebuildHookCaller';
 export * from './services/siteProbe';
 export * from './models/publishRequirements';
+export * from './services/publishedSiteFiles';

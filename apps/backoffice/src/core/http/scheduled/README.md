@@ -3,10 +3,13 @@
 Tareas diarias. Las dispara **Vercel Cron** con un GET a `src/app/api/cron/<tarea>/route.ts`,
 que comprueba `Authorization: Bearer <CRON_SECRET>` (`../cronAuth.ts`) y llama a la función.
 
+Solo `nightly` tiene horario: junta las demás para despertar Neon una vez por noche.
+
 | Archivo | Horario (`vercel.json`) | Qué hace |
 |---|---|---|
-| `backup.ts` | `0 3 * * *` (03:00 UTC) | Vuelca la BD en JSON a R2, en `backups/YYYY-MM-DD.json`. Conserva 30 días. Sin `passwordHash`. |
-| `cleanup.ts` | `0 4 * * *` (04:00 UTC) | Borra sesiones caducadas, filas viejas de `rate_limits` (más de 7 días) y subidas sin confirmar. |
+| `nightly.ts` | `0 3 * * *` (03:00 UTC) | `backup`, `cleanup` y reescribe en R2 lo publicado de cada web (`_sites/<slug>.json`). Una que falla no para las demás. |
+| `backup.ts` | a mano | Vuelca la BD en JSON a R2, en `backups/YYYY-MM-DD.json`. Conserva 30 días. Sin `passwordHash`. |
+| `cleanup.ts` | a mano | Borra sesiones caducadas, filas viejas de `rate_limits` (más de 7 días) y subidas sin confirmar; rebuild de las webs con eventos que acabaron. |
 
 En el plan Hobby de Vercel un cron diario se lanza en algún momento de la hora indicada, no en el minuto exacto.
 

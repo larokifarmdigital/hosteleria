@@ -42,10 +42,13 @@ es `src/core/shared/infrastructure/env.ts`; `.env.example` la resume.
 Declarados en `vercel.json`; Vercel los registra al desplegar y los llama con
 `Authorization: Bearer <CRON_SECRET>`.
 
+Un solo cron, para despertar Neon una vez por noche (cada despertar la deja encendida ~5 min):
+
 | Ruta | Hora (UTC) | Qué hace |
 |---|---|---|
-| `/api/cron/backup` | 03:00 | Copia de la base de datos al bucket privado `R2_BACKUP_BUCKET` (`backups/`), 30 días. Sin contraseñas ni deploy hooks |
-| `/api/cron/cleanup` | 04:00 | Sesiones caducadas, límites de peticiones viejos y subidas de fotos sin confirmar |
+| `/api/cron/nightly` | 03:00 | Las tres tareas seguidas: copia, limpieza y reescribir lo publicado de cada web en R2 (`_sites/<slug>.json`) |
+| `/api/cron/backup` | — (a mano) | Copia de la base de datos al bucket privado `R2_BACKUP_BUCKET` (`backups/`), 30 días. Sin contraseñas ni deploy hooks |
+| `/api/cron/cleanup` | — (a mano) | Sesiones caducadas, límites de peticiones viejos, subidas de fotos sin confirmar y rebuild de las webs con eventos que acabaron |
 
 Para lanzar uno a mano:
 
