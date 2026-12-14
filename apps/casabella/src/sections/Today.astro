@@ -1,9 +1,11 @@
 ---
-import { responsive, fixedWidth } from '../lib/images';
+import { responsive, fixedWidth, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio, Dish, DishCategory, Wine, WineCategory } from '../lib/queries';
 import type { CartaParte, Drink, DrinkCategory } from '@hosteleria/content-client';
 import Rich from '@hosteleria/ui/components/Rich.astro';
+import ZoomPhoto from '@hosteleria/ui/components/ZoomPhoto.astro';
+import DishViewer from '@hosteleria/ui/components/DishViewer.astro';
 import { img } from '../lib/content';
 import { copyFor, formatPrice } from '../lib/copy';
 import { altOf } from '../lib/media';
@@ -40,10 +42,19 @@ const courses = lead ? groups.slice(1) : groups;
 const photoItems = [...dishes, ...parts.flatMap(part => part.platos)]
   .filter(d => d.activo !== false && d.imagen && img.url(d.imagen))
   .slice(0, 3);
-const photos = await Promise.all(photoItems.map(async (d, i, all) => ({
-  img: (await responsive(img.url(d.imagen), i === 0 && all.length === 3 ? '(min-width: 961px) 34vw, 100vw' : '(min-width: 961px) 17vw, 50vw'))!,
-  alt: altOf(d.imagen, locale, defaultLocale) || tt(d.nombre)
-})));
+// Cada foto se abre en grande con el nombre, precio y alérgenos del plato.
+const photos = await Promise.all(photoItems.map(async (d, i, all) => {
+  const large = await responsive(img.url(d.imagen), '(min-width: 760px) 720px, 100vw', [480, 800, 1200]);
+  return {
+    img: (await responsive(img.url(d.imagen), i === 0 && all.length === 3 ? '(min-width: 961px) 34vw, 100vw' : '(min-width: 961px) 17vw, 50vw'))!,
+    alt: altOf(d.imagen, locale, defaultLocale) || tt(d.nombre),
+    name: tt(d.nombre),
+    note: tt(d.nota),
+    price: d.precio != null ? formatPrice(d.precio, locale) : undefined,
+    allergens: d.alergenos,
+    large: large ? { src: large.src, srcset: large.srcset } : undefined
+  };
+}));
 
 const drinkGroups = [...drinkCategories].sort(byOrder)
   .map(cat => ({ name: tt(cat.nombre), items: drinks.filter(d => d.categoria?._id === cat._id && d.activo !== false).sort(byOrder) }))
@@ -171,9 +182,11 @@ const ownTitle = tt(sec.platosTitulo);
           <div class:list={['grid gap-3', photos.length > 1 && 'grid-cols-2']}>
             {photos.map((p, i) => (
               <div data-depth style={`--depth:${i % 2 ? -36 : 24}`} class:list={[i === 0 && photos.length === 3 && 'col-span-2']}>
-                <figure class='reveal overflow-clip rounded-[var(--radius-card)] bg-surface-2' data-reveal='img' style={`--d:${i * 90}ms`}>
-                  <img src={p.img.src} srcset={p.img.srcset} sizes={p.img.sizes} width={p.img.width} height={p.img.height} alt={p.alt} loading='lazy' decoding='async' class:list={['w-full object-cover', i === 0 && photos.length === 3 ? 'aspect-[16/10]' : 'aspect-[4/5]']} />
-                </figure>
+                <ZoomPhoto class='w-full rounded-[var(--radius-card)]' large={p.large} name={p.name} price={p.price} note={p.note} allergens={p.allergens} locale={locale}>
+                  <figure class='reveal overflow-clip rounded-[var(--radius-card)] bg-surface-2' data-reveal='img' style={`--d:${i * 90}ms`}>
+                    <img src={p.img.src} srcset={p.img.srcset} style={ph(p.img)} sizes={p.img.sizes} width={p.img.width} height={p.img.height} alt={p.alt} loading='lazy' decoding='async' class:list={['w-full object-cover', i === 0 && photos.length === 3 ? 'aspect-[16/10]' : 'aspect-[4/5]']} />
+                  </figure>
+                </ZoomPhoto>
               </div>
             ))}
           </div>
@@ -207,5 +220,6 @@ const ownTitle = tt(sec.platosTitulo);
       </div>
     )}
   </div>
+  <DishViewer locale={locale} />
 </section>
 )}

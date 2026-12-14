@@ -1,0 +1,156 @@
+---
+// Visor de fotos de platos: se abre al tocar una foto envuelta en `ZoomPhoto.astro` (o con `data-zoom-*`).
+// Uno por página. Toma los colores y letras de la web (`--dv-*`, con los tokens de cada una de respaldo).
+// Mientras llega la foto grande enseña la miniatura desenfocada con un indicador; el hueco no cambia de alto.
+import { menuPageCopy } from '@hosteleria/utils/menuPage';
+import Icon from './Icon.astro';
+import closeIcon from '../assets/icons/x.svg?raw';
+
+interface Props {
+  locale: string;
+  /** Variables `--dv-*` propias de la web (p. ej. otra fuente de titulares). */
+  style?: string;
+}
+
+const { locale, style } = Astro.props;
+const copy = menuPageCopy(locale);
+---
+
+<dialog class='dv' data-dish-viewer aria-labelledby='dv-title' style={style}>
+  <div class='dv-box'>
+    <button type='button' class='dv-close' data-dv-close aria-label={copy.close}><Icon svg={closeIcon} size={22} /></button>
+    <div class='dv-media' data-dv-media>
+      <img class='dv-ph' data-dv-ph alt='' aria-hidden='true' />
+      <img class='dv-img' data-dv-img alt='' sizes='(min-width: 760px) 720px, 100vw' />
+      <span class='dv-spinner' aria-hidden='true'></span>
+    </div>
+    <div class='dv-text'>
+      <div class='dv-head'>
+        <h2 id='dv-title' class='dv-name' data-dv-name></h2>
+        <p class='dv-price' data-dv-price></p>
+      </div>
+      <p class='dv-note' data-dv-note></p>
+      <ul class='dv-allergens' data-dv-allergens aria-label={copy.allergens}></ul>
+      <p class='dv-none' data-dv-none></p>
+    </div>
+  </div>
+</dialog>
+
+<script is:inline>
+  (() => {
+    const viewer = document.querySelector('[data-dish-viewer]');
+    if (!viewer || viewer.dataset.ready) return;
+    viewer.dataset.ready = '1';
+    const media = viewer.querySelector('[data-dv-media]');
+    const ph = viewer.querySelector('[data-dv-ph]');
+    let big = viewer.querySelector('[data-dv-img]');
+    let from = null;
+
+    // Al apoyar el dedo (o pasar el ratón) ya se pide la foto grande.
+    const warm = btn => {
+      if (btn.dataset.warm) return;
+      btn.dataset.warm = '1';
+      const pre = new Image();
+      pre.sizes = big.sizes;
+      if (btn.dataset.zoomSrcset) pre.srcset = btn.dataset.zoomSrcset;
+      pre.src = btn.dataset.zoomSrc;
+    };
+    document.addEventListener('pointerdown', e => { const b = e.target.closest?.('[data-zoom]'); if (b) warm(b); });
+    document.addEventListener('pointerover', e => { const b = e.target.closest?.('[data-zoom]'); if (b && e.pointerType === 'mouse') warm(b); });
+
+    const setText = (sel, text) => { const el = viewer.querySelector(sel); el.textContent = text || ''; el.hidden = !text; };
+
+    document.addEventListener('click', e => {
+      const btn = e.target.closest?.('[data-zoom]');
+      if (!btn) return;
+      e.preventDefault();
+      from = btn;
+      const d = btn.dataset;
+      // Mientras llega: la miniatura ya descargada, ampliada y desenfocada.
+      const thumb = btn.querySelector('img');
+      ph.src = thumb?.currentSrc || thumb?.src || '';
+      media.classList.add('dv-loading');
+      // Una <img> nueva cada vez: si se reutiliza, enseña la foto anterior hasta que llega la nueva.
+      const fresh = big.cloneNode(false);
+      fresh.removeAttribute('src');
+      fresh.removeAttribute('srcset');
+      fresh.setAttribute('fetchpriority', 'high');
+      const done = () => { if (big === fresh) media.classList.remove('dv-loading'); };
+      fresh.addEventListener('load', done, { once: true });
+      fresh.addEventListener('error', done, { once: true });
+      if (d.zoomSrcset) fresh.srcset = d.zoomSrcset;
+      fresh.src = d.zoomSrc;
+      fresh.alt = thumb?.alt || '';
+      big.replaceWith(fresh);
+      big = fresh;
+      if (fresh.complete && fresh.naturalWidth) done();
+
+      setText('[data-dv-name]', d.zoomName);
+      setText('[data-dv-price]', d.zoomPrice);
+      setText('[data-dv-note]', d.zoomNote);
+      setText('[data-dv-none]', d.zoomNone);
+      const list = viewer.querySelector('[data-dv-allergens]');
+      let names = [];
+      try { names = d.zoomAllergens ? JSON.parse(d.zoomAllergens) : []; } catch {}
+      list.replaceChildren(...names.map(n => { const li = document.createElement('li'); li.textContent = n; return li; }));
+      list.hidden = names.length === 0;
+
+      viewer.showModal();
+      document.documentElement.classList.add('dv-open');
+    });
+    viewer.querySelector('[data-dv-close]').addEventListener('click', () => viewer.close());
+    viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });
+    viewer.addEventListener('close', () => { document.documentElement.classList.remove('dv-open'); from?.focus(); });
+  })();
+</script>
+
+<style is:global>
+  .dv {
+    --dv-surface: var(--tm-surface, var(--color-surface, #fff));
+    --dv-ink: var(--tm-ink, var(--color-ink, #1a1a1a));
+    --dv-soft: var(--tm-soft, var(--color-ink-soft, #444));
+    --dv-muted: var(--tm-muted, var(--color-muted, #666));
+    --dv-line: var(--tm-line, var(--color-line, rgb(0 0 0 / 0.12)));
+    --dv-display: var(--tm-display, var(--font-serif, Georgia, serif));
+    --dv-body: var(--tm-body, var(--font-sans, system-ui, sans-serif));
+    width: min(720px, 100vw); max-width: 100vw; max-height: 100dvh; margin: auto auto 0; padding: 0; border: 0; overflow: hidden;
+    border-radius: 24px 24px 0 0; background: var(--dv-surface); color: var(--dv-ink); font-family: var(--dv-body);
+    font-size: 16px; line-height: 1.5; text-align: left;
+  }
+  @media (min-width: 760px) { .dv { margin: auto; border-radius: 24px; } }
+  .dv::backdrop { background: rgb(0 0 0 / 0.7); }
+  .dv[open] { animation: dv-up 0.28s cubic-bezier(0.23, 1, 0.32, 1); }
+  @keyframes dv-up { from { translate: 0 24px; opacity: 0; } }
+  html.dv-open { overflow: hidden; }
+  .dv [hidden] { display: none !important; }
+  .dv-box { position: relative; display: flex; flex-direction: column; max-height: 100dvh; overflow-y: auto; }
+  /* El hueco de la foto tiene siempre el mismo alto: no se achica mientras llega. */
+  .dv-media { position: relative; flex-shrink: 0; width: 100%; height: min(75vw, 70dvh, 540px); overflow: hidden; background: var(--dv-line); }
+  .dv-ph, .dv-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .dv-ph { filter: blur(14px); scale: 1.12; opacity: 0.9; }
+  .dv-img { transition: opacity 0.25s; }
+  .dv-media.dv-loading .dv-img { opacity: 0; }
+  .dv-spinner {
+    position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+    border: 3px solid rgb(255 255 255 / 0.35); border-top-color: #fff; opacity: 0; transition: opacity 0.2s;
+    animation: dv-spin 0.8s linear infinite; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.4));
+  }
+  /* Solo si tarda: en una carga rápida no llega a verse. */
+  .dv-media.dv-loading .dv-spinner { opacity: 1; transition-delay: 0.15s; }
+  @keyframes dv-spin { to { rotate: 360deg; } }
+  .dv-close {
+    position: absolute; top: 12px; right: 12px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px;
+    border: 0; border-radius: 999px; cursor: pointer; background: rgb(0 0 0 / 0.55); color: #fff;
+  }
+  .dv-close:hover { background: rgb(0 0 0 / 0.72); }
+  .dv-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .dv-text { padding: 18px 20px calc(22px + env(safe-area-inset-bottom)); }
+  .dv-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .dv-name { margin: 0; font-family: var(--dv-display); font-size: 24px; line-height: 1.2; font-weight: 600; text-wrap: balance; color: var(--dv-ink); }
+  .dv-price { margin: 0; flex-shrink: 0; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
+  .dv-note { margin: 6px 0 0; font-size: 15px; color: var(--dv-soft); }
+  .dv-allergens { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+  .dv-allergens li { padding: 2px 10px; border-radius: 999px; font-size: 13px; color: var(--dv-soft); border: 1px solid var(--dv-line); }
+  .dv-none { margin: 10px 0 0; font-size: 13px; color: var(--dv-muted); }
+  @media (prefers-reduced-motion: reduce) { .dv[open] { animation: none; } .dv-spinner { animation-duration: 2.4s; } }
+</style>

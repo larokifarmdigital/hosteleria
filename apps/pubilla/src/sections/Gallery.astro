@@ -1,5 +1,6 @@
 ---
-import { responsive, fixedWidth } from '../lib/images';
+import '@hosteleria/ui/styles/stage-loading.css';
+import { responsive, fixedWidth, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import type { CampoI18n } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
@@ -40,6 +41,9 @@ const photos = (await Promise.all((espacio.galeria ?? []).map(async (image, i) =
     src: full!.src,
     srcset: full!.srcset,
     sizes: full!.sizes,
+    w: full!.width,
+    h: full!.height,
+    ph: full!.placeholder,
     tile,
     thumb: thumb ?? url,
     alt: t((image as { alt?: CampoI18n }).alt, locale, defaultLocale),
@@ -93,7 +97,7 @@ import Rich from '@hosteleria/ui/components/Rich.astro';
               aria-label={i === n - 1 && more > 0 ? fill(c.morePhotos, { n: total }) : openLabel(p, i)}
               aria-haspopup='dialog'
             >
-              <img src={p.tile?.src ?? p.src} srcset={p.tile?.srcset} sizes={p.tile?.sizes} width={p.tile?.width} height={p.tile?.height} alt={p.alt} loading='lazy' decoding='async' class='size-full object-cover transition-[scale] duration-700 ease-[var(--ease-out)] group-hover:scale-[1.04]' />
+              <img src={p.tile?.src ?? p.src} srcset={p.tile?.srcset} style={ph(p.tile)} sizes={p.tile?.sizes} width={p.tile?.width} height={p.tile?.height} alt={p.alt} loading='lazy' decoding='async' class='size-full object-cover transition-[scale] duration-700 ease-[var(--ease-out)] group-hover:scale-[1.04]' />
               {i === n - 1 && more > 0 ? (
                 <span class='absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[rgb(16_44_82/0.62)] text-white transition-colors duration-300 group-hover:bg-[rgb(16_44_82/0.48)]' aria-hidden='true'>
                   <span class='font-serif not-italic lining-nums text-[clamp(44px,5vw,68px)] leading-none'>+{more}</span>
@@ -120,8 +124,9 @@ import Rich from '@hosteleria/ui/components/Rich.astro';
           </button>
         </div>
 
-        <figure class='stage'>
+        <figure class='stage sl-stage' data-sl-stage>
           <img class='stage-img' alt='' data-gallery-img />
+          <span class='sl-spinner' aria-hidden='true'></span>
           <video class='stage-img' controls playsinline preload='metadata' hidden data-gallery-video />
           <figcaption class='mx-auto mt-4 max-w-[70ch] px-6 text-center text-[15px] text-white/85' data-gallery-caption />
           <button type='button' class='round-btn nav-prev' data-gallery-prev>
@@ -146,7 +151,7 @@ import Rich from '@hosteleria/ui/components/Rich.astro';
         </ul>
       </div>
     </dialog>
-    <script is:inline type='application/json' data-gallery-photos set:html={JSON.stringify(photos.map(({ src, srcset, sizes, alt, video }) => ({ src, srcset, sizes, alt, video })))} />
+    <script is:inline type='application/json' data-gallery-photos set:html={JSON.stringify(photos.map(({ src, srcset, sizes, alt, video, w, h, ph }) => ({ src, srcset, sizes, alt, video, w, h, ph })))} />
   </section>
 )}
 
@@ -228,12 +233,41 @@ import Rich from '@hosteleria/ui/components/Rich.astro';
     if (!dialog || !data) return;
     var photos = JSON.parse(data.textContent);
     var image = dialog.querySelector('[data-gallery-img]');
+    var stage = dialog.querySelector('[data-sl-stage]');
     var video = dialog.querySelector('[data-gallery-video]');
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     var caption = dialog.querySelector('[data-gallery-caption]');
     var count = dialog.querySelector('[data-gallery-count]');
     var thumbs = Array.from(dialog.querySelectorAll('[data-gallery-thumb]'));
     var current = 0, opener = null;
+
+    // Foto nueva en cada cambio (reutilizarla enseña la anterior mientras llega la siguiente), con el
+    // ancho y alto de la foto para que el hueco no cambie, su versión diminuta borrosa de fondo y el
+    // indicador de carga (`@hosteleria/ui/styles/stage-loading.css`).
+    function swapImage(old, item, sizes, stage) {
+      var fresh = old.cloneNode(false);
+      fresh.removeAttribute('src');
+      fresh.removeAttribute('srcset');
+      fresh.removeAttribute('data-dir');
+      if (item.w && item.h) { fresh.width = item.w; fresh.height = item.h; }
+      else { fresh.removeAttribute('width'); fresh.removeAttribute('height'); }
+      fresh.style.background = item.ph ? 'center/contain no-repeat url(' + item.ph + ')' : '';
+      stage.classList.add('sl-loading');
+      var done = function () {
+        if (!fresh.isConnected) return;
+        stage.classList.remove('sl-loading');
+        fresh.style.background = '';
+      };
+      fresh.addEventListener('load', done, { once: true });
+      fresh.addEventListener('error', done, { once: true });
+      if (sizes) fresh.sizes = sizes;
+      if (item.srcset) fresh.srcset = item.srcset;
+      fresh.src = item.src;
+      fresh.alt = item.alt || '';
+      old.replaceWith(fresh);
+      if (fresh.complete && fresh.naturalWidth) done();
+      return fresh;
+    }
 
     function show(i, dir) {
       current = (i + photos.length) % photos.length;
@@ -245,6 +279,7 @@ import Rich from '@hosteleria/ui/components/Rich.astro';
       el.removeAttribute('data-dir');
       void el.offsetWidth;
       if (item.video) {
+        stage.classList.remove('sl-loading');
         video.poster = item.src;
         video.src = item.video.url;
         if (item.alt) video.setAttribute('aria-label', item.alt);
@@ -253,9 +288,7 @@ import Rich from '@hosteleria/ui/components/Rich.astro';
         if (!reduce) video.play().catch(function () {});
       } else {
         if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
-        if (item.srcset) { image.srcset = item.srcset; image.sizes = item.sizes; } else { image.removeAttribute('srcset'); }
-        image.src = item.src;
-        image.alt = item.alt;
+        image = el = swapImage(image, item, item.sizes, stage);
       }
       el.setAttribute('data-dir', dir);
       caption.textContent = item.alt;
@@ -283,8 +316,8 @@ import Rich from '@hosteleria/ui/components/Rich.astro';
       if (e.key === 'ArrowRight') show(current + 1, 'next');
     });
     var startX = null;
-    image.addEventListener('pointerdown', function (e) { startX = e.clientX; });
-    image.addEventListener('pointerup', function (e) {
+    stage.addEventListener('pointerdown', function (e) { startX = e.target === image ? e.clientX : null; });
+    stage.addEventListener('pointerup', function (e) {
       if (startX === null) return;
       var dx = e.clientX - startX; startX = null;
       if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1), dx < 0 ? 'next' : 'prev');

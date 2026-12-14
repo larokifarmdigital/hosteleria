@@ -1,4 +1,5 @@
 import { type I18nValue, DomainError } from '@/core/shared/domain';
+import type { Allergen } from './allergens';
 
 export const DISH_KINDS = ['dish', 'drink', 'custom'] as const;
 /** Platos, bebidas y partes propias comparten forma; la categoría dice a qué carta pertenece. */
@@ -40,6 +41,8 @@ export interface Dish {
   active: boolean;
   imageAssetId: string | null;
   imageGradient: string;
+  /** Códigos de `ALLERGENS`. null = sin informar; [] = no contiene ninguno. Falta en copias publicadas antiguas. */
+  allergens?: Allergen[] | null;
 }
 
 export class DishNotFoundError extends DomainError {

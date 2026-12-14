@@ -74,7 +74,8 @@ export class DrizzleDishRepository implements DishRepository {
       order: input.order,
       active: input.active,
       imageAssetId: input.imageAssetId,
-      imageGradient: input.imageGradient
+      imageGradient: input.imageGradient,
+      allergens: input.allergens ?? null
     }).returning();
     return rowToDish(row);
   }
@@ -92,6 +93,7 @@ export class DrizzleDishRepository implements DishRepository {
     if (patch.active !== undefined) updates.active = patch.active;
     if (patch.imageAssetId !== undefined) updates.imageAssetId = patch.imageAssetId;
     if (patch.imageGradient !== undefined) updates.imageGradient = patch.imageGradient;
+    if (patch.allergens !== undefined) updates.allergens = patch.allergens;
     await this.db.update(dishes).set(updates).where(eq(dishes.id, id));
   }
 
@@ -221,7 +223,7 @@ export class DrizzleDishRepository implements DishRepository {
       const values = {
         spaceId: d.spaceId, categoryId: d.categoryId, name: d.name, note: d.note ?? {},
         price: d.price !== null ? String(d.price) : null, order: d.order, active: d.active,
-        imageAssetId: d.imageAssetId, imageGradient: d.imageGradient, updatedAt: new Date()
+        imageAssetId: d.imageAssetId, imageGradient: d.imageGradient, allergens: d.allergens ?? null, updatedAt: new Date()
       };
       await this.db.insert(dishes).values({ id: d.id, ...values }).onConflictDoUpdate({ target: dishes.id, set: values });
     }

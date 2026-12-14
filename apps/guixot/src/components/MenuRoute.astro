@@ -1,0 +1,91 @@
+---
+// Carta de las mesas (tarjetas NFC y QR): vista propia para leer en el móvil, común a todas las webs
+// (`@hosteleria/ui/components/TableMenu.astro`) con los colores y letras de esta.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TableMenu from '@hosteleria/ui/components/TableMenu.astro';
+import type { EspacioData, LegalPageDoc } from '../lib/queries';
+import { brandIcons } from '../lib/brand';
+import { img } from '../lib/content';
+import { responsive } from '../lib/images';
+import { altOf } from '../lib/media';
+import { homeHref, spaceHref, spacesOf } from '../lib/site';
+import { buildMenuJsonLd } from '@hosteleria/seo';
+import { localizedPath, resolveActiveLocales, stripEmphasis, t } from '@hosteleria/i18n-utils';
+import { menuPageCopy, menuPagePath } from '@hosteleria/utils/menuPage';
+
+interface Props {
+  data: EspacioData;
+  legalPages: LegalPageDoc[];
+  locale: string;
+  defaultLocale: string;
+  bySpace: boolean;
+}
+
+const { data, locale, defaultLocale, bySpace } = Astro.props;
+const { restaurant, espacio } = data;
+const slug = espacio.slug!.current;
+const multi = spacesOf(restaurant).length > 1;
+const copy = menuPageCopy(locale);
+const tt = (v: Parameters<typeof t>[0]) => stripEmphasis(t(v, locale, defaultLocale));
+
+const path = menuPagePath(bySpace ? slug : undefined);
+const activeLocales = restaurant.idiomasActivos?.length ? restaurant.idiomasActivos : [{ codigo: defaultLocale, nombre: defaultLocale }];
+const localeCodes = resolveActiveLocales(defaultLocale, activeLocales.map(l => l.codigo));
+const siteUrl = restaurant.dominio ?? 'https://guixot.cat';
+const canonical = `${siteUrl}${localizedPath(path, locale, defaultLocale)}`;
+const hreflangs = localeCodes.map(l => ({ locale: l, url: `${siteUrl}${localizedPath(path, l, defaultLocale)}` }));
+const languages = localeCodes.map(code => ({ code, href: localizedPath(path, code, defaultLocale) }));
+
+// La web de la carta: la página del espacio con varios; si no, la portada.
+const websiteHref = multi ? spaceHref(slug, locale, defaultLocale) : homeHref(locale, defaultLocale);
+
+const title = [copy.title, multi ? espacio.nombre : undefined, restaurant.nombre].filter(Boolean).join(' · ');
+const description = t(restaurant.seoDescripcion, locale, defaultLocale) || '';
+const { favicon: faviconUrl, appleTouch: appleTouchIconUrl, logo } = brandIcons(restaurant);
+const jsonLd = buildMenuJsonLd({ dishCategories: data.dishCategories, dishes: data.dishes, restaurantName: restaurant.nombre, canonical, locale, defaultLocale });
+
+const withPhoto = [...data.dishes, ...(data.cartaPartes ?? []).flatMap(p => p.platos)].filter(d => d.activo !== false && img.url(d.imagen));
+const thumbs = Object.fromEntries(await Promise.all(withPhoto.map(async d => {
+  const pic = await responsive(img.url(d.imagen), '72px', [144, 216]);
+  // La foto en grande del visor: solo se descarga al tocar la miniatura.
+  const large = await responsive(img.url(d.imagen), '(min-width: 760px) 720px, 100vw', [480, 800, 1200]);
+  return [d._id, {
+    src: pic!.src, srcset: pic!.srcset, placeholder: pic!.placeholder, alt: altOf(d.imagen, locale, defaultLocale) || tt(d.nombre),
+    large: large ? { src: large.src, srcset: large.srcset } : undefined
+  }];
+})));
+const sec = restaurant.textosSecciones ?? {};
+---
+
+<BaseLayout
+  locale={locale}
+  title={title}
+  description={description}
+  canonical={canonical}
+  hreflangs={hreflangs}
+  jsonLd={[jsonLd]}
+  faviconUrl={faviconUrl}
+  appleTouchIconUrl={appleTouchIconUrl}
+  cloudflareAnalyticsToken={restaurant.cloudflareAnalyticsToken}
+>
+  <TableMenu
+    restaurantName={restaurant.nombre}
+    spaceName={multi ? espacio.nombre : undefined}
+    logoUrl={logo}
+    locale={locale}
+    defaultLocale={defaultLocale}
+    languages={languages}
+    websiteHref={websiteHref}
+    dishCategories={data.dishCategories}
+    dishes={data.dishes}
+    drinkCategories={data.drinkCategories ?? []}
+    drinks={data.drinks ?? []}
+    wineCategories={data.wineCategories ?? []}
+    wines={data.wines ?? []}
+    parts={data.cartaPartes ?? []}
+    menuDelDia={data.menuDelDia}
+    thumbs={thumbs}
+    winesTitle={tt(sec.vinosTitulo)}
+    drinksTitle={tt(sec.bebidasTitulo)}
+  />
+</BaseLayout>

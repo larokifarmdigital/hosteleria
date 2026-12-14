@@ -26,7 +26,7 @@ export const SECTIONS: SectionMeta[] = [
   { key: 'languages', label: 'Idiomas', hint: 'En qué idiomas se puede leer la web.' },
   { key: 'cover', label: 'Portada', hint: 'Lo primero que se ve al entrar en la web: título, foto, botón y el texto de presentación.', perSpace: true },
   { key: 'home', label: 'Bloques destacados', hint: 'Tarjetas con foto, texto y botón que llevan a una parte de tu web.' },
-  { key: 'menu', label: 'Carta', hint: 'Platos, vinos, bebidas y las partes que quieras crear («Postres», «Cafés»…). Los cambios se guardan solos y salen en tu web al pulsar «Publicar cambios».', perSpace: true },
+  { key: 'menu', label: 'Carta', hint: 'Platos, vinos, bebidas, el menú del día y las partes que quieras crear («Postres», «Cafés»…). Los cambios se guardan y salen en tu web al pulsar «Publicar cambios».', perSpace: true },
   { key: 'photos', label: 'Galería', hint: 'Las fotos de la galería, en el orden en que se ven.', perSpace: true },
   { key: 'about', label: 'Sobre nosotros', hint: 'La historia del restaurante, con sus fotos.' },
   { key: 'groups', label: 'Grupos y celebraciones', hint: 'Comidas de grupo, celebraciones y empresas. En la página de inicio va hacia el final, justo antes de las preguntas frecuentes.' },

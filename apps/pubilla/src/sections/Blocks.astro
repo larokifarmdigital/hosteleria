@@ -1,5 +1,5 @@
 ---
-import { responsive, fixedWidth } from '../lib/images';
+import { responsive, fixedWidth, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import { resolveBlockLink } from '@hosteleria/utils/blockLink';
 import Rich from '@hosteleria/ui/components/Rich.astro';
@@ -52,7 +52,7 @@ const blocks = (await Promise.all((restaurant.bloquesHome ?? [])
         <li class='flex flex-col rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)] p-3'>
           {b.photo && (
             <div class='moulding relative aspect-[4/3] bg-surface-2 overflow-clip rounded-[calc(var(--radius-card)-10px)] [--mould-inset:9px]'>
-              <img src={b.photo.src} srcset={b.photo.srcset} sizes={b.photo.sizes} width={b.photo.width} height={b.photo.height} alt={b.alt} loading='lazy' decoding='async' class='absolute inset-0 w-full h-full object-cover' />
+              <img src={b.photo.src} srcset={b.photo.srcset} style={ph(b.photo)} sizes={b.photo.sizes} width={b.photo.width} height={b.photo.height} alt={b.alt} loading='lazy' decoding='async' class='absolute inset-0 w-full h-full object-cover' />
             </div>
           )}
           <div class='flex flex-1 flex-col gap-3 px-[clamp(10px,1.6vw,18px)] pt-[clamp(18px,2vw,24px)] pb-2'>

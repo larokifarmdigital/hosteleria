@@ -187,6 +187,8 @@ export interface SiteChanges {
   legal: LegalPageType[];
   spaces: { order: boolean; isDefault: boolean; removed: { id: string; name: string }[]; visibility: { id: string; name: string; visible: boolean }[] };
   menuSpaceIds: string[];
+  /** Espacios cuyo menú del día cambia en la web al publicar. */
+  dailyMenuSpaceIds?: string[];
 }
 
 export interface Restaurant {
@@ -340,6 +342,8 @@ export interface Dish {
   localesFilled: LocaleCode[];
   imageAssetId: string | null;
   imageGradient: string;
+  /** Códigos de `ALLERGENS` (14 de la UE). `null` = sin informar; `[]` = no contiene ninguno. */
+  allergens: string[] | null;
 }
 export interface WineCategory {
   id: string;
@@ -510,6 +514,8 @@ export interface PublishedDish {
   note: I18nText;
   price: number | null;
   imageAssetId: string | null;
+  /** Falta en copias publicadas antes de los alérgenos (= sin informar). */
+  allergens?: string[] | null;
 }
 export interface PublishedWine {
   id: string;
@@ -530,6 +536,8 @@ export interface PublishedSpace extends Pick<Space,
   drinkCategories: { id: string; name: I18nString; drinks: PublishedDish[] }[];
   wineCategories: { id: string; name: I18nString; wines: PublishedWine[] }[];
   menuParts?: { id: string; name: I18nString; categories: { id: string; name: I18nString; items: PublishedDish[] }[] }[];
+  /** Menú del día: sale en vivo (no espera a «Publicar»). Sin menú activo, no viene. */
+  dailyMenu?: PublishedDailyMenu;
 }
 /** Lo que una landing necesita para construirse: solo lo publicado. */
 export interface PublishedSite {
@@ -546,6 +554,31 @@ export interface PublishedSite {
   /** Por id de imagen. Un id que no esté aquí es una imagen que ya no existe. */
   media: Record<string, PublishedMedia>;
 }
+export type DailyMenuCourseKind = 'first' | 'second' | 'dessert' | 'drink' | 'custom';
+export type DailyMenuWeekDay = 'Mo' | 'Tu' | 'We' | 'Th' | 'Fr' | 'Sa' | 'Su';
+export interface DailyMenuItem { name: I18nString; note?: I18nText; allergens: string[] | null }
+/** `name` solo en los de tipo `custom`; los demás llevan el nombre fijo de cada idioma. */
+export interface DailyMenuCourse { kind: DailyMenuCourseKind; name?: I18nString; items: DailyMenuItem[] }
+/** `price` null = el del menú. */
+export interface DailyMenuDay { price: number | null; courses: DailyMenuCourse[] }
+export interface DailyMenuContent {
+  enabled: boolean;
+  name: I18nString;
+  price: number | null;
+  includes: I18nText;
+  note: I18nText;
+  /** `HH:MM`; los dos vacíos = todo el día. */
+  serveFrom: string | null;
+  serveTo: string | null;
+  /** Día sin platos (o null) = ese día no hay menú. */
+  days: Partial<Record<DailyMenuWeekDay, DailyMenuDay | null>>;
+}
+export interface DailyMenu extends DailyMenuContent {
+  spaceId: string;
+  updatedAt: string | null;
+}
+export type PublishedDailyMenu = Omit<DailyMenuContent, 'enabled'>;
+
 export interface PublishedEvent {
   id: string;
   spaceId: string | null;

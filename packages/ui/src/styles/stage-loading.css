@@ -1,0 +1,16 @@
+/*
+ * Visor de galería mientras llega la foto: la versión diminuta, ampliada y borrosa, de fondo de la
+ * propia <img> (la pone `swapImage` en el script de cada galería) y un indicador si tarda.
+ * El hueco no cambia de tamaño: la <img> lleva el ancho y el alto de la foto.
+ */
+.sl-stage { position: relative; }
+.sl-spinner {
+  position: absolute; top: 50%; left: 50%; z-index: 1; width: 40px; height: 40px; margin: -20px 0 0 -20px;
+  border-radius: 50%; border: 3px solid rgb(255 255 255 / 0.35); border-top-color: #fff;
+  opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  animation: sl-spin 0.8s linear infinite; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.4));
+}
+/* Solo si tarda: en una carga rápida no llega a verse. */
+.sl-loading .sl-spinner { opacity: 1; transition-delay: 0.15s; }
+@keyframes sl-spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .sl-spinner { animation-duration: 2.4s; } }

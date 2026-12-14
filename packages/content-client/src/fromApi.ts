@@ -3,7 +3,7 @@
 // `{ _key: idioma, value }`.
 import type { PublishedMedia, PublishedSite, PublishedSpace } from '@hosteleria/api-client';
 import type {
-  CartaParte, Dish, DishCategory, Drink, DrinkCategory, Espacio, EspacioData, EspacioMenu, Evento, GrupoData, LegalPageDoc, Restaurant,
+  CartaParte, Dish, MenuDelDia, DishCategory, Drink, DrinkCategory, Espacio, EspacioData, EspacioMenu, Evento, GrupoData, LegalPageDoc, Restaurant,
   RestaurantData, ContentImage, Wine, WineCategory
 } from './types';
 import { markdownToBlocks } from './markdown';
@@ -229,7 +229,8 @@ function menuOf(space: PublishedSpace | undefined, locales: string[], media: Rec
     const categoria = { _id: c.id, orden: (ci + 1) * 10, nombre: t(c.name) };
     drinkCategories.push(categoria);
     c.drinks.forEach((d, di) => drinks.push(compact({
-      _id: d.id, nombre: t(d.name), nota: t(d.note), precio: d.price ?? undefined, orden: (di + 1) * 10, activo: true, categoria
+      _id: d.id, nombre: t(d.name), nota: t(d.note), precio: d.price ?? undefined, orden: (di + 1) * 10, activo: true, categoria,
+      alergenos: d.allergens ?? undefined
     }) as Drink));
   });
   (space?.dishCategories ?? []).forEach((c, ci) => {
@@ -237,7 +238,7 @@ function menuOf(space: PublishedSpace | undefined, locales: string[], media: Rec
     dishCategories.push(categoria);
     c.dishes.forEach((d, di) => dishes.push(compact({
       _id: d.id, nombre: t(d.name), nota: t(d.note), precio: d.price ?? undefined, orden: (di + 1) * 10, activo: true, categoria,
-      imagen: image(d.imageAssetId, media, locales)
+      imagen: image(d.imageAssetId, media, locales), alergenos: d.allergens ?? undefined
     }) as Dish));
   });
   (space?.wineCategories ?? []).forEach((c, ci) => {
@@ -256,12 +257,37 @@ function menuOf(space: PublishedSpace | undefined, locales: string[], media: Rec
       categorias.push(categoria);
       c.items.forEach((d, di) => platos.push(compact({
         _id: d.id, nombre: t(d.name), nota: t(d.note), precio: d.price ?? undefined, orden: (di + 1) * 10, activo: true, categoria,
-        imagen: image(d.imageAssetId, media, locales)
+        imagen: image(d.imageAssetId, media, locales), alergenos: d.allergens ?? undefined
       }) as Dish));
     });
     return compact({ _id: p.id, nombre: t(p.name), orden: (pi + 1) * 10, categorias, platos }) as CartaParte;
   });
-  return { dishCategories, dishes, wineCategories, wines, drinkCategories, drinks, cartaPartes };
+  const menuDelDia = space?.dailyMenu ? toMenuDelDia(space.dailyMenu, locales) : undefined;
+  return { dishCategories, dishes, wineCategories, wines, drinkCategories, drinks, cartaPartes, ...(menuDelDia ? { menuDelDia } : {}) };
+}
+
+const WEEK = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as const;
+
+function toMenuDelDia(m: NonNullable<PublishedSpace['dailyMenu']>, locales: string[]): MenuDelDia | undefined {
+  const t = (v: I18n) => i18n(v, locales);
+  const dias = WEEK.flatMap(dia => {
+    const day = m.days[dia];
+    const grupos = (day?.courses ?? [])
+      .map(c => compact({
+        tipo: c.kind,
+        nombre: c.kind === 'custom' ? t(c.name) : undefined,
+        platos: c.items
+          .filter(i => Object.values(i.name ?? {}).some(v => v?.trim()))
+          .map(i => compact({ nombre: t(i.name), nota: t(i.note), alergenos: i.allergens ?? undefined }))
+      }) as MenuDelDia['dias'][number]['grupos'][number])
+      .filter(g => g.platos.length > 0);
+    return grupos.length > 0 ? [compact({ dia, precio: day?.price ?? undefined, grupos }) as MenuDelDia['dias'][number]] : [];
+  });
+  if (dias.length === 0) return undefined;
+  return compact({
+    nombre: t(m.name), precio: m.price ?? undefined, incluye: t(m.includes), nota: t(m.note),
+    desde: m.serveFrom ?? undefined, hasta: m.serveTo ?? undefined, dias
+  }) as MenuDelDia;
 }
 
 /** Principal primero: las webs tratan «el primer espacio» como el principal. */

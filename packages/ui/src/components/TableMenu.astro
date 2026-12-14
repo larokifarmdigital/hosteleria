@@ -1,0 +1,743 @@
+---
+// Carta de las mesas (tarjeta NFC o QR): una vista para leer en el móvil sentado a la mesa.
+// Igual en las seis webs; los colores y las letras salen de los tokens de cada una (`--tm-*`).
+// Lleva: cabecera corta, menú del día de hoy, índice fijo, platos con alérgenos y foto,
+// partes propias, vinos y bebidas, y un filtro de alérgenos.
+import { t, stripEmphasis, type CampoI18n } from '@hosteleria/i18n-utils';
+import type { CartaParte, Dish, DishCategory, Drink, DrinkCategory, MenuDelDia, Wine, WineCategory } from '@hosteleria/content-client';
+import { ALLERGENS, allergenName } from '@hosteleria/utils/allergens';
+import { dailyMenuCopy, servedDays, weekDayName } from '@hosteleria/utils/dailyMenu';
+import { languageName, menuPageCopy } from '@hosteleria/utils/menuPage';
+import TableMenuItem from './TableMenuItem.astro';
+import DishViewer from './DishViewer.astro';
+import Icon from './Icon.astro';
+import funnelIcon from '../assets/icons/funnel-simple.svg?raw';
+import closeIcon from '../assets/icons/x.svg?raw';
+import globeIcon from '../assets/icons/globe-simple.svg?raw';
+import caretIcon from '../assets/icons/caret-down.svg?raw';
+import checkIcon from '../assets/icons/check.svg?raw';
+import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
+import dishIcon from '../assets/icons/fork-knife.svg?raw';
+import wineIcon from '../assets/icons/wine.svg?raw';
+import drinkIcon from '../assets/icons/pint-glass.svg?raw';
+import coffeeIcon from '../assets/icons/coffee.svg?raw';
+import cocktailIcon from '../assets/icons/martini.svg?raw';
+import bubblesIcon from '../assets/icons/champagne.svg?raw';
+import dessertIcon from '../assets/icons/cake.svg?raw';
+
+type Thumb = { src: string; srcset?: string; alt: string; large?: { src: string; srcset?: string } };
+
+interface Props {
+  restaurantName: string;
+  /** Con varios espacios, el de esta carta. */
+  spaceName?: string;
+  logoUrl?: string;
+  locale: string;
+  defaultLocale: string;
+  /** Todos los idiomas activos, con su enlace a esta misma carta. */
+  languages: { code: string; href: string }[];
+  websiteHref: string;
+  dishCategories: DishCategory[];
+  dishes: Dish[];
+  drinkCategories?: DrinkCategory[];
+  drinks?: Drink[];
+  wineCategories?: WineCategory[];
+  wines?: Wine[];
+  parts?: CartaParte[];
+  menuDelDia?: MenuDelDia;
+  /** Miniaturas ya optimizadas por la web, por id de plato. */
+  thumbs?: Record<string, Thumb>;
+  /** Títulos propios del backoffice (vinos, bebidas); vacíos = los fijos. */
+  winesTitle?: string;
+  drinksTitle?: string;
+  /** Variables `--tm-*` propias de la web (p. ej. otra fuente de titulares). */
+  style?: string;
+}
+
+const {
+  restaurantName, spaceName, logoUrl, locale, defaultLocale, languages, websiteHref,
+  dishCategories, dishes, drinkCategories = [], drinks = [], wineCategories = [], wines = [], parts = [],
+  menuDelDia, thumbs = {}, winesTitle, drinksTitle, style
+} = Astro.props;
+
+const copy = menuPageCopy(locale);
+const dm = dailyMenuCopy(locale);
+const tt = (v: CampoI18n | undefined) => stripEmphasis(t(v, locale, defaultLocale));
+const byOrder = (a: { orden?: number }, b: { orden?: number }) => (a.orden ?? 0) - (b.orden ?? 0);
+const money = (n: number) => new Intl.NumberFormat(locale, {
+  style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2
+}).format(n);
+
+type Row = { nombre?: CampoI18n; nota?: CampoI18n; precio?: number; activo?: boolean; orden?: number; categoria?: { _id: string }; alergenos?: string[] };
+function groupsOf<T extends Row>(cats: { _id: string; nombre?: CampoI18n; orden?: number }[], rows: (T & { _id: string })[]) {
+  return [...cats].sort(byOrder)
+    .map(cat => ({ id: cat._id, name: tt(cat.nombre), items: rows.filter(r => r.categoria?._id === cat._id && r.activo !== false).sort(byOrder) }))
+    .filter(g => g.items.length > 0);
+}
+
+const dishGroups = groupsOf(dishCategories, dishes as (Row & { _id: string })[]);
+const partList = [...parts].sort(byOrder)
+  .map(p => ({ id: p._id, name: tt(p.nombre), groups: groupsOf(p.categorias, p.platos as (Row & { _id: string })[]) }))
+  .filter(p => p.groups.length > 0);
+const wineGroups = [...wineCategories].sort(byOrder)
+  .map(cat => ({ id: cat._id, name: tt(cat.nombre), items: wines.filter(w => w.categoria?._id === cat._id && w.activo !== false).sort(byOrder) }))
+  .filter(g => g.items.length > 0);
+const drinkGroups = groupsOf(drinkCategories, drinks as (Row & { _id: string })[]);
+
+const days = servedDays(menuDelDia);
+const winesHeading = winesTitle || copy.wines;
+const drinksHeading = drinksTitle || copy.drinks;
+
+const index = [
+  ...(days.length > 0 ? [{ id: 'menu-del-dia', label: tt(menuDelDia?.nombre) || dm.title, daily: true }] : []),
+  ...dishGroups.map(g => ({ id: `c-${g.id}`, label: g.name, daily: false })),
+  ...partList.map(p => ({ id: `p-${p.id}`, label: p.name, daily: false })),
+  ...(wineGroups.length > 0 ? [{ id: 'vinos', label: winesHeading, daily: false }] : []),
+  ...(drinkGroups.length > 0 ? [{ id: 'bebidas', label: drinksHeading, daily: false }] : [])
+];
+
+// Solo hay filtro si algún plato dice sus alérgenos.
+const everyRow = [
+  ...dishes, ...drinks, ...parts.flatMap(p => p.platos),
+  ...days.flatMap(d => d.grupos.flatMap(g => g.platos))
+];
+const hasAllergenInfo = everyRow.some(r => r.alergenos !== undefined);
+const allergenNames = Object.fromEntries(ALLERGENS.map(a => [a, allergenName(a, locale).toLocaleLowerCase(locale)]));
+
+const itemLabels = { locale, noAllergensLabel: copy.noAllergens, allergensLabel: copy.allergens, askLabel: copy.ask };
+const courseName = (g: MenuDelDia['dias'][number]['grupos'][number]) => (g.tipo === 'custom' ? tt(g.nombre) : dm.courses[g.tipo]);
+// Sin foto, un icono según lo que es. En bebidas, por el nombre de la categoría (en cualquier idioma);
+// en platos solo los postres: «Vermutería y tapas» sigue siendo comida.
+const DRINK_WORDS: [RegExp, string][] = [
+  [/caf[eéè]|coffee|infusi|\bt[eé]s?\b|tea\b|tisan/i, coffeeIcon],
+  [/c[oò]ctel|cocktail|combinad|gin\b|vermut|vermouth|licor|spirit|copas?\b/i, cocktailIcon],
+  [/cava|champ|espumos|bubbl|prosecco/i, bubblesIcon],
+  [/\bvin[oas]?\b|\bvi\b|\bvins\b|wine/i, wineIcon]
+];
+const DISH_WORDS: [RegExp, string][] = [[/postre|dessert|dolc|dulc|pastel|tarta|sweet|gelat|helad/i, dessertIcon]];
+const pick = (words: [RegExp, string][], fallback: string, names: string[]) => words.find(([re]) => names.some(n => re.test(n)))?.[1] ?? fallback;
+const dishIconFor = (...names: string[]) => pick(DISH_WORDS, dishIcon, names);
+const drinkIconFor = (...names: string[]) => pick(DRINK_WORDS, drinkIcon, names);
+
+const others = languages.filter(l => l.code !== locale);
+// Dentro de una frase: «Ver la carta en español», «Read the menu in English».
+const ownName = (code: string) => { try { return new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code; } catch { return code; } };
+---
+
+<div
+  class='tm'
+  style={style}
+  data-tm
+  data-hiding={copy.hiding('{list}')}
+  data-allergen-names={JSON.stringify(allergenNames)}
+>
+  <!-- En el móvil no existe (display: contents): la barra queda fija respecto a toda la carta. En el ordenador, columna izquierda fija. -->
+  <div class='tm-side'>
+  <header class='tm-top'>
+    <div class='tm-wrap tm-top-row'>
+      <a class='tm-brand' href={websiteHref}>
+        {logoUrl && <img src={logoUrl} alt='' width='40' height='40' class='tm-logo' />}
+        <span class='tm-brand-text'>
+          <span class='tm-brand-name'>{restaurantName}</span>
+          <span class='tm-brand-sub'>{spaceName ? `${copy.title} · ${spaceName}` : copy.title}</span>
+        </span>
+      </a>
+      {others.length > 0 && (
+        <nav class='tm-langs' aria-label={copy.language}>
+          <details class='tm-lang-pick'>
+            <summary>
+              <Icon svg={globeIcon} size={18} />
+              <span aria-hidden='true'>{locale.toUpperCase()}</span>
+              <span class='tm-sr'>{copy.language}: {languageName(locale)}</span>
+              <Icon svg={caretIcon} size={14} class='tm-caret' />
+            </summary>
+            <ul>
+              {languages.map(l => (
+                <li>
+                  <a href={l.href} hreflang={l.code} lang={l.code} aria-current={l.code === locale ? 'true' : undefined}>
+                    <span class='tm-lang-code' aria-hidden='true'>{l.code.toUpperCase()}</span>
+                    <span class='tm-lang-name'>{languageName(l.code)}</span>
+                    {l.code === locale && <Icon svg={checkIcon} size={18} class='tm-lang-check' />}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </nav>
+      )}
+    </div>
+    {others.map(o => (
+      <p hidden data-lang-offer={o.code} lang={o.code} class='tm-wrap tm-offer'>
+        <a href={o.href} hreflang={o.code}>{menuPageCopy(o.code).readIn(ownName(o.code))} <Icon svg={arrowRightIcon} size={16} /></a>
+      </p>
+    ))}
+  </header>
+
+  {(index.length > 1 || hasAllergenInfo) && (
+    <div class='tm-bar'>
+      <div class='tm-wrap tm-bar-row'>
+        {index.length > 1 && (
+          <nav class='tm-index' aria-label={copy.sections}>
+            <ul>
+              {index.map(s => <li data-index-for={s.id}><a href={`#${s.id}`}>{s.label}</a></li>)}
+            </ul>
+          </nav>
+        )}
+        {hasAllergenInfo && (
+          <button type='button' class='tm-filter-btn' data-filter-open aria-haspopup='dialog'>
+            <Icon svg={funnelIcon} size={18} />
+            <span class='tm-filter-label'>{copy.allergens}</span>
+            <span class='tm-filter-count' data-filter-count hidden></span>
+          </button>
+        )}
+      </div>
+      <p class='tm-wrap tm-filter-state' data-filter-state hidden>
+        <span data-filter-text></span>
+        <button type='button' data-filter-clear>{copy.clear}</button>
+      </p>
+    </div>
+  )}
+  </div>
+
+  <main id='main' class='tm-main'>
+    {days.length > 0 && menuDelDia && (
+      <section id='menu-del-dia' class='tm-section tm-daily' aria-labelledby='tm-daily-title' data-daily data-from={menuDelDia.desde} data-to={menuDelDia.hasta}>
+        <div class='tm-wrap'>
+          <div class='tm-daily-card'>
+            <p class='tm-daily-eyebrow' data-daily-eyebrow data-today={dm.today} hidden></p>
+            <div class='tm-daily-head'>
+              <h2 id='tm-daily-title' class='tm-h2'>{tt(menuDelDia.nombre) || dm.title}</h2>
+              {menuDelDia.precio != null && <p class='tm-daily-price' data-daily-price>{money(menuDelDia.precio)}</p>}
+            </div>
+            {tt(menuDelDia.incluye) && <p class='tm-daily-includes'>{tt(menuDelDia.incluye)}</p>}
+            {menuDelDia.desde && menuDelDia.hasta && (
+              <p class='tm-daily-when' data-daily-when data-over={dm.over} data-from-text={dm.from(menuDelDia.desde)} data-until-text={dm.until(menuDelDia.hasta)}>
+                {dm.served(menuDelDia.desde, menuDelDia.hasta)}
+              </p>
+            )}
+            {days.map(d => (
+              <article class='tm-day' data-day={d.dia} data-price={d.precio != null ? money(d.precio) : undefined}>
+                <h3 class='tm-day-name'>{weekDayName(d.dia, locale)}{d.precio != null && <span class='tm-day-price'> · {money(d.precio)}</span>}</h3>
+                {d.grupos.map(g => (
+                  <div class='tm-course'>
+                    <h4 class='tm-course-name'>{courseName(g)}</h4>
+                    <ul class='tm-list'>
+                      {g.platos.map(p => <TableMenuItem name={tt(p.nombre)} note={tt(p.nota) || undefined} allergens={p.alergenos} {...itemLabels} />)}
+                    </ul>
+                  </div>
+                ))}
+              </article>
+            ))}
+            {tt(menuDelDia.nota) && <p class='tm-daily-note'>{tt(menuDelDia.nota)}</p>}
+          </div>
+        </div>
+      </section>
+    )}
+
+    {dishGroups.map(g => (
+      <section id={`c-${g.id}`} class='tm-section' data-spy>
+        <div class='tm-wrap'>
+          <h2 class='tm-h2'>{g.name}</h2>
+          <ul class='tm-list tm-card'>
+            {g.items.map(d => (
+              <TableMenuItem name={tt(d.nombre)} note={tt(d.nota) || undefined} price={d.precio != null ? money(d.precio) : undefined} allergens={d.alergenos} thumb={thumbs[d._id]} zoom icon={dishIconFor(g.name)} {...itemLabels} />
+            ))}
+          </ul>
+        </div>
+      </section>
+    ))}
+
+    {partList.map(p => (
+      <section id={`p-${p.id}`} class='tm-section' data-spy>
+        <div class='tm-wrap'>
+          <h2 class='tm-h2'>{p.name}</h2>
+          {p.groups.map(g => (
+            <div class='tm-sub'>
+              {(p.groups.length > 1 || g.name !== p.name) && <h3 class='tm-h3'>{g.name}</h3>}
+              <ul class='tm-list tm-card'>
+                {g.items.map(d => (
+                  <TableMenuItem name={tt(d.nombre)} note={tt(d.nota) || undefined} price={d.precio != null ? money(d.precio) : undefined} allergens={d.alergenos} thumb={thumbs[d._id]} zoom icon={dishIconFor(g.name, p.name)} {...itemLabels} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+    ))}
+
+    {wineGroups.length > 0 && (
+      <section id='vinos' class='tm-section' data-spy>
+        <div class='tm-wrap'>
+          <h2 class='tm-h2'>{winesHeading}</h2>
+          {wineGroups.map(g => (
+            <div class='tm-sub'>
+              <h3 class='tm-h3'>{g.name}</h3>
+              <ul class='tm-list tm-card tm-compact'>
+                {g.items.map(w => (
+                  <TableMenuItem
+                    icon={wineIcon}
+                    name={w.nombre}
+                    extra={w.region}
+                    note={tt(w.nota) || undefined}
+                    prices={[
+                      ...(w.precioCopa != null ? [{ label: copy.glass, value: money(w.precioCopa) }] : []),
+                      ...(w.precioBotella != null ? [{ label: copy.bottle, value: money(w.precioBotella) }] : [])
+                    ]}
+                    {...itemLabels}
+                  />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {drinkGroups.length > 0 && (
+      <section id='bebidas' class='tm-section' data-spy>
+        <div class='tm-wrap'>
+          <h2 class='tm-h2'>{drinksHeading}</h2>
+          {drinkGroups.map(g => (
+            <div class='tm-sub'>
+              {drinkGroups.length > 1 && <h3 class='tm-h3'>{g.name}</h3>}
+              <ul class='tm-list tm-card tm-compact'>
+                {g.items.map(d => (
+                  <TableMenuItem name={tt(d.nombre)} note={tt(d.nota) || undefined} price={d.precio != null ? money(d.precio) : undefined} allergens={d.alergenos} thumb={thumbs[d._id]} icon={drinkIconFor(g.name)} {...itemLabels} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <p class='tm-wrap tm-empty' data-filter-empty hidden>{copy.nothingLeft}</p>
+
+    <footer class='tm-foot'>
+      <div class='tm-wrap'>
+        <p class='tm-notice'>{copy.notice}</p>
+        <a class='tm-site' href={websiteHref}>{copy.website} <Icon svg={arrowRightIcon} size={16} /></a>
+      </div>
+    </footer>
+  </main>
+
+  <DishViewer locale={locale} />
+
+  {hasAllergenInfo && (
+    <dialog class='tm-dialog' data-filter-dialog aria-labelledby='tm-filter-title'>
+      <form method='dialog' class='tm-dialog-form'>
+        <div class='tm-dialog-head'>
+          <h2 id='tm-filter-title'>{copy.filterTitle}</h2>
+          <button type='submit' value='cancel' class='tm-icon-btn' aria-label={copy.close}><Icon svg={closeIcon} size={20} /></button>
+        </div>
+        <fieldset>
+          <legend>{copy.filterHint}</legend>
+          <div class='tm-checks'>
+            {ALLERGENS.map(a => (
+              <label class='tm-check'>
+                <input type='checkbox' name='allergen' value={a} />
+                <span>{allergenName(a, locale)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div class='tm-dialog-actions'>
+          <button type='submit' value='clear' class='tm-btn tm-btn-ghost'>{copy.clear}</button>
+          <button type='submit' value='apply' class='tm-btn'>{copy.apply}</button>
+        </div>
+      </form>
+    </dialog>
+  )}
+</div>
+
+<script is:inline>
+  (() => {
+    const root = document.querySelector('[data-tm]');
+    if (!root) return;
+    document.documentElement.classList.add('tm-js');
+
+    // Idioma del móvil distinto del de la página: enlace a la carta en el suyo.
+    const current = document.documentElement.lang.slice(0, 2).toLowerCase();
+    for (const pref of navigator.languages || [navigator.language]) {
+      const code = pref.slice(0, 2).toLowerCase();
+      if (code === current) break;
+      const offer = root.querySelector(`[data-lang-offer="${code}"]`);
+      if (offer) { offer.hidden = false; break; }
+    }
+
+    // Desplegable de idiomas: se cierra al tocar fuera o con Escape.
+    const pick = root.querySelector('.tm-lang-pick');
+    if (pick) {
+      document.addEventListener('click', e => { if (pick.open && !pick.contains(e.target)) pick.open = false; });
+      pick.addEventListener('keydown', e => { if (e.key === 'Escape' && pick.open) { pick.open = false; pick.querySelector('summary')?.focus(); } });
+    }
+
+    // Menú del día: solo el de hoy (hora de Madrid). Sin menú hoy, no sale.
+    const daily = root.querySelector('[data-daily]');
+    if (daily) {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Madrid' })
+        .formatToParts(new Date()).map(p => [p.type, p.value]));
+      const today = parts.weekday.slice(0, 2);
+      const now = `${parts.hour}:${parts.minute}`;
+      const todays = daily.querySelector(`[data-day="${today}"]`);
+      if (!todays) {
+        daily.remove();
+        root.querySelector('[data-index-for="menu-del-dia"]')?.remove();
+      } else {
+        daily.querySelectorAll('[data-day]').forEach(d => { if (d !== todays) d.remove(); });
+        const name = todays.querySelector('.tm-day-name');
+        const eyebrow = daily.querySelector('[data-daily-eyebrow]');
+        if (eyebrow && name) { eyebrow.textContent = `${eyebrow.dataset.today} · ${name.firstChild.textContent}`; eyebrow.hidden = false; }
+        name?.remove();
+        const price = daily.querySelector('[data-daily-price]');
+        if (todays.dataset.price && price) price.textContent = todays.dataset.price;
+        const when = daily.querySelector('[data-daily-when]');
+        const from = daily.dataset.from, to = daily.dataset.to;
+        if (when && from && to) {
+          if (now < from) when.textContent = when.dataset.fromText;
+          else if (now < to) when.textContent = when.dataset.untilText;
+          else { when.textContent = when.dataset.over; daily.classList.add('tm-daily-over'); }
+        }
+      }
+    }
+
+    // Índice: marca la sección que se está leyendo y la deja a la vista en la barra.
+    const nav = root.querySelector('.tm-index ul');
+    const links = new Map([...root.querySelectorAll('[data-index-for]')].map(li => [li.dataset.indexFor, li.querySelector('a')]));
+    const mark = id => {
+      links.forEach((a, key) => a.toggleAttribute('aria-current', key === id));
+      const a = links.get(id);
+      if (nav && a && nav.scrollWidth > nav.clientWidth) {
+        const left = a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2;
+        nav.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+    };
+    const sections = [...root.querySelectorAll('.tm-section')];
+    if (sections.length && 'IntersectionObserver' in window) {
+      const visible = new Set();
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(e => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
+        const first = sections.find(s => visible.has(s) && s.isConnected);
+        if (first) mark(first.id);
+      }, { rootMargin: '-35% 0px -55% 0px' });
+      sections.forEach(s => io.observe(s));
+    }
+
+    // Filtro de alérgenos.
+    const dialog = root.querySelector('[data-filter-dialog]');
+    if (!dialog) return;
+    const KEY = 'tm-allergens';
+    const names = JSON.parse(root.dataset.allergenNames || '{}');
+    const state = root.querySelector('[data-filter-state]');
+    const stateText = root.querySelector('[data-filter-text]');
+    const count = root.querySelector('[data-filter-count]');
+    const empty = root.querySelector('[data-filter-empty]');
+    const boxes = [...dialog.querySelectorAll('input[name="allergen"]')];
+    const opener = root.querySelector('[data-filter-open]');
+
+    const readSaved = () => { try { return sessionStorage.getItem(KEY)?.split(' ').filter(Boolean) ?? []; } catch { return []; } };
+    const apply = selected => {
+      const set = new Set(selected);
+      let shown = 0;
+      root.querySelectorAll('.tm-item').forEach(item => {
+        const raw = item.dataset.allergens;
+        const known = raw !== undefined;
+        const hit = known && raw.split(' ').some(a => set.has(a));
+        item.hidden = set.size > 0 && hit;
+        const ask = item.querySelector('.tm-ask');
+        if (ask) ask.hidden = set.size === 0 || known;
+        if (!item.hidden) shown++;
+      });
+      root.querySelectorAll('.tm-list').forEach(list => { list.hidden = ![...list.children].some(li => !li.hidden); });
+      root.querySelectorAll('.tm-course, .tm-sub').forEach(box => { box.hidden = !box.querySelector('.tm-list:not([hidden])'); });
+      root.querySelectorAll('.tm-section').forEach(sec => {
+        const on = Boolean(sec.querySelector('.tm-item:not([hidden])'));
+        sec.hidden = !on;
+        root.querySelector(`[data-index-for="${sec.id}"]`)?.toggleAttribute('hidden', !on);
+      });
+      if (empty) empty.hidden = set.size === 0 || shown > 0;
+      if (state && stateText) {
+        state.hidden = set.size === 0;
+        const list = [...set].map(a => names[a] || a).join(', ');
+        stateText.textContent = root.dataset.hiding.replace('{list}', list);
+      }
+      if (count) { count.hidden = set.size === 0; count.textContent = String(set.size); }
+      boxes.forEach(b => { b.checked = set.has(b.value); });
+      try { set.size ? sessionStorage.setItem(KEY, [...set].join(' ')) : sessionStorage.removeItem(KEY); } catch {}
+    };
+
+    opener?.addEventListener('click', () => dialog.showModal());
+    dialog.addEventListener('close', () => {
+      if (dialog.returnValue === 'apply') apply(boxes.filter(b => b.checked).map(b => b.value));
+      else if (dialog.returnValue === 'clear') apply([]);
+      else apply(readSaved());
+      opener?.focus();
+    });
+    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close('cancel'); });
+    root.querySelector('[data-filter-clear]')?.addEventListener('click', () => { apply([]); opener?.focus(); });
+    const saved = readSaved();
+    if (saved.length) apply(saved);
+  })();
+</script>
+
+<style is:global>
+  .tm {
+    /* Cada web asigna estos desde sus tokens (ver su MenuRoute). */
+    --tm-bg: var(--color-bg, #fbfaf7);
+    --tm-surface: var(--color-surface, #fff);
+    --tm-ink: var(--color-ink, #1a1a1a);
+    --tm-soft: var(--color-ink-soft, #444);
+    --tm-muted: var(--color-muted, #666);
+    --tm-line: var(--color-line, rgb(0 0 0 / 0.1));
+    --tm-accent: var(--color-accent, #8a2d3b);
+    --tm-action: var(--tm-accent);
+    --tm-on-action: #fff;
+    --tm-display: var(--font-serif, Georgia, serif);
+    --tm-body: var(--font-sans, system-ui, sans-serif);
+    --tm-radius: 16px;
+    --tm-max: 760px;
+    --tm-bar-h: 64px;
+    min-height: 100dvh;
+    background: var(--tm-bg);
+    color: var(--tm-ink);
+    font-family: var(--tm-body);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .tm-side { display: contents; }
+  .tm-wrap { width: 100%; max-width: var(--tm-max); margin-inline: auto; padding-inline: 20px; box-sizing: border-box; }
+  .tm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* Cabecera */
+  .tm-top { background: var(--tm-surface); border-bottom: 1px solid var(--tm-line); }
+  .tm-top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding-block: 10px; }
+  .tm-brand { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; min-height: 44px; }
+  .tm-logo { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+  .tm-brand-text { display: flex; flex-direction: column; min-width: 0; }
+  .tm-brand-name { font-family: var(--tm-display); font-size: 20px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm-brand-sub { font-size: 13px; color: var(--tm-muted); }
+  .tm-lang-pick { position: relative; }
+  .tm-lang-pick summary {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 14px; border-radius: 999px; cursor: pointer; list-style: none;
+    font-size: 14px; font-weight: 600; letter-spacing: 0.04em; color: var(--tm-ink); background: var(--tm-bg);
+    border: 1px solid color-mix(in srgb, var(--tm-ink) 18%, transparent); transition: border-color 0.15s, background-color 0.15s;
+  }
+  .tm-lang-pick summary::-webkit-details-marker { display: none; }
+  .tm-lang-pick summary:hover { border-color: color-mix(in srgb, var(--tm-ink) 40%, transparent); }
+  .tm-lang-pick .tm-caret { opacity: 0.7; transition: rotate 0.2s; }
+  .tm-lang-pick[open] summary { border-color: var(--tm-accent); }
+  .tm-lang-pick[open] .tm-caret { rotate: 180deg; }
+  .tm-lang-pick ul {
+    position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; display: flex; flex-direction: column; gap: 2px; min-width: 210px; margin: 0; padding: 6px;
+    list-style: none; border-radius: 16px; background: var(--tm-surface); color: var(--tm-ink);
+    border: 1px solid color-mix(in srgb, var(--tm-ink) 14%, transparent); box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.35);
+  }
+  .tm-lang-pick ul a {
+    display: flex; align-items: center; gap: 12px; min-height: 46px; padding-inline: 12px; border-radius: 11px;
+    font-size: 15.5px; color: var(--tm-ink); text-decoration: none;
+  }
+  .tm-lang-pick ul a:hover { background: color-mix(in srgb, var(--tm-ink) 7%, transparent); }
+  .tm-lang-pick ul a[aria-current] { font-weight: 600; background: color-mix(in srgb, var(--tm-accent) 12%, transparent); }
+  .tm-lang-code { min-width: 26px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--tm-muted); }
+  .tm-lang-name { flex: 1; }
+  .tm-lang-check { color: var(--tm-accent); }
+  .tm-offer { padding-bottom: 12px; margin: 0; }
+  .tm-offer a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 16px; border-radius: 999px; border: 1px solid var(--tm-line); color: var(--tm-ink); font-weight: 600; font-size: 15px; text-decoration: none; }
+
+  /* Barra fija: índice y filtro */
+  .tm-bar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--tm-bg) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--tm-line); box-shadow: 0 8px 20px -18px rgb(0 0 0 / 0.5); }
+  .tm-bar-row { display: flex; align-items: center; gap: 4px; min-height: var(--tm-bar-h); padding: 10px 20px 10px 0; }
+  .tm-index { flex: 1; min-width: 0; }
+  .tm-index ul {
+    display: flex; gap: 8px; margin: 0; padding: 2px 20px; list-style: none; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 20px;
+    mask-image: linear-gradient(90deg, transparent 0, #000 20px, #000 calc(100% - 28px), transparent);
+  }
+  .tm-index ul::-webkit-scrollbar { display: none; }
+  .tm-index li { flex-shrink: 0; }
+  .tm-index li[hidden] { display: none; }
+  .tm-index a {
+    display: inline-flex; align-items: center; min-height: 42px; padding-inline: 18px; border-radius: 999px; white-space: nowrap;
+    font-size: 14.5px; font-weight: 600; letter-spacing: 0.005em; color: var(--tm-soft); text-decoration: none;
+    border: 1px solid color-mix(in srgb, var(--tm-ink) 14%, transparent); background: var(--tm-surface);
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .tm-index a:hover { color: var(--tm-ink); border-color: color-mix(in srgb, var(--tm-ink) 35%, transparent); }
+  .tm-index a[aria-current] { background: var(--tm-ink); border-color: var(--tm-ink); color: var(--tm-surface); }
+  .tm-filter-btn {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; min-width: 44px; min-height: 44px;
+    margin-left: 4px; padding-inline: 14px; border-radius: 999px; cursor: pointer;
+    font: inherit; font-size: 14.5px; font-weight: 600; color: var(--tm-ink); background: var(--tm-surface);
+    border: 1px solid color-mix(in srgb, var(--tm-ink) 22%, transparent);
+  }
+  .tm-filter-btn:hover { border-color: color-mix(in srgb, var(--tm-ink) 45%, transparent); }
+  .tm-filter-btn::before { content: ''; position: absolute; left: -9px; top: 8px; bottom: 8px; width: 1px; background: var(--tm-line); }
+  /* En el móvil, el filtro solo con icono: deja sitio a las secciones. */
+  @media (max-width: 520px) {
+    .tm-filter-btn { padding-inline: 0; width: 44px; }
+    .tm-filter-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .tm-filter-count:not([hidden]) { position: absolute; top: -4px; right: -4px; }
+  }
+  .tm-filter-count { display: grid; place-items: center; min-width: 20px; height: 20px; padding-inline: 5px; border-radius: 999px; font-size: 12px; background: var(--tm-action); color: var(--tm-on-action); }
+  .tm-filter-count[hidden] { display: none; }
+  .tm-filter-state { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding-block: 0 12px; font-size: 14px; color: var(--tm-soft); }
+  .tm-filter-state[hidden] { display: none; }
+  .tm-filter-state button { min-height: 32px; padding: 0 4px; border: 0; background: none; cursor: pointer; font: inherit; font-weight: 600; color: var(--tm-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Contenido */
+  .tm-main { padding-bottom: 32px; }
+  .tm-section { padding-block: 32px 4px; scroll-margin-top: calc(var(--tm-bar-h) + 8px); }
+  .tm-section[hidden] { display: none; }
+  .tm-h2 { margin: 0 0 14px; font-family: var(--tm-display); font-size: clamp(25px, 6.4vw, 32px); line-height: 1.12; font-weight: 600; color: var(--tm-ink); text-wrap: balance; }
+  .tm-section > .tm-wrap > .tm-h2::before { content: ''; display: block; width: 28px; height: 3px; margin-bottom: 12px; border-radius: 3px; background: var(--tm-accent); }
+  .tm-h3 { margin: 22px 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tm-accent); }
+  .tm-sub:first-of-type .tm-h3 { margin-top: 4px; }
+  .tm-sub[hidden], .tm-course[hidden], .tm-list[hidden] { display: none; }
+  .tm-list { margin: 0; padding: 0; list-style: none; }
+  .tm-card { padding: 4px 16px; border-radius: var(--tm-radius); background: var(--tm-surface); border: 1px solid var(--tm-line); box-shadow: 0 1px 2px rgb(0 0 0 / 0.04); }
+  .tm-item { display: flex; gap: 14px; padding-block: 14px; border-bottom: 1px solid var(--tm-line); }
+  .tm-item:last-child { border-bottom: 0; }
+  .tm-item[hidden] { display: none; }
+  .tm-thumb { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; flex-shrink: 0; background: var(--tm-line); }
+  .tm-thumb-icon {
+    display: grid; place-items: center; color: var(--tm-accent);
+    background: color-mix(in srgb, var(--tm-accent) 9%, var(--tm-surface));
+    border: 1px solid color-mix(in srgb, var(--tm-accent) 14%, transparent);
+  }
+  @media (max-width: 380px) { .tm-thumb { width: 60px; height: 60px; } }
+  /* Bebidas y vinos: filas cortas, icono pequeño. */
+  .tm-compact .tm-thumb-icon { width: 48px; height: 48px; border-radius: 10px; }
+  .tm-compact .tm-thumb-icon svg { width: 24px; height: 24px; }
+  .tm-item-body { flex: 1; min-width: 0; }
+  .tm-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .tm-item-name { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--tm-ink); text-wrap: pretty; }
+  .tm-price { margin: 0; flex-shrink: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; color: var(--tm-ink); }
+  .tm-extra { margin: 2px 0 0; font-size: 13px; color: var(--tm-muted); }
+  .tm-note { margin: 4px 0 0; font-size: 14.5px; color: var(--tm-soft); }
+  .tm-prices { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+  .tm-prices-label { font-weight: 400; color: var(--tm-muted); }
+  .tm-allergens { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+  .tm-allergens li { padding: 2px 9px; border-radius: 999px; font-size: 12.5px; color: var(--tm-soft); border: 1px solid var(--tm-line); }
+  .tm-allergen-none, .tm-ask { margin: 6px 0 0; font-size: 12.5px; color: var(--tm-muted); }
+  .tm-ask { font-style: italic; }
+  .tm-ask[hidden] { display: none; }
+
+  /* Menú del día */
+  .tm-daily { padding-top: 20px; }
+  .tm-daily-card {
+    position: relative; overflow: clip; padding: 24px 20px 20px; border-radius: calc(var(--tm-radius) + 4px); background: var(--tm-surface);
+    border: 1px solid color-mix(in srgb, var(--tm-accent) 28%, var(--tm-line)); box-shadow: 0 14px 36px -18px rgb(0 0 0 / 0.35);
+  }
+  .tm-daily-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: var(--tm-accent); }
+  .tm-daily-eyebrow { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tm-accent); }
+  .tm-daily-eyebrow[hidden] { display: none; }
+  .tm-daily-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .tm-daily-head .tm-h2 { margin: 0; }
+  .tm-daily-price { margin: 0; font-family: var(--tm-display); font-size: 30px; font-weight: 600; font-variant-numeric: lining-nums; color: var(--tm-ink); }
+  .tm-daily-includes { margin: 6px 0 0; font-size: 15px; color: var(--tm-soft); }
+  .tm-daily-when { display: inline-block; margin: 10px 0 0; padding: 4px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 600; background: color-mix(in srgb, var(--tm-accent) 10%, transparent); color: var(--tm-ink); }
+  .tm-daily-over .tm-daily-when { background: color-mix(in srgb, var(--tm-ink) 8%, transparent); }
+  .tm-day { margin-top: 8px; }
+  .tm-day-name { margin: 18px 0 0; font-family: var(--tm-display); font-size: 20px; font-weight: 600; }
+  .tm-day-price { font-family: var(--tm-body); font-size: 15px; color: var(--tm-soft); }
+  .tm-course { margin-top: 14px; }
+  .tm-course-name { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tm-accent); }
+  .tm-course .tm-item { padding-block: 10px; }
+  .tm-daily-note { margin: 14px 0 0; font-size: 13.5px; color: var(--tm-muted); }
+
+  .tm-empty { margin: 32px auto; font-size: 15px; color: var(--tm-soft); }
+  .tm-empty[hidden] { display: none; }
+
+  /* Pie */
+  .tm-foot { margin-top: 24px; padding-block: 24px 40px; border-top: 1px solid var(--tm-line); }
+  .tm-notice { margin: 0 0 16px; font-size: 14px; color: var(--tm-soft); }
+  .tm-site { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 18px; border-radius: 999px; font-weight: 600; font-size: 15px; text-decoration: none; background: var(--tm-action); color: var(--tm-on-action); }
+  .tm-site:hover { filter: brightness(1.08); }
+
+  /* Filtro */
+  .tm-dialog {
+    width: min(520px, 100vw); max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0;
+    background: var(--tm-surface); color: var(--tm-ink); font-family: var(--tm-body);
+  }
+  @media (min-width: 640px) { .tm-dialog { margin: auto; border-radius: 24px; } }
+  .tm-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+  .tm-dialog-form { display: flex; flex-direction: column; gap: 16px; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); }
+  .tm-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .tm-dialog-head h2 { margin: 0; font-family: var(--tm-display); font-size: 22px; font-weight: 600; }
+  .tm-icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 999px; background: none; color: var(--tm-ink); cursor: pointer; }
+  .tm-icon-btn:hover { background: color-mix(in srgb, var(--tm-ink) 6%, transparent); }
+  .tm-dialog fieldset { margin: 0; padding: 0; border: 0; }
+  .tm-dialog legend { padding: 0; margin-bottom: 8px; font-size: 14.5px; color: var(--tm-soft); }
+  .tm-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+  .tm-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; cursor: pointer; }
+  .tm-check input { width: 20px; height: 20px; accent-color: var(--tm-action); cursor: pointer; }
+  .tm-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .tm-btn { min-height: 44px; padding-inline: 20px; border-radius: 999px; border: 1px solid transparent; cursor: pointer; font: inherit; font-weight: 600; font-size: 15px; background: var(--tm-action); color: var(--tm-on-action); }
+  .tm-btn-ghost { background: none; border-color: var(--tm-line); color: var(--tm-ink); }
+
+  /* Miniatura que abre la foto en grande */
+  .tm-thumb-btn { position: relative; flex-shrink: 0; align-self: flex-start; padding: 0; border: 0; border-radius: 12px; background: none; cursor: zoom-in; }
+  .tm-thumb-btn .tm-thumb { display: block; transition: scale 0.25s var(--ease-out, ease-out); }
+  .tm-thumb-btn:hover .tm-thumb { scale: 1.04; }
+  @media (prefers-reduced-motion: reduce) { .tm-thumb-btn .tm-thumb { transition: none; } }
+
+
+  /* ───── Tablet (desde 768 px): el móvil no cambia ───── */
+  @media (min-width: 768px) {
+    .tm { --tm-max: 1000px; }
+    .tm-wrap { padding-inline: 32px; }
+    .tm-index ul { padding-inline: 32px; }
+    .tm-bar-row { padding-right: 32px; }
+    .tm-section { padding-top: 44px; }
+    /* Cada plato en su tarjeta, en dos columnas. */
+    .tm-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 0; background: none; border: 0; box-shadow: none; }
+    .tm-card .tm-item {
+      padding: 16px; border: 1px solid var(--tm-line); border-radius: var(--tm-radius); background: var(--tm-surface);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+    }
+    .tm-card .tm-item:last-child { border-bottom: 1px solid var(--tm-line); }
+    /* Menú del día: primeros, segundos y postres en columnas. */
+    .tm-daily-card { padding: 30px 32px 28px; }
+    .tm-day { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 32px; }
+    .tm-day-name { grid-column: 1 / -1; }
+    .tm-daily-price { font-size: 36px; }
+  }
+
+  /* ───── Ordenador (desde 1100 px): carta abierta con columna fija ───── */
+  @media (min-width: 1100px) {
+    .tm {
+      display: grid; grid-template-columns: 280px minmax(0, 1fr); column-gap: 56px; align-items: start;
+      padding-inline: max(40px, calc((100vw - 1320px) / 2));
+    }
+    .tm-side {
+      display: flex; flex-direction: column; gap: 28px; position: sticky; top: 0; max-height: 100dvh; overflow-y: auto;
+      padding-block: 36px; scrollbar-width: thin;
+    }
+    .tm-wrap { padding-inline: 0; max-width: none; }
+    .tm-top { background: none; border: 0; }
+    .tm-top-row { flex-direction: column; align-items: flex-start; gap: 18px; min-height: 0; padding: 0; }
+    .tm-logo { width: 56px; height: 56px; border-radius: 14px; }
+    .tm-brand-name { font-size: 26px; white-space: normal; }
+    .tm-brand-sub { font-size: 14px; }
+    .tm-lang-pick ul { right: auto; left: 0; }
+    .tm-offer { padding: 12px 0 0; }
+    .tm-bar { position: static; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; box-shadow: none; }
+    .tm-bar-row { flex-direction: column; align-items: stretch; gap: 14px; padding: 0; min-height: 0; }
+    .tm-index ul { flex-direction: column; gap: 2px; padding: 0; overflow: visible; mask-image: none; }
+    .tm-index a {
+      display: flex; width: 100%; min-height: 44px; padding-inline: 14px; border: 0; border-radius: 12px; background: none;
+      white-space: normal; line-height: 1.25; padding-block: 8px; font-size: 15px;
+    }
+    .tm-index a:hover { background: color-mix(in srgb, var(--tm-ink) 6%, transparent); }
+    .tm-filter-btn { justify-content: flex-start; margin: 0; width: 100%; padding-inline: 14px; border-radius: 12px; }
+    .tm-filter-btn::before { display: none; }
+    .tm-filter-state { padding: 0; }
+    .tm-main { padding-block: 12px 0; }
+    .tm-section { scroll-margin-top: 24px; }
+    .tm-daily { padding-top: 36px; }
+    .tm-card { gap: 16px; }
+    .tm-thumb { width: 88px; height: 88px; border-radius: 14px; }
+    .tm-foot { padding-bottom: 56px; }
+  }
+
+  .tm :focus-visible { outline: 2px solid var(--tm-accent); outline-offset: 2px; }
+</style>

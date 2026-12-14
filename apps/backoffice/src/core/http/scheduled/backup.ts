@@ -40,7 +40,7 @@ export async function buildBackupDump(): Promise<BackupDump> {
   const [
     languages, restaurants, restaurantLocales, spaces, spaceSchedule,
     dishCategories, dishes, wineCategories, wines, mediaAssets,
-    users, userRestaurants, legalPages, menuParts, publishedSites, events
+    users, userRestaurants, legalPages, menuParts, publishedSites, events, dailyMenus
   ] = await Promise.all([
     db.select().from(schema.languages),
     db.select().from(schema.restaurants),
@@ -65,7 +65,8 @@ export async function buildBackupDump(): Promise<BackupDump> {
     db.select().from(schema.legalPages),
     db.select().from(schema.menuParts),
     db.select().from(schema.publishedSites),
-    db.select().from(schema.events)
+    db.select().from(schema.events),
+    db.select().from(schema.dailyMenus)
   ]);
 
   const payload = {
@@ -85,7 +86,8 @@ export async function buildBackupDump(): Promise<BackupDump> {
       menu_parts: menuParts,
       // La copia publicada incluye la ficha entera, con su deploy hook.
       published_sites: publishedSites.map(row => ({ ...row, sources: withoutHook(row.sources) })),
-      events
+      events,
+      daily_menus: dailyMenus
     }
   };
 

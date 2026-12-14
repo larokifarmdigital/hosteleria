@@ -9,7 +9,7 @@ import {
 } from '@hosteleria/utils/events';
 import type { Espacio, Evento, Restaurant } from '@hosteleria/content-client';
 import { img } from '../lib/content';
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 import { copyFor } from '../lib/copy';
 import CtaButton from '../components/CtaButton.astro';
 
@@ -64,7 +64,7 @@ const items = (
         <ol class='agenda-grid list-none grid gap-[clamp(18px,2.4vw,28px)]'>
           {items.map(e => (
             <li data-event-end={e.end} class='relative aspect-[4/5] overflow-clip rounded-[var(--radius-card,14px)] bg-night text-cream'>
-              {e.photo && <img src={e.photo.src} srcset={e.photo.srcset} sizes={e.photo.sizes} width={e.photo.width} height={e.photo.height} alt={e.photoAlt} loading='lazy' decoding='async' class='absolute inset-0 h-full w-full object-cover' />}
+              {e.photo && <img src={e.photo.src} srcset={e.photo.srcset} style={ph(e.photo)} sizes={e.photo.sizes} width={e.photo.width} height={e.photo.height} alt={e.photoAlt} loading='lazy' decoding='async' class='absolute inset-0 h-full w-full object-cover' />}
               {/* Velo: la mitad de abajo casi opaca, para que el texto se lea con cualquier foto. */}
               <div aria-hidden='true' class='agenda-veil absolute inset-0'></div>
               <time datetime={e.datetime} class='absolute left-4 top-4 grid min-w-[64px] place-items-center rounded-[var(--radius-sm)] bg-cream px-3 py-2 text-center text-ink shadow-lg leading-none'>

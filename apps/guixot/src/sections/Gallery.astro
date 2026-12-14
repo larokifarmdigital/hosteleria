@@ -1,5 +1,6 @@
 ---
-import { responsive } from '../lib/images';
+import '@hosteleria/ui/styles/stage-loading.css';
+import { responsive, ph } from '../lib/images';
 import { t, stripEmphasis } from '@hosteleria/i18n-utils';
 import type { CampoI18n } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio } from '../lib/queries';
@@ -67,7 +68,7 @@ const label = (n: number) => c.slideOf.replace('{n}', String(n)).replace('{total
             aria-label={p.video ? fill(c.watchVideo, { alt: p.alt || label(i + 1) }) : fill(c.zoomPhoto, { alt: p.alt || label(i + 1) })}
             aria-haspopup='dialog'
           >
-            <img src={p.tile.src} srcset={p.tile.srcset} sizes={p.tile.sizes} width={p.tile.width} height={p.tile.height} alt='' loading='lazy' decoding='async' class='h-full w-full object-cover transition-[scale,filter] duration-700 ease-out group-hover:scale-[1.04]' />
+            <img src={p.tile.src} srcset={p.tile.srcset} style={ph(p.tile)} sizes={p.tile.sizes} width={p.tile.width} height={p.tile.height} alt='' loading='lazy' decoding='async' class='h-full w-full object-cover transition-[scale,filter] duration-700 ease-out group-hover:scale-[1.04]' />
             {p.video && (
               <span class='absolute inset-0 grid place-items-center' aria-hidden='true'>
                 <span class='grid place-items-center size-16 rounded-full bg-night/80 text-cream'><Icon svg={playIcon} size={26} /></span>
@@ -92,8 +93,9 @@ const label = (n: number) => c.slideOf.replace('{n}', String(n)).replace('{total
         <span class='text-[14px] tabular-nums text-cream/80' data-viewer-count aria-live='polite'></span>
         <button type='button' class='round-btn text-cream' data-viewer-close aria-label={c.close}><Icon svg={xIcon} size={20} /></button>
       </div>
-      <figure class='viewer-stage'>
+      <figure class='viewer-stage sl-stage' data-sl-stage>
         <img alt='' class='viewer-media' data-viewer-img />
+        <span class='sl-spinner' aria-hidden='true'></span>
         <video controls playsinline class='viewer-media hidden' data-viewer-video></video>
         <figcaption class='viewer-caption' data-viewer-caption></figcaption>
       </figure>
@@ -102,7 +104,7 @@ const label = (n: number) => c.slideOf.replace('{n}', String(n)).replace('{total
         <button type='button' class='round-btn text-cream' data-viewer-next aria-label={c.next}><Icon svg={arrowRightIcon} size={20} /></button>
       </div>
     </div>
-    <script type='application/json' data-viewer-items set:html={JSON.stringify(photos.map(p => ({ src: p.full.src, srcset: p.full.srcset, alt: p.alt, video: p.video?.url, poster: p.full.src })))} />
+    <script type='application/json' data-viewer-items set:html={JSON.stringify(photos.map(p => ({ src: p.full.src, srcset: p.full.srcset, alt: p.alt, video: p.video?.url, poster: p.full.src, w: p.full.width, h: p.full.height, ph: p.full.placeholder })))} />
   </dialog>
 </section>
 )}
@@ -135,8 +137,6 @@ const label = (n: number) => c.slideOf.replace('{n}', String(n)).replace('{total
   /* Alto en dvh: un max-height en % dentro de la rejilla no limitaba la foto y el visor hacía scroll. */
   .viewer-media {
     display: block;
-    width: auto;
-    height: auto;
     max-width: min(100%, 1400px);
     max-height: calc(100dvh - 190px);
     object-fit: contain;
@@ -165,8 +165,36 @@ const label = (n: number) => c.slideOf.replace('{n}', String(n)).replace('{total
   document.querySelectorAll<HTMLElement>('#gallery').forEach((section) => {
     const dialog = section.querySelector<HTMLDialogElement>('[data-viewer]');
     if (!dialog) return;
-    const items = JSON.parse(dialog.querySelector('[data-viewer-items]')?.textContent || '[]') as { src: string; srcset?: string; alt: string; video?: string; poster: string }[];
-    const image = dialog.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+    type Item = { src: string; srcset?: string; alt: string; video?: string; poster: string; w?: number; h?: number; ph?: string };
+    // Foto nueva en cada cambio (reutilizarla enseña la anterior mientras llega la siguiente), con el
+    // ancho y alto de la foto para que el hueco no cambie, su versión diminuta borrosa de fondo y el
+    // indicador de carga (`@hosteleria/ui/styles/stage-loading.css`).
+    const swapImage = (old: HTMLImageElement, item: Item) => {
+      const fresh = old.cloneNode(false) as HTMLImageElement;
+      fresh.removeAttribute('src');
+      fresh.removeAttribute('srcset');
+      if (item.w && item.h) { fresh.width = item.w; fresh.height = item.h; }
+      else { fresh.removeAttribute('width'); fresh.removeAttribute('height'); }
+      fresh.style.background = item.ph ? `center/contain no-repeat url(${item.ph})` : '';
+      stage.classList.add('sl-loading');
+      const done = () => {
+        if (!fresh.isConnected) return;
+        stage.classList.remove('sl-loading');
+        fresh.style.background = '';
+      };
+      fresh.addEventListener('load', done, { once: true });
+      fresh.addEventListener('error', done, { once: true });
+      fresh.sizes = '92vw';
+      if (item.srcset) fresh.srcset = item.srcset;
+      fresh.src = item.src;
+      fresh.alt = item.alt;
+      old.replaceWith(fresh);
+      if (fresh.complete && fresh.naturalWidth) done();
+      return fresh;
+    };
+    const items = JSON.parse(dialog.querySelector('[data-viewer-items]')?.textContent || '[]') as Item[];
+    const stage = dialog.querySelector<HTMLElement>('[data-sl-stage]')!;
+    let image = dialog.querySelector<HTMLImageElement>('[data-viewer-img]')!;
     const video = dialog.querySelector<HTMLVideoElement>('[data-viewer-video]')!;
     const caption = dialog.querySelector<HTMLElement>('[data-viewer-caption]')!;
     const counter = dialog.querySelector<HTMLElement>('[data-viewer-count]')!;
@@ -180,6 +208,7 @@ const label = (n: number) => c.slideOf.replace('{n}', String(n)).replace('{total
       video.pause();
       if (item.video) {
         image.classList.add('hidden');
+        stage.classList.remove('sl-loading');
         video.classList.remove('hidden');
         video.src = item.video;
         video.poster = item.poster;
@@ -188,10 +217,7 @@ const label = (n: number) => c.slideOf.replace('{n}', String(n)).replace('{total
         video.classList.add('hidden');
         video.removeAttribute('src');
         image.classList.remove('hidden');
-        image.src = item.src;
-        if (item.srcset) image.srcset = item.srcset;
-        image.sizes = '92vw';
-        image.alt = item.alt;
+        image = swapImage(image, item);
       }
       caption.textContent = item.alt;
       counter.textContent = template.replace('{n}', String(index + 1)).replace('{total}', String(items.length));

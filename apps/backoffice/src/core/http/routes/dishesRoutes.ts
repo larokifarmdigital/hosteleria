@@ -7,10 +7,12 @@ import { allowedSpaceIds, assertMediaInRestaurant, assertSpaceAccess } from '../
 import { dishToDto } from '../dto/dishDto';
 import {
   assertSameGroup,
+  ALLERGENS,
   DISH_KINDS,
   DishCategoryNotFoundError,
   MenuPartNotFoundError,
   type Dish,
+  normalizeAllergens,
   type DishKind
 } from '@/core/menu';
 import { SpaceNotFoundError } from '@/core/spaces';
@@ -164,7 +166,8 @@ export function createDishesRoutes() {
       order: body.order,
       active: body.active,
       imageAssetId: body.imageAssetId ?? null,
-      imageGradient: body.imageGradient ?? 'var(--gradient-copper)'
+      imageGradient: body.imageGradient ?? 'var(--gradient-copper)',
+      allergens: normalizeAllergens(body.allergens)
     });
     return c.json({ dish: await enrichDish(c, d) }, 201);
   });
@@ -188,7 +191,9 @@ export function createDishesRoutes() {
     await assertSpaceAccess(c, existing.spaceId);
     const body = c.req.valid('json');
     if (body.imageAssetId) await assertDishImage(c, existing.spaceId, body.imageAssetId);
-    const d = await c.get('container').dishes.update.execute(id, body, user.id);
+    const { allergens, ...rest } = body;
+    const patch = allergens === undefined ? rest : { ...rest, allergens: normalizeAllergens(allergens) };
+    const d = await c.get('container').dishes.update.execute(id, patch, user.id);
     return c.json({ dish: await enrichDish(c, d) });
   });
 
@@ -229,6 +234,8 @@ async function enrichDish(c: Context<AppBindings>, dish: Dish) {
 }
 
 const i18nSchema = z.record(z.string());
+/** null = sin informar; [] = no contiene ninguno. */
+const allergensSchema = z.array(z.enum(ALLERGENS)).max(ALLERGENS.length).nullable();
 
 
 /** Los ids en el orden nuevo. */
@@ -259,7 +266,8 @@ const dishCreateSchema = z.object({
   order: z.number().int().min(0).default(0),
   active: z.boolean().default(true),
   imageAssetId: z.string().optional(),
-  imageGradient: z.string().optional()
+  imageGradient: z.string().optional(),
+  allergens: allergensSchema.optional()
 });
 
 const dishPatchSchema = z.object({
@@ -270,5 +278,6 @@ const dishPatchSchema = z.object({
   order: z.number().int().min(0).optional(),
   active: z.boolean().optional(),
   imageAssetId: z.string().nullable().optional(),
-  imageGradient: z.string().optional()
+  imageGradient: z.string().optional(),
+  allergens: allergensSchema.optional()
 }).partial();

@@ -1,5 +1,5 @@
 import type { I18nValue } from '@/core/shared/domain';
-import type { Dish, DishCategory, DishKind, Wine, WineCategory } from '@/core/menu/domain';
+import { dailyMenuOnWeb, type Dish, type DishCategory, type DishKind, type Wine, type WineCategory } from '@/core/menu/domain';
 import type { LegalPage, LegalPageType } from '@/core/legal/domain';
 import type { Space } from '@/core/spaces/domain';
 import { isOnWeb, type PublishedSiteSources } from './publishedSite';
@@ -37,9 +37,11 @@ export interface SiteChanges {
   spaces: { order: boolean; isDefault: boolean; removed: { id: string; name: string }[]; visibility: { id: string; name: string; visible: boolean }[] };
   /** Espacios cuya carta (platos, bebidas o vinos) tiene cambios. */
   menuSpaceIds: string[];
+  /** Espacios cuyo menú del día (lo que la web enseña) ha cambiado. */
+  dailyMenuSpaceIds: string[];
 }
 
-type Sources = Pick<PublishedSiteSources, 'spaces' | 'dishCategories' | 'dishes' | 'wineCategories' | 'wines' | 'legalPages' | 'menuParts'>;
+type Sources = Pick<PublishedSiteSources, 'spaces' | 'dishCategories' | 'dishes' | 'wineCategories' | 'wines' | 'legalPages' | 'menuParts' | 'dailyMenus'>;
 
 /** JSON con las claves ordenadas: jsonb no conserva el orden. */
 function stable(value: unknown): string {
@@ -48,7 +50,7 @@ function stable(value: unknown): string {
     : v));
 }
 
-const dishView = (d: Dish) => (d.active ? { categoryId: d.categoryId, name: d.name, note: d.note ?? {}, price: d.price, imageAssetId: d.imageAssetId } : null);
+const dishView = (d: Dish) => (d.active ? { categoryId: d.categoryId, name: d.name, note: d.note ?? {}, price: d.price, imageAssetId: d.imageAssetId, allergens: d.allergens ?? null } : null);
 const wineView = (w: Wine) => (w.active ? { categoryId: w.categoryId, name: w.name, region: w.region, note: w.note ?? {}, priceGlass: w.priceGlass, priceBottle: w.priceBottle } : null);
 const legalView = (p: LegalPage) => ({ title: p.title, content: p.content, lastUpdated: p.lastUpdated });
 
@@ -64,7 +66,7 @@ function visibleOrder<T extends { id: string; order: number }>(rows: T[], groupO
 }
 
 export function computeSiteChanges(draft: Sources, copy: Sources | null): SiteChanges {
-  const empty: SiteChanges = { hasCopy: false, rows: {}, removed: [], legal: [], spaces: { order: false, isDefault: false, removed: [], visibility: [] }, menuSpaceIds: [] };
+  const empty: SiteChanges = { hasCopy: false, rows: {}, removed: [], legal: [], spaces: { order: false, isDefault: false, removed: [], visibility: [] }, menuSpaceIds: [], dailyMenuSpaceIds: [] };
   if (!copy) return empty;
   const changes: SiteChanges = { ...empty, hasCopy: true };
   const menuSpaces = new Set<string>();
@@ -170,6 +172,10 @@ export function computeSiteChanges(draft: Sources, copy: Sources | null): SiteCh
   changes.spaces.visibility = draft.spaces
     .filter(s => visibleBefore.has(s.id) && visibleBefore.get(s.id) !== isOnWeb(s))
     .map(s => ({ id: s.id, name: s.name, visible: isOnWeb(s) }));
+
+  // Menú del día: lo que la web enseñaría con el borrador frente a lo publicado.
+  const dailyOf = (src: Sources, spaceId: string) => stable(dailyMenuOnWeb((src.dailyMenus ?? []).find(m => m.spaceId === spaceId) ?? null));
+  changes.dailyMenuSpaceIds = draft.spaces.filter(s => onWeb.has(s.id) && dailyOf(draft, s.id) !== dailyOf(copy, s.id)).map(s => s.id);
 
   changes.menuSpaceIds = [...menuSpaces];
   return changes;

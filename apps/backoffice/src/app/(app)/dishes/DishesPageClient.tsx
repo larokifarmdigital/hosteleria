@@ -7,7 +7,8 @@ import type { MediaAsset, MenuPart, SiteChanges } from '@hosteleria/api-client';
 import { CategoryDialog } from '@/components/menu/CategoryDialog';
 import { DishSheet } from '@/components/menu/DishSheet';
 import { MenuDesk } from '@/components/menu/MenuDesk';
-import { PartDialog, type BuiltInPart } from '@/components/menu/PartDialog';
+import { PartDialog, type AddablePart, type BuiltInPart } from '@/components/menu/PartDialog';
+import { DailyMenuSection } from '@/components/daily-menu/DailyMenuSection';
 import { WineSheet } from '@/components/menu/WineSheet';
 import { categoryLabel, type MenuCategory, type MenuKind, type MenuRow, type MenuScope, type RemovedMenuRow } from '@/components/menu/types';
 import { Button, AddButton } from '@/components/shared/Button';
@@ -25,7 +26,7 @@ import { missingLocales } from '@/lib/forms/translations';
 import {
   useDeleteDishCategory, useDeleteWineCategory, useDishCategories, useDishes, useLanguages, useMediaList, useMenuParts, useRemoveMenuPart,
   useReorderMenu, useReorderMenuParts, useRestaurants, useRestorePublishedRow, useSetDishActive, useUpdateDish, useSetWineActive, useSiteChanges, useSpaces,
-  useWineCategories, useWines
+  useWineCategories, useWines, useDailyMenu, useSaveDailyMenu
 } from '@/lib/query/hooks';
 
 type Visibility = 'all' | 'visible' | 'hidden' | 'missing';
@@ -47,6 +48,8 @@ const KIND_ORDER: BuiltInPart[] = ['dishes', 'wines', 'drinks'];
 interface Tab {
   key: string;
   kind: MenuKind;
+  /** La pestaña del menú del día (solo dentro del editor de la web). */
+  daily?: boolean;
   part?: MenuPart;
   title: string;
   count: number;
@@ -89,12 +92,15 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
   const wineCategoriesQuery = useWineCategories(spaceId || undefined);
   const partsQuery = useMenuParts(spaceId || undefined);
   const removePart = useRemoveMenuPart();
+  // El menú del día se edita con el espacio del editor: fuera de él no hay pestaña.
+  const dailyQuery = useDailyMenu(slug, embedded ? spaceId : undefined);
+  const saveDaily = useSaveDailyMenu(slug, spaceId);
   const reorderParts = useReorderMenuParts();
 
   const [search, setSearch] = useState('');
   // Desde «Pendiente» se llega con la lista ya filtrada por lo que falta traducir.
   const [visibility, setVisibility] = useState<Visibility>(() => (params.get('ver') === 'sin-traducir' ? 'missing' : 'all'));
-  const [offered, setOffered] = useState<Partial<Record<BuiltInPart, boolean>>>({});
+  const [offered, setOffered] = useState<Partial<Record<AddablePart, boolean>>>({});
   const [partDialog, setPartDialog] = useState<{ part?: MenuPart } | null>(null);
   const [removing, setRemoving] = useState<Tab | null>(null);
   // Resultados de cada parte con un filtro activo, para decir cuántos hay en total.
@@ -125,11 +131,14 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
   const builtInUsed = (k: BuiltInPart) => !!offered[k] || tipo === (k === 'dishes' ? 'platos' : KINDS[k].param) || counts[k] > 0 || categoriesIn[k] > 0;
   const builtIns = KIND_ORDER.filter(builtInUsed);
   if (builtIns.length === 0 && parts.length === 0) builtIns.push('dishes');
+  const dailyDays = Object.values(dailyQuery.data?.days ?? {}).filter(Boolean).length;
+  const dailyUsed = embedded && (!!offered.daily || tipo === DAILY_PARAM || !!dailyQuery.data?.enabled || dailyDays > 0);
   const tabs: Tab[] = [
+    ...(dailyUsed ? [{ key: 'daily', kind: 'dishes' as const, daily: true, title: 'Menú del día', count: dailyDays, param: DAILY_PARAM }] : []),
     ...builtIns.map(k => ({ key: k, kind: k, title: KINDS[k].title, count: counts[k], param: k === 'dishes' ? null : KINDS[k].param })),
     ...parts.map(p => ({ key: `p-${p.id}`, kind: 'custom' as const, part: p, title: p.name[defaultLocale] ?? Object.values(p.name).find(Boolean) ?? 'Sin nombre', count: customCount(p.id), param: `p-${p.id}` }))
   ];
-  const missingKinds = KIND_ORDER.filter(k => !builtIns.includes(k));
+  const missingKinds: AddablePart[] = [...(embedded && !dailyUsed ? ['daily' as const] : []), ...KIND_ORDER.filter(k => !builtIns.includes(k))];
   const active: Tab = tabs.find(t => t.param === tipo) ?? tabs.find(t => t.param === null) ?? tabs[0];
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const partTabs = useRef<HTMLDivElement>(null);
@@ -167,6 +176,16 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
   };
   const confirmRemove = () => {
     if (!removing) return;
+    if (removing.daily) {
+      const empty = { enabled: false, name: {}, price: null, includes: {}, note: {}, serveFrom: null, serveTo: null, days: {} };
+      saveDaily.mutateAsync(empty).then(() => {
+        showSuccessToast('Menú del día quitado de la carta', 'Si sale en tu web, se quitará al publicar.');
+        setParam({ tipo: null, cat: null });
+        setOffered(o => ({ ...o, daily: false }));
+        setRemoving(null);
+      }, () => {});
+      return;
+    }
     const target = removing.part
       ? { partId: removing.part.id }
       : { spaceId, kind: removing.kind === 'wines' ? 'wine' as const : removing.kind === 'drinks' ? 'drink' as const : 'dish' as const };
@@ -242,7 +261,7 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
 
                 {filtering ? (
                   <div className="flex flex-col gap-12">
-                    {tabs.map(tab => (
+                    {tabs.filter(tab => !tab.daily).map(tab => (
                       <MenuKindSection
                         key={`${tab.key}:${spaceId}`}
                         tab={tab}
@@ -298,7 +317,11 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
                       </div>
                     </div>
 
-                    <MenuKindSection
+                    {active.daily ? (
+                      <div role="tabpanel" id={anchorOf(active)} aria-labelledby={`${anchorOf(active)}-tab`}>
+                        <DailyMenuSection key={spaceId} />
+                      </div>
+                    ) : <MenuKindSection
                       key={`${active.key}:${spaceId}`}
                       tab={active}
                       scope={scope}
@@ -310,7 +333,7 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
                       embedded={embedded}
                       onFound={onFound}
                       asTab
-                    />
+                    />}
                   </div>
                 )}
 
@@ -319,7 +342,7 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
                     scope={scope}
                     part={partDialog.part}
                     missing={missingKinds}
-                    onAddBuiltIn={kind => { setOffered(o => ({ ...o, [kind]: true })); setParam({ tipo: kind === 'dishes' ? 'platos' : KINDS[kind].param, cat: null }); }}
+                    onAddBuiltIn={kind => { setOffered(o => ({ ...o, [kind]: true })); setParam({ tipo: kind === 'daily' ? DAILY_PARAM : kind === 'dishes' ? 'platos' : KINDS[kind].param, cat: null }); }}
                     onAdded={part => setParam({ tipo: `p-${part.id}`, cat: null })}
                     onClose={() => setPartDialog(null)}
                   />
@@ -330,10 +353,13 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
                   title={removing ? `¿Quitar «${removing.title}» de la carta?` : ''}
                   confirmLabel="Sí, quitar"
                   pendingLabel="Quitando…"
-                  pending={removePart.isPending}
+                  pending={removePart.isPending || saveDaily.isPending}
                   onConfirm={confirmRemove}
                 >
-                  {removing && (() => {
+                  {removing?.daily && (
+                    <p className="m-0">Se borran los platos de todos los días y sus precios. No se puede deshacer. Si sale en tu web, se quitará al publicar.</p>
+                  )}
+                  {removing && !removing.daily && (() => {
                     const { categories, items } = removalSize(removing);
                     return (
                       <p className="m-0">
@@ -354,7 +380,8 @@ export function DishesPageClient({ slug: fixedSlug, spaceId: fixedSpaceId, embed
   );
 }
 
-const anchorOf = (tab: Tab) => (tab.part ? `carta-${tab.key}` : KINDS[tab.kind].anchor);
+const DAILY_PARAM = 'menu-del-dia';
+const anchorOf = (tab: Tab) => (tab.daily ? 'carta-menu-del-dia' : tab.part ? `carta-${tab.key}` : KINDS[tab.kind].anchor);
 
 interface KindProps {
   tab: Tab;

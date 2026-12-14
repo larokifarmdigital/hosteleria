@@ -17,3 +17,4 @@ export * from './wines/listWineCategoriesUseCase';
 export * from './wines/listWinesUseCase';
 export * from './wines/updateWineCategoryUseCase';
 export * from './wines/updateWineUseCase';
+export * from './dailyMenu/dailyMenuUseCases';

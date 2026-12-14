@@ -11,3 +11,4 @@ export * from './legalPages';
 export * from './pendingTasks';
 export * from './siteStatus';
 export * from './events';
+export * from './dailyMenu';

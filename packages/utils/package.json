@@ -12,7 +12,10 @@
     "./whatsapp": "./src/whatsapp.ts",
     "./typography": "./src/typography.ts",
     "./blockLink": "./src/blockLink.ts",
-    "./events": "./src/events.ts"
+    "./events": "./src/events.ts",
+    "./menuPage": "./src/menuPage.ts",
+    "./allergens": "./src/allergens.ts",
+    "./dailyMenu": "./src/dailyMenu.ts"
   },
   "dependencies": {
     "@hosteleria/content-client": "workspace:*"

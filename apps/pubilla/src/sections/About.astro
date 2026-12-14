@@ -1,5 +1,5 @@
 ---
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant } from '../lib/queries';
@@ -106,11 +106,11 @@ import { accentTitle } from '../lib/title';
     {images.length > 0 && (
     <div class:list={['relative min-[961px]:order-1', images.length > 1 && 'pb-[14%] pl-[12%]']}>
       <figure data-reveal='img' class:list={['reveal moulding', figureCls, 'aspect-[4/5]']}>
-        <img src={images[0].src} srcset={images[0].srcset} sizes={images[0].sizes} width={images[0].width} height={images[0].height} alt={alts[0] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
+        <img src={images[0].src} srcset={images[0].srcset} style={ph(images[0])} sizes={images[0].sizes} width={images[0].width} height={images[0].height} alt={alts[0] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
       </figure>
       {images.length > 1 && (
         <figure data-reveal='img' style='--d:250ms' class:list={['reveal z-[2]', figureCls, 'absolute bottom-0 left-0 w-[46%] aspect-square border-[6px] border-bg']}>
-          <img src={images[1].src} srcset={images[1].srcset} sizes={images[1].sizes} width={images[1].width} height={images[1].height} alt={alts[1] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
+          <img src={images[1].src} srcset={images[1].srcset} style={ph(images[1])} sizes={images[1].sizes} width={images[1].width} height={images[1].height} alt={alts[1] ?? ''} class='w-full h-full object-cover' loading='lazy' decoding='async' />
         </figure>
       )}
     </div>

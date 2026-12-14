@@ -30,6 +30,9 @@ function otherChanges(changes: SiteChanges, spaceNames: Map<string, string>): { 
   for (const id of changes.menuSpaceIds) {
     out.push({ key: `menu:${id}`, label: spaceNames.size > 1 ? `La carta de «${spaceNames.get(id) ?? 'un espacio'}»` : 'La carta' });
   }
+  for (const id of changes.dailyMenuSpaceIds ?? []) {
+    out.push({ key: `daily:${id}`, label: spaceNames.size > 1 ? `El menú del día de «${spaceNames.get(id) ?? 'un espacio'}»` : 'El menú del día' });
+  }
   if (changes.legal.length > 0) out.push({ key: 'legal', label: 'Los textos legales' });
   if (changes.spaces.order || changes.spaces.isDefault) out.push({ key: 'spaces', label: 'El orden de los espacios' });
   for (const s of changes.spaces.removed) out.push({ key: `removed:${s.id}`, label: `Quitar el espacio «${s.name}»` });

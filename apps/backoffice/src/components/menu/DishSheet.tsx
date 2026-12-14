@@ -16,6 +16,8 @@ import { priceFromForm, priceText, priceToForm } from '@/lib/forms/price';
 import { gapsByLocale, translationGaps } from '@/lib/forms/translations';
 import { i18nValues } from '@/lib/forms/rules';
 import { useCreateDish, useDeleteDish, useUpdateDish } from '@/lib/query/hooks';
+import { ALLERGENS, type Allergen } from '@/core/menu/domain';
+import { AllergensField } from './AllergensField';
 import { ItemSheetShell } from './ItemSheetShell';
 import { categoryLabel, type MenuScope } from './types';
 
@@ -25,7 +27,8 @@ const schema = z.object({
   note: i18nValues,
   price: priceText,
   active: z.boolean(),
-  imageAssetId: z.string().nullable()
+  imageAssetId: z.string().nullable(),
+  allergens: z.array(z.enum(ALLERGENS)).nullable()
 });
 type FormValues = z.infer<typeof schema>;
 
@@ -75,7 +78,8 @@ export function DishSheet({ scope, categories, dish, initialCategoryId, nextOrde
       note: i18nToForm(dish?.note, scope.locales),
       price: priceToForm(dish?.price),
       active: dish?.active ?? true,
-      imageAssetId: dish?.imageAssetId ?? null
+      imageAssetId: dish?.imageAssetId ?? null,
+      allergens: (dish?.allergens as Allergen[] | null | undefined) ?? null
     }
   });
   const { register, handleSubmit, setError, setFocus, setValue, watch, formState: { errors, isDirty } } = form;
@@ -99,13 +103,13 @@ export function DishSheet({ scope, categories, dish, initialCategoryId, nextOrde
     const price = priceFromForm(values.price);
     try {
       if (dish) {
-        await update.mutateAsync({ id: dish.id, body: { categoryId: values.categoryId, name, note, price, active: values.active, imageAssetId: values.imageAssetId } });
+        await update.mutateAsync({ id: dish.id, body: { categoryId: values.categoryId, name, note, price, active: values.active, imageAssetId: values.imageAssetId, allergens: values.allergens } });
         showSuccessToast(words.saved, 'Sale en tu web al publicar.');
       } else {
         await create.mutateAsync({
           spaceId: scope.spaceId, categoryId: values.categoryId, name, note,
           price: price ?? undefined, active: values.active, order: nextOrder,
-          imageAssetId: values.imageAssetId ?? undefined
+          imageAssetId: values.imageAssetId ?? undefined, allergens: values.allergens
         });
         showSuccessToast(words.added, 'Sale en tu web al publicar.');
       }
@@ -146,6 +150,12 @@ export function DishSheet({ scope, categories, dish, initialCategoryId, nextOrde
               <I18nField name="note" label="Descripción" hint="Ingredientes o una frase breve. Opcional." multiline {...i18n} />
             </div>
           </div>
+
+          <AllergensField
+            idPrefix="d"
+            value={watch('allergens')}
+            onChange={v => setValue('allergens', v, { shouldDirty: true })}
+          />
 
           {!drink && <ImageField
             label="Foto del plato"

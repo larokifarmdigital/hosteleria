@@ -10,7 +10,7 @@ import {
 } from '@hosteleria/utils/events';
 import type { Espacio, Evento, Restaurant } from '@hosteleria/content-client';
 import { img } from '../lib/content';
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 import { copyFor } from '../lib/copy';
 import CtaButton from '../components/CtaButton.astro';
 import Icon from '../components/Icon.astro';
@@ -71,7 +71,7 @@ const when = (e: (typeof items)[number]) => [e.days, e.hours].filter(Boolean).jo
             <li data-event-end={e.end} aria-labelledby={`agenda-${e.id}`} class='agenda-card relative flex flex-col rounded-[var(--radius-card)] bg-surface border border-line'>
               {e.photo && (
                 <div class='relative p-2.5'>
-                  <img src={e.photo.src} srcset={e.photo.srcset} sizes={e.photo.sizes} width={e.photo.width} height={e.photo.height} alt={e.photoAlt} class='aspect-[16/10] w-full rounded-[16px] object-cover' loading='lazy' decoding='async' />
+                  <img src={e.photo.src} srcset={e.photo.srcset} style={ph(e.photo)} sizes={e.photo.sizes} width={e.photo.width} height={e.photo.height} alt={e.photoAlt} class='aspect-[16/10] w-full rounded-[16px] object-cover' loading='lazy' decoding='async' />
                 </div>
               )}
               <div class:list={['relative flex flex-1 flex-col px-7 pb-7', e.photo ? 'pt-14' : 'pt-7']}>

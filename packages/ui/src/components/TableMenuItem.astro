@@ -1,0 +1,60 @@
+---
+// Una fila de la carta de mesa: nombre, precio, descripción, foto y alérgenos.
+// `data-allergens` lo lee el filtro: vacío = no lleva ninguno; sin el atributo = sin informar.
+import { allergenName, normalizeAllergens } from '@hosteleria/utils/allergens';
+import Icon from './Icon.astro';
+import ZoomPhoto from './ZoomPhoto.astro';
+
+interface Props {
+  name: string;
+  note?: string;
+  /** Ya formateado. */
+  price?: string;
+  /** Vinos: precio por copa y por botella, ya formateados. */
+  prices?: { label: string; value: string }[];
+  extra?: string;
+  allergens?: string[];
+  /** `large`: la foto en grande para el visor (se carga solo al abrirlo). */
+  thumb?: { src: string; srcset?: string; alt: string; placeholder?: string; large?: { src: string; srcset?: string } };
+  /** Sin foto: icono del tipo (cubiertos, copa, vaso…) en su lugar. Sin los dos, la fila va sin imagen. */
+  icon?: string;
+  locale: string;
+  noAllergensLabel: string;
+  allergensLabel: string;
+  askLabel: string;
+  /** La foto se abre en grande al tocarla (necesita `thumb.large`). */
+  zoom?: boolean;
+}
+
+const { name, note, price, prices = [], extra, allergens, thumb, icon, locale, noAllergensLabel, allergensLabel, askLabel, zoom } = Astro.props;
+const known = normalizeAllergens(allergens);
+---
+
+<li class='tm-item' data-allergens={known ? known.join(' ') : undefined}>
+  {thumb && (
+    <ZoomPhoto class='tm-thumb-btn' large={zoom ? thumb.large : undefined} name={name} price={price} note={note} allergens={allergens} locale={locale}>
+      <img class='tm-thumb' src={thumb.src} srcset={thumb.srcset} style={thumb.placeholder ? `background:center/cover no-repeat url(${thumb.placeholder})` : undefined} sizes='72px' alt={thumb.alt} width='72' height='72' loading='lazy' decoding='async' />
+    </ZoomPhoto>
+  )}
+  {!thumb && icon && <span class='tm-thumb tm-thumb-icon' aria-hidden='true'><Icon svg={icon} size={30} /></span>}
+  <div class='tm-item-body'>
+    <div class='tm-item-head'>
+      <p class='tm-item-name'>{name}</p>
+      {price && <p class='tm-price'>{price}</p>}
+    </div>
+    {extra && <p class='tm-extra'>{extra}</p>}
+    {note && <p class='tm-note'>{note}</p>}
+    {prices.length > 0 && (
+      <p class='tm-prices'>
+        {prices.map(p => <span><span class='tm-prices-label'>{p.label}</span> {p.value}</span>)}
+      </p>
+    )}
+    {known && known.length > 0 && (
+      <ul class='tm-allergens' aria-label={allergensLabel}>
+        {known.map(a => <li>{allergenName(a, locale)}</li>)}
+      </ul>
+    )}
+    {known && known.length === 0 && <p class='tm-allergen-none'>{noAllergensLabel}</p>}
+    {!known && <p class='tm-ask' hidden>{askLabel}</p>}
+  </div>
+</li>

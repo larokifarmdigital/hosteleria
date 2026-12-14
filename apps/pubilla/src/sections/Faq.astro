@@ -4,7 +4,7 @@ import type { Restaurant } from '../lib/queries';
 import Icon from '../components/Icon.astro';
 import plusIcon from '../assets/icons/plus.svg?raw';
 import { telHref } from '../lib/location';
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 import { img } from '../lib/content';
 import phoneIcon from '../assets/icons/phone.svg?raw';
 
@@ -48,7 +48,7 @@ import { accentTitle } from '../lib/title';
       {phone && (
         <div class='on-dark moulding relative overflow-clip rounded-[var(--radius-card)] bg-blau text-white shadow-[var(--shadow-card-lift)] [--mould-inset:10px]'>
           {photo && (
-            <img src={photo.src} srcset={photo.srcset} sizes={photo.sizes} width={photo.width} height={photo.height} alt='' loading='lazy' decoding='async' class='aspect-[16/9] w-full object-cover max-[960px]:hidden' />
+            <img src={photo.src} srcset={photo.srcset} style={ph(photo)} sizes={photo.sizes} width={photo.width} height={photo.height} alt='' loading='lazy' decoding='async' class='aspect-[16/9] w-full object-cover max-[960px]:hidden' />
           )}
           <div class='relative p-[clamp(24px,2.6vw,34px)]'>
             <p class='font-serif text-[clamp(22px,2vw,26px)] leading-tight'>{askText}</p>

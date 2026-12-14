@@ -1,5 +1,5 @@
 ---
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import type { CampoI18n } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
@@ -83,7 +83,7 @@ import { accentTitle } from '../lib/title';
   <div class:list={['mx-auto grid items-center gap-[clamp(40px,7vw,112px)] max-[960px]:grid-cols-1 max-[960px]:gap-10', photo ? 'max-w-[var(--max)] grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]' : 'max-w-[760px] grid-cols-1']}>
     {photo && (
       <figure data-reveal='img' class='reveal moulding overflow-clip bg-blau rounded-[var(--radius-card)] aspect-[4/5] max-[960px]:aspect-[4/3]'>
-        <img src={photo.src} srcset={photo.srcset} sizes={photo.sizes} width={photo.width} height={photo.height} alt={photoAlt} class='w-full h-full object-cover' loading='lazy' decoding='async' />
+        <img src={photo.src} srcset={photo.srcset} style={ph(photo)} sizes={photo.sizes} width={photo.width} height={photo.height} alt={photoAlt} class='w-full h-full object-cover' loading='lazy' decoding='async' />
       </figure>
     )}
 

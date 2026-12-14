@@ -3,7 +3,10 @@ import type { MediaRepository } from '@/core/media';
 import type { SiteEventsLoader } from '@/core/events';
 import { withEvents, type PublishedSite } from '../domain/models/publishedSite';
 
-/** Pone la agenda en la web construida: lo publicado, o también los borradores en la vista previa. */
+/**
+ * Pone en la web construida lo que va en vivo (no espera a «Publicar»): la agenda
+ * (lo publicado, o también los borradores en la vista previa).
+ */
 export class SiteEventsAttacher {
   constructor(
     private readonly events: SiteEventsLoader,

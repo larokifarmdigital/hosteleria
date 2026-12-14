@@ -1,5 +1,5 @@
 ---
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import { resolveBlockLink } from '@hosteleria/utils/blockLink';
 import Rich from '@hosteleria/ui/components/Rich.astro';
@@ -55,7 +55,7 @@ const [lead, ...rest] = blocks;
           {lead.photo && (
             <div class='oak-frame'>
               <div class='overflow-clip'>
-                <img src={lead.photo.src} srcset={lead.photo.srcset} sizes={lead.photo.sizes} width={lead.photo.width} height={lead.photo.height} alt={lead.alt} loading='lazy' decoding='async' class='zoom w-full aspect-[16/11] object-cover' />
+                <img src={lead.photo.src} srcset={lead.photo.srcset} style={ph(lead.photo)} sizes={lead.photo.sizes} width={lead.photo.width} height={lead.photo.height} alt={lead.alt} loading='lazy' decoding='async' class='zoom w-full aspect-[16/11] object-cover' />
               </div>
             </div>
           )}
@@ -85,7 +85,7 @@ const [lead, ...rest] = blocks;
                 {b.photo ? (
                   <div class='oak-frame'>
                     <div class='overflow-clip'>
-                      <img src={b.photo.src} srcset={b.photo.srcset} sizes={b.photo.sizes} width={b.photo.width} height={b.photo.height} alt={b.alt} loading='lazy' decoding='async' class='zoom w-full aspect-[4/5] object-cover' />
+                      <img src={b.photo.src} srcset={b.photo.srcset} style={ph(b.photo)} sizes={b.photo.sizes} width={b.photo.width} height={b.photo.height} alt={b.alt} loading='lazy' decoding='async' class='zoom w-full aspect-[4/5] object-cover' />
                     </div>
                   </div>
                 ) : <span></span>}

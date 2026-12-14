@@ -10,7 +10,7 @@ import {
 } from '@hosteleria/utils/events';
 import type { Espacio, Evento, Restaurant } from '@hosteleria/content-client';
 import { img } from '../lib/content';
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 import { copyFor } from '../lib/copy';
 import CtaButton from '../components/CtaButton.astro';
 
@@ -67,7 +67,7 @@ const when = (e: (typeof items)[number]) => [e.date.weekday, e.days, e.hours].fi
         <ol class='agenda-grid m-0 grid list-none gap-6 p-0'>
           {items.map(e => (
             <li data-event-end={e.end} aria-labelledby={`agenda-${e.id}`} class='flex flex-col overflow-clip rounded-[var(--radius-card)] border border-line bg-surface'>
-              {e.photo && <img src={e.photo.src} srcset={e.photo.srcset} sizes={e.photo.sizes} width={e.photo.width} height={e.photo.height} alt={e.photoAlt} class='aspect-[16/10] w-full object-cover' loading='lazy' decoding='async' />}
+              {e.photo && <img src={e.photo.src} srcset={e.photo.srcset} style={ph(e.photo)} sizes={e.photo.sizes} width={e.photo.width} height={e.photo.height} alt={e.photoAlt} class='aspect-[16/10] w-full object-cover' loading='lazy' decoding='async' />}
               <div class='flex flex-1 flex-col px-6 pb-7 pt-6'>
                 <div class='flex items-start gap-4'>
                   <time datetime={e.datetime} class='agenda-date grid h-[72px] w-[68px] flex-none place-items-center content-center rounded-[12px] bg-accent text-white leading-none'>

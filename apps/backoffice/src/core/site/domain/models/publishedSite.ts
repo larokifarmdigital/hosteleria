@@ -1,5 +1,5 @@
 import type { I18nValue } from '@/core/shared/domain';
-import type { Dish, DishCategory, DishKind, MenuPart, Wine, WineCategory } from '@/core/menu/domain';
+import { dailyMenuOnWeb, type DailyMenu, type DailyMenuContent, type Dish, type DishCategory, type DishKind, type MenuPart, type Wine, type WineCategory } from '@/core/menu/domain';
 import type { LegalPage, LegalPageType } from '@/core/legal/domain';
 import { posterKeyOf, type MediaAsset } from '@/core/media/domain';
 import type { EventButtonKind, SiteEvent } from '@/core/events/domain';
@@ -40,6 +40,8 @@ export interface PublishedDish {
   note: I18nValue;
   price: number | null;
   imageAssetId: string | null;
+  /** null = sin informar; [] = ninguno. */
+  allergens: string[] | null;
 }
 
 export interface PublishedWine {
@@ -63,6 +65,8 @@ export interface PublishedSpace extends SpaceContent {
   drinkCategories: { id: string; name: I18nValue; drinks: PublishedDish[] }[];
   wineCategories: { id: string; name: I18nValue; wines: PublishedWine[] }[];
   menuParts: { id: string; name: I18nValue; categories: { id: string; name: I18nValue; items: PublishedDish[] }[] }[];
+  /** Menú del día: en vivo, lo añade `SiteEventsAttacher`. */
+  dailyMenu?: Omit<DailyMenuContent, 'enabled'>;
 }
 
 /** Un evento de la agenda tal como lo lee la web (publicado y sin terminar). */
@@ -149,6 +153,8 @@ export interface PublishedSiteSources {
   wines: Wine[];
   /** Las copias guardadas antes de que existieran no lo traen. */
   menuParts?: MenuPart[];
+  /** Menú del día de cada espacio (uno como mucho). Las copias anteriores no lo traen. */
+  dailyMenus?: DailyMenu[];
   legalPages: LegalPage[];
   /** Idiomas dados de alta, para dar nombre a los del restaurante. */
   languages?: { code: string; name: string }[];
@@ -202,7 +208,7 @@ export function buildPublishedSite(
         items: src.dishes
           .filter(d => d.categoryId === c.id && d.active)
           .sort(byOrder)
-          .map(d => ({ id: d.id, name: d.name ?? {}, note: d.note ?? {}, price: d.price, imageAssetId: d.imageAssetId }))
+          .map(d => ({ id: d.id, name: d.name ?? {}, note: d.note ?? {}, price: d.price, imageAssetId: d.imageAssetId, allergens: d.allergens ?? null }))
       }))
       .filter(c => c.items.length > 0);
     const dishCategories = menu('dish').map(({ items, ...c }) => ({ ...c, dishes: items }));
@@ -229,6 +235,7 @@ export function buildPublishedSite(
       }))
       .filter(c => c.wines.length > 0);
 
+    const dailyMenu = dailyMenuOnWeb((src.dailyMenus ?? []).find(m => m.spaceId === s.id) ?? null);
     spaces.push({
       id: s.id,
       slug: s.slug,
@@ -239,7 +246,8 @@ export function buildPublishedSite(
       dishCategories,
       drinkCategories,
       wineCategories,
-      menuParts
+      menuParts,
+      ...(dailyMenu ? { dailyMenu } : {})
     });
   }
 

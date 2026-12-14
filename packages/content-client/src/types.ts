@@ -194,6 +194,8 @@ export type Dish = {
   activo?: boolean;
   categoria?: { _id: string; orden?: number; nombre?: CampoI18n };
   imagen?: ContentImage;
+  /** Códigos de alérgenos (`@hosteleria/utils/allergens`). Sin el campo = sin informar; `[]` = ninguno. */
+  alergenos?: string[];
 };
 
 export type DrinkCategory = { _id: string; nombre?: CampoI18n; orden?: number };
@@ -215,6 +217,22 @@ export type Drink = {
   orden?: number;
   activo?: boolean;
   categoria?: { _id: string; orden?: number; nombre?: CampoI18n };
+  alergenos?: string[];
+};
+
+export type MenuDelDiaPlato = { nombre?: CampoI18n; nota?: CampoI18n; alergenos?: string[] };
+/** `tipo` first|second|dessert|drink lleva el nombre fijo de cada idioma; `custom`, `nombre`. */
+export type MenuDelDiaGrupo = { tipo: 'first' | 'second' | 'dessert' | 'drink' | 'custom'; nombre?: CampoI18n; platos: MenuDelDiaPlato[] };
+export type MenuDelDiaDia = { dia: 'Mo' | 'Tu' | 'We' | 'Th' | 'Fr' | 'Sa' | 'Su'; precio?: number; grupos: MenuDelDiaGrupo[] };
+/** Menú del día de un espacio. Solo vienen los días con platos. Horas `HH:MM` de Madrid. */
+export type MenuDelDia = {
+  nombre?: CampoI18n;
+  precio?: number;
+  incluye?: CampoI18n;
+  nota?: CampoI18n;
+  desde?: string;
+  hasta?: string;
+  dias: MenuDelDiaDia[];
 };
 
 export type LegalPageDoc = {
@@ -243,6 +261,7 @@ export type RestaurantData = {
   drinkCategories: DrinkCategory[];
   drinks: Drink[];
   cartaPartes?: CartaParte[];
+  menuDelDia?: MenuDelDia;
 };
 
 export type EspacioMenu = {
@@ -253,6 +272,7 @@ export type EspacioMenu = {
   drinkCategories: DrinkCategory[];
   drinks: Drink[];
   cartaPartes?: CartaParte[];
+  menuDelDia?: MenuDelDia;
 };
 
 /**
@@ -271,6 +291,7 @@ export type EspacioData = {
   drinkCategories: DrinkCategory[];
   drinks: Drink[];
   cartaPartes?: CartaParte[];
+  menuDelDia?: MenuDelDia;
 };
 
 /** Datos ligeros para el hub del grupo — solo restaurante + lista de espacios, sin cartas. */

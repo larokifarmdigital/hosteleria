@@ -1,6 +1,6 @@
 ---
 import SplitText from '../components/SplitText.astro';
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant } from '../lib/queries';
@@ -70,11 +70,11 @@ const place = [restaurant.direccion?.barrio, restaurant.direccion?.ciudad].filte
     {images.length > 0 && (
       <div class='reveal relative pb-[clamp(40px,8vw,96px)] max-[960px]:order-2' data-reveal='zoom'>
         <figure class='tile-frame w-[86%] rotate-[-1.2deg]'>
-          <img src={images[0].src} srcset={images[0].srcset} sizes={images[0].sizes} width={images[0].width} height={images[0].height} alt={alts[0] ?? ''} loading='lazy' decoding='async' class='scroll-settle w-full aspect-[4/5] object-cover' />
+          <img src={images[0].src} srcset={images[0].srcset} style={ph(images[0])} sizes={images[0].sizes} width={images[0].width} height={images[0].height} alt={alts[0] ?? ''} loading='lazy' decoding='async' class='scroll-settle w-full aspect-[4/5] object-cover' />
         </figure>
         {images[1] && (
           <figure class='tile-frame absolute right-0 bottom-0 w-[52%] rotate-[2deg]'>
-            <img src={images[1].src} srcset={images[1].srcset} sizes={images[1].sizes} width={images[1].width} height={images[1].height} alt={alts[1] ?? ''} loading='lazy' decoding='async' class='w-full aspect-[4/3] object-cover' />
+            <img src={images[1].src} srcset={images[1].srcset} style={ph(images[1])} sizes={images[1].sizes} width={images[1].width} height={images[1].height} alt={alts[1] ?? ''} loading='lazy' decoding='async' class='w-full aspect-[4/3] object-cover' />
           </figure>
         )}
         {place && (

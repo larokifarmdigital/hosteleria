@@ -1,0 +1,8 @@
+---
+import MenuRoute from '../../../components/MenuRoute.astro';
+import { menuRoutePaths } from '../../../lib/menuRoutes';
+
+export const getStaticPaths = () => menuRoutePaths({ localized: true, bySpace: true });
+---
+
+<MenuRoute {...Astro.props} />

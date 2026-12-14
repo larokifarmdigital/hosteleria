@@ -1,5 +1,5 @@
 ---
-import { fixedWidth } from '../lib/images';
+import { fixedWidth, responsive } from '../lib/images';
 import Icon from '../components/Icon.astro';
 import arrowLeftIcon from '../assets/icons/arrow-left.svg?raw';
 import arrowRightIcon from '../assets/icons/arrow-right.svg?raw';
@@ -7,6 +7,8 @@ import { t, stripEmphasis } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio, Dish, DishCategory, Wine, WineCategory } from '../lib/queries';
 import type { CartaParte, Drink, DrinkCategory } from '@hosteleria/content-client';
 import Rich from '@hosteleria/ui/components/Rich.astro';
+import ZoomPhoto from '@hosteleria/ui/components/ZoomPhoto.astro';
+import DishViewer from '@hosteleria/ui/components/DishViewer.astro';
 import { img } from '../lib/content';
 import { copyFor, formatPrice } from '../lib/copy';
 import { altOf } from '../lib/media';
@@ -32,7 +34,13 @@ const sec = restaurant.textosSecciones ?? {};
 const byOrder = (a: { orden?: number }, b: { orden?: number }) => (a.orden ?? 0) - (b.orden ?? 0);
 const searchKey = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' ').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
-type Row = { name: string; note: string; price?: string; glass?: string; bottle?: string; thumb?: string; alt: string; key: string };
+type Large = { src: string; srcset?: string };
+// La foto en grande del visor (solo se descarga al tocarla).
+const largeOf = async (url: string | undefined): Promise<Large | undefined> => {
+  const pic = await responsive(url, '(min-width: 760px) 720px, 100vw', [480, 800, 1200]);
+  return pic ? { src: pic.src, srcset: pic.srcset } : undefined;
+};
+type Row = { name: string; note: string; price?: string; glass?: string; bottle?: string; thumb?: string; alt: string; key: string; large?: Large; allergens?: string[] };
 type Cat = { id: string; name: string; rows: Row[]; wine?: boolean };
 
 const rowsOf = async (items: Dish[]): Promise<Row[]> => Promise.all(items.map(async d => {
@@ -44,7 +52,9 @@ const rowsOf = async (items: Dish[]): Promise<Row[]> => Promise.all(items.map(as
     price: d.precio != null ? formatPrice(d.precio, locale) : undefined,
     thumb: d.imagen ? await fixedWidth(img.url(d.imagen), 200) : undefined,
     alt: altOf(d.imagen, locale, defaultLocale) || name,
-    key: searchKey(name, note)
+    key: searchKey(name, note),
+    large: d.imagen ? await largeOf(img.url(d.imagen)) : undefined,
+    allergens: d.alergenos
   };
 }));
 
@@ -145,7 +155,11 @@ const slideLabel = (n: number, of: number) => c.slideOf.replace('{n}', String(n)
           {star.rows.map((r, i) => (
             <li class='star-card w-[min(300px,78vw)] min-h-[300px] flex flex-col rounded-[var(--radius-card)] night p-6' aria-roledescription={c.slide} aria-label={`${slideLabel(i + 1, star.rows.length)}: ${stripEmphasis(r.name)}`}>
               <span class='font-serif font-extrabold text-[15px] tracking-[0.1em] text-[#ffb48a] tabular-nums' aria-hidden='true'>Nº {String(i + 1).padStart(2, '0')}</span>
-              {r.thumb && <img src={r.thumb} alt={r.alt} width='200' height='200' loading='lazy' decoding='async' class='mt-4 size-20 rounded-full object-cover ring-2 ring-cream/20' />}
+              {r.thumb && (
+                <ZoomPhoto class='mt-4 self-start rounded-full' large={r.large} name={r.name} price={r.price} note={r.note} allergens={r.allergens} locale={locale}>
+                  <img src={r.thumb} alt={r.alt} width='200' height='200' loading='lazy' decoding='async' class='size-20 rounded-full object-cover ring-2 ring-cream/20' />
+                </ZoomPhoto>
+              )}
               <h4 class='mt-4 font-serif font-extrabold uppercase text-cream text-[40px] leading-[0.9]'>{r.name}</h4>
               {r.note && <p class='mt-3 text-cream/80 text-[16px] leading-[1.5]'>{r.note}</p>}
               {r.price && <p class='mt-auto pt-6 font-serif font-extrabold text-[30px] text-cream tabular-nums'>{r.price}</p>}
@@ -167,7 +181,11 @@ const slideLabel = (n: number, of: number) => c.slideOf.replace('{n}', String(n)
           <ul class:list={['mt-4 list-none gap-x-12', cat.rows.length > 3 && 'min-[860px]:columns-2']}>
             {cat.rows.map(r => (
               <li class='flex items-start gap-4 border-b border-line py-3.5 break-inside-avoid' data-item={r.key}>
-                {r.thumb && <img src={r.thumb} alt={r.alt} width='200' height='200' loading='lazy' decoding='async' class='size-14 shrink-0 rounded-[10px] object-cover' />}
+                {r.thumb && (
+                  <ZoomPhoto class='shrink-0 rounded-[10px]' large={r.large} name={r.name} price={r.price} note={r.note} allergens={r.allergens} locale={locale}>
+                    <img src={r.thumb} alt={r.alt} width='200' height='200' loading='lazy' decoding='async' class='size-14 shrink-0 rounded-[10px] object-cover' />
+                  </ZoomPhoto>
+                )}
                 <span class='min-w-0 flex-1'>
                   <span class='block font-semibold text-ink text-[17px] leading-snug'>{r.name}</span>
                   {r.note && <span class='block mt-0.5 text-[15px] leading-snug text-muted'>{r.note}</span>}
@@ -186,6 +204,7 @@ const slideLabel = (n: number, of: number) => c.slideOf.replace('{n}', String(n)
     </div>
     <p class='mt-4 text-muted text-[14.5px]'>{c.allergens}</p>
   </div>
+  <DishViewer locale={locale} />
 </section>
 )}
 

@@ -1,5 +1,5 @@
 ---
-import { responsive, fixedWidth } from '../lib/images';
+import { responsive, fixedWidth, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import type { CampoI18n } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
@@ -84,7 +84,7 @@ import { accentTitle } from '../lib/title';
     {photo && (
       <div data-depth style='--depth:40'>
         <figure data-reveal='img' data-parallax class='reveal overflow-clip bg-surface-2 rounded-[var(--radius-card)] aspect-[4/5] max-[960px]:aspect-[4/3]'>
-          <img src={photo.src} srcset={photo.srcset} sizes={photo.sizes} width={photo.width} height={photo.height} alt={photoAlt} class='w-full h-full object-cover' loading='lazy' decoding='async' />
+          <img src={photo.src} srcset={photo.srcset} style={ph(photo)} sizes={photo.sizes} width={photo.width} height={photo.height} alt={photoAlt} class='w-full h-full object-cover' loading='lazy' decoding='async' />
         </figure>
       </div>
     )}

@@ -1,5 +1,5 @@
 ---
-import { fixedWidth, responsive } from '../lib/images';
+import { fixedWidth, responsive, ph } from '../lib/images';
 import { bookingOf } from '../lib/booking';
 import CtaButton from '../components/CtaButton.astro';
 import Icon from '../components/Icon.astro';
@@ -9,6 +9,8 @@ import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio, Dish, DishCategory, Wine, WineCategory } from '../lib/queries';
 import type { CartaParte, Drink, DrinkCategory } from '@hosteleria/content-client';
 import Rich from '@hosteleria/ui/components/Rich.astro';
+import ZoomPhoto from '@hosteleria/ui/components/ZoomPhoto.astro';
+import DishViewer from '@hosteleria/ui/components/DishViewer.astro';
 import { img } from '../lib/content';
 import { copyFor, formatPrice } from '../lib/copy';
 import { altOf } from '../lib/media';
@@ -32,14 +34,22 @@ const c = copyFor(locale);
 const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
 const sec = restaurant.textosSecciones ?? {};
 
-type Row = { name: string; note: string; price?: number; thumb?: string; alt: string };
+type Large = { src: string; srcset?: string };
+// La foto en grande del visor (solo se descarga al tocarla).
+const largeOf = async (url: string | undefined): Promise<Large | undefined> => {
+  const pic = await responsive(url, '(min-width: 760px) 720px, 100vw', [480, 800, 1200]);
+  return pic ? { src: pic.src, srcset: pic.srcset } : undefined;
+};
+type Row = { name: string; note: string; price?: number; thumb?: string; alt: string; large?: Large; allergens?: string[] };
 const byOrder = (a: { orden?: number }, b: { orden?: number }) => (a.orden ?? 0) - (b.orden ?? 0);
 const rowsOf = async (items: Dish[]): Promise<Row[]> => Promise.all(items.map(async d => ({
   name: tt(d.nombre),
   note: tt(d.nota),
   price: d.precio ?? undefined,
   thumb: d.imagen ? await fixedWidth(img.url(d.imagen), 200) : undefined,
-  alt: altOf(d.imagen, locale, defaultLocale) || tt(d.nombre)
+  alt: altOf(d.imagen, locale, defaultLocale) || tt(d.nombre),
+  large: d.imagen ? await largeOf(img.url(d.imagen)) : undefined,
+  allergens: d.alergenos
 })));
 
 const groups = await Promise.all([...dishCategories].sort(byOrder)
@@ -171,7 +181,7 @@ if (drinkGroups.length) partsList.push({ key: 'bebidas', label: drinksTitle, eye
           <div class:list={['grid gap-3 min-[1061px]:h-full', photos.length > 1 && 'grid-cols-2', photos.length === 3 && 'min-[1061px]:grid-rows-[1.15fr_1fr]']}>
             {photos.map((p, i) => (
               <figure class:list={['reveal moulding relative overflow-clip rounded-[var(--radius-card)] bg-blau', i === 0 && photos.length === 3 && 'col-span-2']} data-reveal='img' style={`--d:${i * 90}ms`}>
-                <img src={p.img!.src} srcset={p.img!.srcset} sizes={p.img!.sizes} width={p.img!.width} height={p.img!.height} alt={p.alt} loading='lazy' decoding='async' class:list={['w-full object-cover min-[1061px]:absolute min-[1061px]:inset-0 min-[1061px]:h-full', i === 0 && photos.length === 3 ? 'aspect-[16/10] min-[1061px]:aspect-auto' : 'aspect-[4/5] min-[1061px]:aspect-auto']} />
+                <img src={p.img!.src} srcset={p.img!.srcset} style={ph(p.img)} sizes={p.img!.sizes} width={p.img!.width} height={p.img!.height} alt={p.alt} loading='lazy' decoding='async' class:list={['w-full object-cover min-[1061px]:absolute min-[1061px]:inset-0 min-[1061px]:h-full', i === 0 && photos.length === 3 ? 'aspect-[16/10] min-[1061px]:aspect-auto' : 'aspect-[4/5] min-[1061px]:aspect-auto']} />
               </figure>
             ))}
           </div>
@@ -267,7 +277,11 @@ if (drinkGroups.length) partsList.push({ key: 'bebidas', label: drinksTitle, eye
                     <ul class='list-none gap-x-[clamp(32px,5vw,72px)] min-[861px]:columns-2'>
                       {cat.rows.map(r => (
                         <li class='break-inside-avoid flex items-start gap-4 py-4 border-b border-line'>
-                          {r.thumb && <img src={r.thumb} alt={r.alt} width='64' height='64' loading='lazy' decoding='async' class='size-16 shrink-0 rounded-[12px] object-cover bg-surface-2' />}
+                          {r.thumb && (
+                            <ZoomPhoto class='shrink-0 rounded-[12px]' large={r.large} name={r.name} price={r.price != null ? formatPrice(r.price, locale) : undefined} note={r.note} allergens={r.allergens} locale={locale}>
+                              <img src={r.thumb} alt={r.alt} width='64' height='64' loading='lazy' decoding='async' class='size-16 shrink-0 rounded-[12px] object-cover bg-surface-2' />
+                            </ZoomPhoto>
+                          )}
                           <div class='min-w-0 flex-1'>
                             <div class='flex items-baseline justify-between gap-4'>
                               <span class='text-ink text-[16.5px] leading-snug font-medium'>{r.name}</span>
@@ -288,6 +302,7 @@ if (drinkGroups.length) partsList.push({ key: 'bebidas', label: drinksTitle, eye
       </div>
     )}
   </div>
+  <DishViewer locale={locale} />
 </section>
 )}
 

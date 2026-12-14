@@ -1,9 +1,11 @@
 ---
-import { fixedWidth, responsive } from '../lib/images';
+import { fixedWidth, responsive, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import type { Restaurant, Espacio, Dish, DishCategory, Wine, WineCategory } from '../lib/queries';
 import type { CartaParte, Drink, DrinkCategory } from '@hosteleria/content-client';
 import Rich from '@hosteleria/ui/components/Rich.astro';
+import ZoomPhoto from '@hosteleria/ui/components/ZoomPhoto.astro';
+import DishViewer from '@hosteleria/ui/components/DishViewer.astro';
 import SplitText from '../components/SplitText.astro';
 import Icon from '../components/Icon.astro';
 import arrowLeftIcon from '../assets/icons/arrow-left.svg?raw';
@@ -32,7 +34,13 @@ const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
 const sec = restaurant.textosSecciones ?? {};
 const byOrder = (a: { orden?: number }, b: { orden?: number }) => (a.orden ?? 0) - (b.orden ?? 0);
 
-type Row = { name: string; note: string; price?: string; glass?: string; bottle?: string; thumb?: string; alt: string };
+type Large = { src: string; srcset?: string };
+type Row = { name: string; note: string; price?: string; glass?: string; bottle?: string; thumb?: string; alt: string; large?: Large; allergens?: string[] };
+// La foto en grande del visor (solo se descarga al tocarla).
+const largeOf = async (url: string | undefined): Promise<Large | undefined> => {
+  const pic = await responsive(url, '(min-width: 760px) 720px, 100vw', [480, 800, 1200]);
+  return pic ? { src: pic.src, srcset: pic.srcset } : undefined;
+};
 type Cat = { id: string; name: string; rows: Row[]; wine?: boolean };
 
 const rowsOf = async (items: Dish[]): Promise<Row[]> => Promise.all(items.map(async d => {
@@ -42,7 +50,9 @@ const rowsOf = async (items: Dish[]): Promise<Row[]> => Promise.all(items.map(as
     note: tt(d.nota),
     price: d.precio != null ? formatPrice(d.precio, locale) : undefined,
     thumb: d.imagen ? await fixedWidth(img.url(d.imagen), 160) : undefined,
-    alt: altOf(d.imagen, locale, defaultLocale) || name
+    alt: altOf(d.imagen, locale, defaultLocale) || name,
+    large: d.imagen ? await largeOf(img.url(d.imagen)) : undefined,
+    allergens: d.alergenos
   };
 }));
 
@@ -101,7 +111,10 @@ const house = (await Promise.all(
       name: tt(d.nombre),
       price: d.precio != null ? formatPrice(d.precio, locale) : undefined,
       photo: await responsive(img.url(d.imagen), '(min-width: 961px) 240px, 62vw', [400, 800]),
-      alt: altOf(d.imagen, locale, defaultLocale) || tt(d.nombre)
+      alt: altOf(d.imagen, locale, defaultLocale) || tt(d.nombre),
+      note: tt(d.nota),
+      large: await largeOf(img.url(d.imagen)),
+      allergens: d.alergenos
     }))
 )).filter(d => d.photo);
 
@@ -147,9 +160,11 @@ const sectionTitle = tt(sec.platosTitulo) || c.cartaTitle;
               {house.map(d => (
                 <li class='w-[min(62vw,240px)]'>
                   <figure>
-                    <div class='oak-frame !p-[7px]'>
-                      <img src={d.photo!.src} srcset={d.photo!.srcset} sizes={d.photo!.sizes} width={d.photo!.width} height={d.photo!.height} alt={d.alt} loading='lazy' decoding='async' class='w-full aspect-[4/5] object-cover' />
-                    </div>
+                    <ZoomPhoto class='w-full' large={d.large} name={d.name} price={d.price} note={d.note} allergens={d.allergens} locale={locale}>
+                      <div class='oak-frame !p-[7px]'>
+                        <img src={d.photo!.src} srcset={d.photo!.srcset} style={ph(d.photo)} sizes={d.photo!.sizes} width={d.photo!.width} height={d.photo!.height} alt={d.alt} loading='lazy' decoding='async' class='w-full aspect-[4/5] object-cover' />
+                      </div>
+                    </ZoomPhoto>
                     <figcaption class='mt-3 flex items-baseline justify-between gap-3'>
                       <span class='font-serif text-[19px] leading-[1.2] text-ink'>{d.name}</span>
                       {d.price && <span class='price text-[16px]'>{d.price}</span>}
@@ -200,7 +215,11 @@ const sectionTitle = tt(sec.platosTitulo) || c.cartaTitle;
               <ul class:list={['mt-5 list-none gap-x-12', cat.rows.length > 4 && 'min-[760px]:columns-2']}>
                 {cat.rows.map(r => (
                   <li class='flex items-start gap-4 py-3 break-inside-avoid'>
-                    {r.thumb && <img src={r.thumb} alt={r.alt} width='160' height='160' loading='lazy' decoding='async' class='size-12 shrink-0 rounded-full object-cover ring-2 ring-oak/50' />}
+                    {r.thumb && (
+                      <ZoomPhoto class='shrink-0 rounded-full' large={r.large} name={r.name} price={r.price} note={r.note} allergens={r.allergens} locale={locale}>
+                        <img src={r.thumb} alt={r.alt} width='160' height='160' loading='lazy' decoding='async' class='size-12 shrink-0 rounded-full object-cover ring-2 ring-oak/50' />
+                      </ZoomPhoto>
+                    )}
                     <span class='min-w-0 flex-1 self-center'>
                       <span class='flex items-baseline gap-3'>
                         <span class='font-semibold text-ink text-[17px] leading-snug'>{r.name}</span>
@@ -224,6 +243,7 @@ const sectionTitle = tt(sec.platosTitulo) || c.cartaTitle;
     )}
     <p class='mt-10 text-muted text-[14.5px] border-t border-line-strong pt-5'>{c.allergens}</p>
   </div>
+  <DishViewer locale={locale} />
 </section>
 )}
 

@@ -1,4 +1,5 @@
 ---
+import '@hosteleria/ui/styles/stage-loading.css';
 // Galería de un espacio, en una de tres formas (cada espacio de Ocaña tiene su carácter):
 //   mosaic  → una grande y seis alrededor, la última con «+N»
 //   marquee → dos filas que avanzan solas en sentidos contrarios (con pausa)
@@ -40,9 +41,13 @@ const photos = (await Promise.all(
   images.map(async image => {
     const original = img.url(image);
     const meta = image as { width?: number; height?: number };
+    const full = original ? await responsiveImage(original, { width: meta.width, height: meta.height, maxWidth: 2000 }) : undefined;
     return {
       image,
-      src: original ? (await responsiveImage(original, { width: meta.width, height: meta.height, maxWidth: 2000 })).src : undefined,
+      src: full?.src,
+      w: full?.width,
+      h: full?.height,
+      ph: full?.placeholder,
       alt: t((image as { alt?: CampoI18n }).alt, locale, defaultLocale),
       video: videoOf(image)
     };
@@ -206,8 +211,9 @@ const stage = photos.slice(0, 12);
             </button>
           </div>
 
-          <figure class='stage'>
+          <figure class='stage sl-stage' data-sl-stage>
             <img class='stage-img' alt='' data-gallery-img />
+            <span class='sl-spinner' aria-hidden='true'></span>
             <video class='stage-img' controls playsinline preload='metadata' hidden data-gallery-video />
             <figcaption class='mx-auto mt-4 max-w-[70ch] px-6 text-center text-[15px] text-ink-soft' data-gallery-caption />
             <button type='button' class='round-btn nav-prev' data-gallery-prev>
@@ -232,7 +238,7 @@ const stage = photos.slice(0, 12);
           </ul>
         </div>
       </dialog>
-      <script is:inline type='application/json' data-gallery-photos set:html={JSON.stringify(photos.map(p => ({ src: p.src, alt: p.alt, video: p.video })))} />
+      <script is:inline type='application/json' data-gallery-photos set:html={JSON.stringify(photos.map(p => ({ src: p.src, alt: p.alt, video: p.video, w: p.w, h: p.h, ph: p.ph })))} />
     </section>
   )
 }
@@ -412,12 +418,41 @@ const stage = photos.slice(0, 12);
     if (!dialog || !data) return;
     var photos = JSON.parse(data.textContent);
     var image = dialog.querySelector('[data-gallery-img]');
+    var stage = dialog.querySelector('[data-sl-stage]');
     var video = dialog.querySelector('[data-gallery-video]');
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     var caption = dialog.querySelector('[data-gallery-caption]');
     var count = dialog.querySelector('[data-gallery-count]');
     var thumbs = Array.from(dialog.querySelectorAll('[data-gallery-thumb]'));
     var current = 0, opener = null;
+
+    // Foto nueva en cada cambio (reutilizarla enseña la anterior mientras llega la siguiente), con el
+    // ancho y alto de la foto para que el hueco no cambie, su versión diminuta borrosa de fondo y el
+    // indicador de carga (`@hosteleria/ui/styles/stage-loading.css`).
+    function swapImage(old, item, sizes, stage) {
+      var fresh = old.cloneNode(false);
+      fresh.removeAttribute('src');
+      fresh.removeAttribute('srcset');
+      fresh.removeAttribute('data-dir');
+      if (item.w && item.h) { fresh.width = item.w; fresh.height = item.h; }
+      else { fresh.removeAttribute('width'); fresh.removeAttribute('height'); }
+      fresh.style.background = item.ph ? 'center/contain no-repeat url(' + item.ph + ')' : '';
+      stage.classList.add('sl-loading');
+      var done = function () {
+        if (!fresh.isConnected) return;
+        stage.classList.remove('sl-loading');
+        fresh.style.background = '';
+      };
+      fresh.addEventListener('load', done, { once: true });
+      fresh.addEventListener('error', done, { once: true });
+      if (sizes) fresh.sizes = sizes;
+      if (item.srcset) fresh.srcset = item.srcset;
+      fresh.src = item.src;
+      fresh.alt = item.alt || '';
+      old.replaceWith(fresh);
+      if (fresh.complete && fresh.naturalWidth) done();
+      return fresh;
+    }
 
     function show(i, dir) {
       current = (i + photos.length) % photos.length;
@@ -429,6 +464,7 @@ const stage = photos.slice(0, 12);
       el.removeAttribute('data-dir');
       void el.offsetWidth;
       if (item.video) {
+        stage.classList.remove('sl-loading');
         video.poster = item.src;
         video.src = item.video.url;
         if (item.alt) video.setAttribute('aria-label', item.alt);
@@ -437,8 +473,7 @@ const stage = photos.slice(0, 12);
         if (!reduce) video.play().catch(function () {});
       } else {
         if (video.getAttribute('src')) { video.removeAttribute('src'); video.load(); }
-        image.src = item.src;
-        image.alt = item.alt;
+        image = el = swapImage(image, item, '', stage);
       }
       el.setAttribute('data-dir', dir);
       caption.textContent = photos[current].alt;
@@ -466,8 +501,8 @@ const stage = photos.slice(0, 12);
       if (e.key === 'ArrowRight') show(current + 1, 'next');
     });
     var startX = null;
-    image.addEventListener('pointerdown', function (e) { startX = e.clientX; });
-    image.addEventListener('pointerup', function (e) {
+    stage.addEventListener('pointerdown', function (e) { startX = e.target === image ? e.clientX : null; });
+    stage.addEventListener('pointerup', function (e) {
       if (startX === null) return;
       var dx = e.clientX - startX; startX = null;
       if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1), dx < 0 ? 'next' : 'prev');

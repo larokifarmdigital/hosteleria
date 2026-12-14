@@ -24,6 +24,7 @@ export function dishToDto(dish: Dish, category: DishCategory, _space: Space, res
     active: dish.active,
     localesFilled,
     imageAssetId: dish.imageAssetId,
-    imageGradient: dish.imageGradient
+    imageGradient: dish.imageGradient,
+    allergens: dish.allergens ?? null
   };
 }

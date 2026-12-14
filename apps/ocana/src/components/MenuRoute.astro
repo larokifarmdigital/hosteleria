@@ -1,0 +1,91 @@
+---
+// Carta de las mesas (tarjetas NFC y QR): vista propia para leer en el móvil, común a todas las webs
+// (`@hosteleria/ui/components/TableMenu.astro`) con los colores y letras de esta (noche, granate y Playfair).
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TableMenu from '@hosteleria/ui/components/TableMenu.astro';
+import type { EspacioData, Espacio, LegalPageDoc } from '../lib/queries';
+import { brandIcons } from '../lib/brand';
+import { img } from '../lib/content';
+import { responsiveImage } from '../lib/responsiveImage';
+import { isSingleSpace } from '../lib/spaceSeo';
+import { buildMenuJsonLd } from '@hosteleria/seo';
+import { localizedPath, resolveActiveLocales, stripEmphasis, t, type CampoI18n } from '@hosteleria/i18n-utils';
+import { menuPageCopy, menuPagePath } from '@hosteleria/utils/menuPage';
+
+interface Props {
+  data: EspacioData;
+  espacios: Espacio[];
+  legalPages: LegalPageDoc[];
+  locale: string;
+  defaultLocale: string;
+  bySpace: boolean;
+}
+
+const { data, espacios: allSpaces, locale, defaultLocale, bySpace } = Astro.props;
+const { restaurant, espacio } = data;
+const slug = espacio.slug!.current;
+const single = isSingleSpace(allSpaces);
+const copy = menuPageCopy(locale);
+const tt = (v: CampoI18n | undefined) => stripEmphasis(t(v, locale, defaultLocale));
+
+const path = menuPagePath(bySpace ? slug : undefined);
+const activeLocales = restaurant.idiomasActivos?.length ? restaurant.idiomasActivos : [{ codigo: defaultLocale, nombre: defaultLocale }];
+const localeCodes = resolveActiveLocales(defaultLocale, activeLocales.map(l => l.codigo));
+const siteUrl = restaurant.dominio ?? 'https://ocana.vercel.app';
+const canonical = `${siteUrl}${localizedPath(path, locale, defaultLocale)}`;
+const hreflangs = localeCodes.map(l => ({ locale: l, url: `${siteUrl}${localizedPath(path, l, defaultLocale)}` }));
+const languages = localeCodes.map(code => ({ code, href: localizedPath(path, code, defaultLocale) }));
+
+// La web de la carta: la página del espacio con varios; si no, la portada.
+const websiteHref = localizedPath(single ? '/' : `/${slug}`, locale, defaultLocale);
+
+const title = [copy.title, single ? undefined : espacio.nombre, restaurant.nombre].filter(Boolean).join(' · ');
+const description = t(restaurant.seoDescripcion, locale, defaultLocale) || '';
+const { favicon: faviconUrl, appleTouch: appleTouchIconUrl, logo } = brandIcons(restaurant);
+const jsonLd = buildMenuJsonLd({ dishCategories: data.dishCategories, dishes: data.dishes, restaurantName: restaurant.nombre, canonical, locale, defaultLocale });
+
+const withPhoto = [...data.dishes, ...(data.cartaPartes ?? []).flatMap(p => p.platos)].filter(d => d.activo !== false && img.url(d.imagen));
+const thumbs = Object.fromEntries(await Promise.all(withPhoto.map(async d => {
+  const src = img.url(d.imagen)!;
+  const meta = d.imagen as { width?: number; height?: number; alt?: CampoI18n };
+  const pic = await responsiveImage(src, { width: meta.width, height: meta.height, maxWidth: 216 });
+  // La foto en grande del visor: solo se descarga al tocar la miniatura.
+  const large = await responsiveImage(src, { width: meta.width, height: meta.height, maxWidth: 1200 });
+  return [d._id, { src: pic.src, srcset: pic.srcset, placeholder: pic.placeholder, alt: tt(meta.alt) || tt(d.nombre), large: { src: large.src, srcset: large.srcset } }];
+})));
+const sec = restaurant.textosSecciones ?? {};
+---
+
+<BaseLayout
+  locale={locale}
+  title={title}
+  description={description}
+  canonical={canonical}
+  hreflangs={hreflangs}
+  jsonLd={[jsonLd]}
+  faviconUrl={faviconUrl}
+  appleTouchIconUrl={appleTouchIconUrl}
+  cloudflareAnalyticsToken={restaurant.cloudflareAnalyticsToken}
+>
+  <TableMenu
+    restaurantName={restaurant.nombre}
+    spaceName={single ? undefined : espacio.nombre}
+    logoUrl={logo}
+    locale={locale}
+    defaultLocale={defaultLocale}
+    languages={languages}
+    websiteHref={websiteHref}
+    dishCategories={data.dishCategories}
+    dishes={data.dishes}
+    drinkCategories={data.drinkCategories ?? []}
+    drinks={data.drinks ?? []}
+    wineCategories={data.wineCategories ?? []}
+    wines={data.wines ?? []}
+    parts={data.cartaPartes ?? []}
+    menuDelDia={data.menuDelDia}
+    thumbs={thumbs}
+    winesTitle={tt(sec.vinosTitulo)}
+    drinksTitle={tt(sec.bebidasTitulo)}
+    style='--tm-display: var(--font-display); --tm-action: var(--color-cta); --tm-on-action: var(--color-cta-ink);'
+  />
+</BaseLayout>

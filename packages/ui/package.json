@@ -6,7 +6,8 @@
   "exports": {
     "./components/*": "./src/components/*",
     "./icons/*": "./src/icons/*",
-    "./layouts/*": "./src/layouts/*"
+    "./layouts/*": "./src/layouts/*",
+    "./styles/*": "./src/styles/*"
   },
   "files": [
     "src"

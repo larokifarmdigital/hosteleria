@@ -1,0 +1,8 @@
+---
+import MenuRoute from '../components/MenuRoute.astro';
+import { menuRoutePaths } from '../lib/menuRoutes';
+
+const [route] = await menuRoutePaths({ localized: false, bySpace: false });
+---
+
+<MenuRoute {...route.props} />

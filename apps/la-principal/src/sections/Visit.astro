@@ -10,7 +10,7 @@ import Icon from '../components/Icon.astro';
 import mapPinIcon from '../assets/icons/map-pin.svg?raw';
 import phoneIcon from '../assets/icons/phone.svg?raw';
 import { img } from '../lib/content';
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 
 interface Props {
   restaurant: Restaurant;
@@ -85,7 +85,7 @@ const title = dir.barrio ? `${c.visitTitle} ${c.visitIn.replace('{area}', dir.ba
           <!-- El mapa de Google pesa ~450 KB de JS: se carga solo al pedirlo. -->
           <div class='relative h-[clamp(300px,46vh,460px)] overflow-clip rounded-[var(--radius-lg)] bg-night' data-map-wrap>
             <div class='absolute inset-0 grid place-items-center' data-map-placeholder>
-              {cover && <img src={cover.src} srcset={cover.srcset} sizes={cover.sizes} width={cover.width} height={cover.height} alt='' loading='lazy' decoding='async' class='absolute inset-0 h-full w-full object-cover' />}
+              {cover && <img src={cover.src} srcset={cover.srcset} style={ph(cover)} sizes={cover.sizes} width={cover.width} height={cover.height} alt='' loading='lazy' decoding='async' class='absolute inset-0 h-full w-full object-cover' />}
               <span aria-hidden='true' class='absolute inset-0 bg-night/65'></span>
               <button type='button' class='relative inline-flex min-h-12 items-center gap-2 rounded-full bg-cream px-6 font-semibold uppercase tracking-[0.12em] text-[14px] text-night cursor-pointer transition-[background-color,scale] duration-200 hover:bg-white active:scale-[0.97]' data-map-load>
                 <Icon svg={mapPinIcon} size={20} />

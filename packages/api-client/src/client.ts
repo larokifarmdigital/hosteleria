@@ -18,6 +18,8 @@ import type {
   LegalPage,
   LegalPageType,
   SiteEvent,
+  DailyMenu,
+  DailyMenuContent,
   SiteEventInput,
   Invitation,
   PendingTask,
@@ -258,6 +260,14 @@ export function createApiClient(opts: ApiClientOpts) {
         req<{ ok: true }>(`/restaurants/${restaurantSlug}/events/${id}`, { method: 'DELETE' })
     },
 
+    // ─── Menú del día (uno por espacio; guardar lo pone en la web) ───
+    dailyMenu: {
+      get: (restaurantSlug: string, spaceId: string) =>
+        req<{ dailyMenu: DailyMenu }>(`/restaurants/${restaurantSlug}/daily-menu/${spaceId}`).then(r => r.dailyMenu),
+      put: (restaurantSlug: string, spaceId: string, body: DailyMenuContent) =>
+        req<{ dailyMenu: DailyMenu }>(`/restaurants/${restaurantSlug}/daily-menu/${spaceId}`, { method: 'PUT', body: JSON.stringify(body) }).then(r => r.dailyMenu)
+    },
+
     // ─── Dishes ─────────────────────────────────────────────────
     dishes: {
       /** `kind`: omitido = platos, `drink` = bebidas, `custom` = partes propias. */
@@ -266,7 +276,7 @@ export function createApiClient(opts: ApiClientOpts) {
       get: (id: string) => req<{ dish: Dish }>(`/dishes/${id}`).then(r => r.dish),
       create: (body: {
         spaceId: string; categoryId: string; name: I18nString; note?: I18nString;
-        price?: number; order?: number; active?: boolean; imageAssetId?: string; imageGradient?: string;
+        price?: number; order?: number; active?: boolean; imageAssetId?: string; imageGradient?: string; allergens?: string[] | null;
       }) => req<{ dish: Dish }>('/dishes', { method: 'POST', body: JSON.stringify(body) }).then(r => r.dish),
       patch: (id: string, body: Partial<Omit<Dish, 'id' | 'spaceId' | 'restaurantSlug' | 'restaurantName' | 'categoryName' | 'localesFilled'>>) =>
         req<{ dish: Dish }>(`/dishes/${id}`, { method: 'PATCH', body: JSON.stringify(body) }).then(r => r.dish),

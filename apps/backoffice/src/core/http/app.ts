@@ -12,6 +12,7 @@ import { createRestaurantsRoutes } from './routes/restaurantsRoutes';
 import { createSpacesRoutes } from './routes/spacesRoutes';
 import { createLegalPagesRoutes } from './routes/legalPagesRoutes';
 import { createEventsRoutes } from './routes/eventsRoutes';
+import { createDailyMenuRoutes } from './routes/dailyMenuRoutes';
 import { createDishesRoutes } from './routes/dishesRoutes';
 import { createWinesRoutes } from './routes/winesRoutes';
 import { createLanguagesRoutes } from './routes/languagesRoutes';
@@ -123,6 +124,7 @@ export function createApp(options: AppOptions = {}) {
   app.route('/restaurants/:slug/spaces', createSpacesRoutes());
   app.route('/restaurants/:slug/legal-pages', createLegalPagesRoutes());
   app.route('/restaurants/:slug/events', createEventsRoutes());
+  app.route('/restaurants/:slug/daily-menu', createDailyMenuRoutes());
   app.route('/dishes', createDishesRoutes());
   app.route('/wines', createWinesRoutes());
   app.route('/languages', createLanguagesRoutes());

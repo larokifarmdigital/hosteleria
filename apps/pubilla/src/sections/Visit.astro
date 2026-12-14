@@ -10,7 +10,7 @@ import Icon from '../components/Icon.astro';
 import mapPinIcon from '../assets/icons/map-pin.svg?raw';
 import phoneIcon from '../assets/icons/phone.svg?raw';
 import { img } from '../lib/content';
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 
 interface Props {
   restaurant: Restaurant;
@@ -91,7 +91,7 @@ const cover = coverImage ? await responsive(img.url(coverImage), '(min-width: 96
           <!-- El mapa de Google pesa ~450 KB de JS: se carga solo al pedirlo. -->
           <div class='map-wrap moulding relative overflow-clip rounded-[var(--radius-lg)] aspect-[4/3] max-[600px]:aspect-[4/4] shadow-[var(--shadow-card-lift)] [--mould-inset:12px]' data-map-wrap tabindex='-1' aria-label={`${c.mapTitle}${area ? `, ${area}` : ''}`}>
             <div class='map-placeholder absolute inset-0 grid place-items-center' data-map-placeholder>
-              {cover && <img src={cover.src} srcset={cover.srcset} sizes={cover.sizes} width={cover.width} height={cover.height} alt='' loading='lazy' decoding='async' class='absolute inset-0 w-full h-full object-cover' />}
+              {cover && <img src={cover.src} srcset={cover.srcset} style={ph(cover)} sizes={cover.sizes} width={cover.width} height={cover.height} alt='' loading='lazy' decoding='async' class='absolute inset-0 w-full h-full object-cover' />}
               {cover && <span aria-hidden='true' class='absolute inset-0 bg-[rgb(16_44_82/0.45)]'></span>}
               <button type='button' class='relative z-[2] inline-flex min-h-12 items-center gap-2 rounded-full bg-surface border border-line-strong px-6 font-semibold text-ink shadow-[var(--shadow-card-lift)] cursor-pointer transition-[border-color,color,transform] duration-200 hover:border-accent hover:text-accent active:scale-[0.97]' data-map-load>
                 <Icon svg={mapPinIcon} size={20} class='text-accent' />

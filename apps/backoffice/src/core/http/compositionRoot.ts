@@ -62,7 +62,10 @@ import {
   ListWineCategoriesUseCase,
   CreateWineCategoryUseCase,
   DeleteWineCategoryUseCase,
-  UpdateWineCategoryUseCase
+  UpdateWineCategoryUseCase,
+  DrizzleDailyMenuRepository,
+  GetDailyMenuUseCase,
+  SaveDailyMenuUseCase
 } from '@/core/menu';
 import {
   DrizzleLegalPageRepository,
@@ -149,8 +152,11 @@ export function buildContainer(env: Env) {
   const storage = new R2MediaStorage(env);
   const rebuildHook = new FetchRebuildHookCaller();
   const siteCopiesRepo = new DrizzlePublishedSiteRepository(env);
-  const siteSources = new SiteSourcesLoader(spacesRepo, dishesRepo, winesRepo, legalPagesRepo, mediaRepo, languagesRepo);
-  const siteEvents = new SiteEventsAttacher(new SiteEventsLoader(eventsRepo), mediaRepo, env.R2_PUBLIC_URL);
+  const dailyMenusRepo = new DrizzleDailyMenuRepository(env);
+  const siteSources = new SiteSourcesLoader(spacesRepo, dishesRepo, winesRepo, legalPagesRepo, mediaRepo, languagesRepo, dailyMenusRepo);
+  const siteEvents = new SiteEventsAttacher(
+    new SiteEventsLoader(eventsRepo), mediaRepo, env.R2_PUBLIC_URL
+  );
   // Lo caro se guarda en memoria mientras no cambie la marca del restaurante (`content_changed_at`,
   // la mueven triggers): cada lectura cuesta una consulta mínima en vez de una docena.
   const contentStamp = (slug: string) => restaurantsRepo.contentStamp(slug);
@@ -191,7 +197,7 @@ export function buildContainer(env: Env) {
       changes: stampedBySlug(new GetSiteChangesUseCase(restaurantsRepo, siteCopiesRepo, siteSources), contentStamp),
       restoreRow: new RestorePublishedRowUseCase(restaurantsRepo, spacesRepo, siteCopiesRepo, dishesRepo, winesRepo),
       discardAll: new DiscardSiteChangesUseCase(
-        restaurantsRepo, spacesRepo, siteCopiesRepo, dishesRepo, winesRepo, legalPagesRepo, discardRestaurant, discardSpace
+        restaurantsRepo, spacesRepo, siteCopiesRepo, dishesRepo, winesRepo, legalPagesRepo, discardRestaurant, discardSpace, dailyMenusRepo
       ),
       delete: new DeleteRestaurantUseCase(restaurantsRepo, {
         list: slug => mediaRepo.list({ restaurantSlug: slug }),
@@ -269,6 +275,10 @@ export function buildContainer(env: Env) {
       delete: new DeleteLegalPageUseCase(legalPagesRepo, restaurantsRepo)
     },
 
+    dailyMenu: {
+      get: new GetDailyMenuUseCase(dailyMenusRepo, restaurantsRepo, spacesRepo),
+      save: new SaveDailyMenuUseCase(dailyMenusRepo, restaurantsRepo, spacesRepo)
+    },
     events: {
       list: new ListEventsUseCase(eventsRepo, restaurantsRepo),
       create: new CreateEventUseCase(eventsRepo, restaurantsRepo, spacesRepo),

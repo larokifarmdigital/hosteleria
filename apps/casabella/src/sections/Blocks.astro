@@ -1,5 +1,5 @@
 ---
-import { responsive, fixedWidth } from '../lib/images';
+import { responsive, fixedWidth, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import { resolveBlockLink } from '@hosteleria/utils/blockLink';
 import Rich from '@hosteleria/ui/components/Rich.astro';
@@ -53,7 +53,7 @@ const blocks = (await Promise.all((restaurant.bloquesHome ?? [])
           <div class='flex flex-1 flex-col rounded-[var(--radius-card)] bg-bg border border-line overflow-clip'>
           {b.photo && (
             <div data-parallax class='relative aspect-[16/10] bg-surface-2 overflow-clip'>
-              <img src={b.photo.src} srcset={b.photo.srcset} sizes={b.photo.sizes} width={b.photo.width} height={b.photo.height} alt={b.alt} loading='lazy' decoding='async' class='absolute inset-0 w-full h-full object-cover' />
+              <img src={b.photo.src} srcset={b.photo.srcset} style={ph(b.photo)} sizes={b.photo.sizes} width={b.photo.width} height={b.photo.height} alt={b.alt} loading='lazy' decoding='async' class='absolute inset-0 w-full h-full object-cover' />
             </div>
           )}
           <div class='flex flex-1 flex-col gap-3 p-[clamp(20px,2.4vw,28px)]'>

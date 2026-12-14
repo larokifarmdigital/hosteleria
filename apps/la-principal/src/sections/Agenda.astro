@@ -10,7 +10,7 @@ import {
 } from '@hosteleria/utils/events';
 import type { Espacio, Evento, Restaurant } from '@hosteleria/content-client';
 import { img } from '../lib/content';
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 import { copyFor } from '../lib/copy';
 import CtaButton from '../components/CtaButton.astro';
 
@@ -68,7 +68,7 @@ const when = (e: (typeof items)[number]) => [e.date.weekday, e.days, e.hours].fi
           {items.map(e => (
             <li data-event-end={e.end} aria-labelledby={`agenda-${e.id}`} class='flex flex-col overflow-clip rounded-[var(--radius-card)] border border-line bg-surface'>
               <div class='relative'>
-                {e.photo ? <img src={e.photo.src} srcset={e.photo.srcset} sizes={e.photo.sizes} width={e.photo.width} height={e.photo.height} alt={e.photoAlt} class='aspect-[4/3] w-full object-cover' loading='lazy' decoding='async' /> : <div class='h-[92px] bg-night'></div>}
+                {e.photo ? <img src={e.photo.src} srcset={e.photo.srcset} style={ph(e.photo)} sizes={e.photo.sizes} width={e.photo.width} height={e.photo.height} alt={e.photoAlt} class='aspect-[4/3] w-full object-cover' loading='lazy' decoding='async' /> : <div class='h-[92px] bg-night'></div>}
                 <time datetime={e.datetime} class='absolute left-5 top-5 grid min-w-[70px] place-items-center rounded-[10px] bg-accent px-3 py-2.5 text-center leading-none text-white shadow-[0_10px_24px_-12px_rgb(0_0_0/0.6)]'>
                   <span class='font-serif text-[36px] font-semibold tabular-nums'>{e.date.day}</span>
                   <span class='mt-1 text-[11px] font-bold uppercase tracking-[0.2em]'>{e.date.month}</span>

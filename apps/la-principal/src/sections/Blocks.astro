@@ -1,5 +1,5 @@
 ---
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import { resolveBlockLink } from '@hosteleria/utils/blockLink';
 import Rich from '@hosteleria/ui/components/Rich.astro';
@@ -62,7 +62,7 @@ const withPhoto = blocks.some(b => b.photo);
                 {blocks.map((b, i) => b.photo && (
                   <img
                     src={b.photo.src}
-                    srcset={b.photo.srcset}
+                    srcset={b.photo.srcset} style={ph(b.photo)}
                     sizes={b.photo.sizes}
                     width={b.photo.width}
                     height={b.photo.height}
@@ -96,7 +96,7 @@ const withPhoto = blocks.some(b => b.photo);
               <li class='chapter min-[1061px]:min-h-[min(72vh,680px)] flex flex-col justify-center py-[clamp(24px,4vw,48px)] max-[1060px]:border-t max-[1060px]:border-cream/15 first:max-[1060px]:border-t-0' data-chapter={i}>
                 {b.photo && (
                   <span class='reveal-img mb-6 block overflow-clip rounded-[var(--radius-card)] min-[1061px]:hidden'>
-                    <img src={b.photo.src} srcset={b.photo.srcset} sizes={b.photo.sizes} width={b.photo.width} height={b.photo.height} alt={b.alt} loading='lazy' decoding='async' class='w-full aspect-[4/3] object-cover' />
+                    <img src={b.photo.src} srcset={b.photo.srcset} style={ph(b.photo)} sizes={b.photo.sizes} width={b.photo.width} height={b.photo.height} alt={b.alt} loading='lazy' decoding='async' class='w-full aspect-[4/3] object-cover' />
                   </span>
                 )}
                 <Tag

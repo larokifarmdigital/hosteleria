@@ -11,6 +11,8 @@ export interface ResponsiveImage {
   srcset?: string;
   width?: number;
   height?: number;
+  /** Versión diminuta (16 px) que se ve ampliada y borrosa mientras llega la foto. */
+  placeholder?: string;
 }
 
 /**
@@ -32,10 +34,28 @@ export async function responsiveImage(
       src: result.src,
       srcset: result.srcSet.attribute || undefined,
       width: Number(result.attributes.width) || width,
-      height: Number(result.attributes.height) || height
+      height: Number(result.attributes.height) || height,
+      placeholder: await tinyOf(src, Number(result.attributes.width) || width, Number(result.attributes.height) || height)
     };
   } catch (err) {
     console.warn('[images] sin optimizar:', src, (err as Error).message);
     return { src, width, height };
   }
 }
+
+/**
+ * La foto a 16 px: el navegador la amplía suavizada (borrosa) de fondo hasta que llega la buena.
+ * Con las medidas ya conocidas: `inferSize` volvería a pedir la foto a R2 (y R2 corta con 429).
+ */
+async function tinyOf(src: string, width?: number, height?: number): Promise<string | undefined> {
+  if (!width || !height) return undefined;
+  try {
+    return (await getImage({ src, width: 16, height: Math.max(1, Math.round((16 * height) / width)), format: 'webp', quality: 50 })).src;
+  } catch {
+    return undefined;
+  }
+}
+
+/** `style` de una `<img>` con su versión diminuta de fondo mientras carga. */
+export const ph = (pic: { placeholder?: string } | undefined | null): string | undefined =>
+  pic?.placeholder ? `background:center/cover no-repeat url(${pic.placeholder})` : undefined;

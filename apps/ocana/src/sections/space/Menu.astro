@@ -6,6 +6,8 @@ import type { CartaParte } from '@hosteleria/content-client';
 import { copyFor, formatPrice } from '../../lib/copy';
 import { img } from '../../lib/content';
 import { responsiveImage } from '../../lib/responsiveImage';
+import ZoomPhoto from '@hosteleria/ui/components/ZoomPhoto.astro';
+import DishViewer from '@hosteleria/ui/components/DishViewer.astro';
 import type { ContentImage } from '../../lib/queries';
 import type { CampoI18n } from '@hosteleria/i18n-utils';
 import SplitText from '../../components/SplitText.astro';
@@ -32,22 +34,26 @@ const c = copyFor(locale);
 const tt = (v: Parameters<typeof t>[0]) => t(v, locale, defaultLocale);
 const price = (v?: number) => formatPrice(v, locale);
 
-type Row = { name: string; note: string; price: string; image?: string; imageAlt?: string };
+type Row = { name: string; note: string; price: string; image?: string; imageAlt?: string; large?: { src: string; srcset?: string }; allergens?: string[] };
 // Miniaturas de 64 px: se generan a 160 px (pantallas retina) antes de montar las filas.
+// Y la foto en grande del visor, que solo se descarga al tocar la miniatura.
 const thumbSrc = new Map<string, string>();
+const largeSrc = new Map<string, { src: string; srcset?: string }>();
 await Promise.all(
   [...dishes, ...ownParts.flatMap(p => p.platos)].map(async d => {
     const src = img.url(d.imagen);
     if (src && !thumbSrc.has(src)) {
       const meta = (d.imagen ?? {}) as { width?: number; height?: number };
       thumbSrc.set(src, (await responsiveImage(src, { width: meta.width, height: meta.height, maxWidth: 160 })).src);
+      const large = await responsiveImage(src, { width: meta.width, height: meta.height, maxWidth: 1200 });
+      largeSrc.set(src, { src: large.src, srcset: large.srcset });
     }
   })
 );
 const thumb = (image: ContentImage | undefined, name: string) => {
   const src = img.url(image);
   if (!src) return {};
-  return { image: thumbSrc.get(src) ?? src, imageAlt: tt((image as { alt?: CampoI18n }).alt) || name };
+  return { image: thumbSrc.get(src) ?? src, imageAlt: tt((image as { alt?: CampoI18n }).alt) || name, large: largeSrc.get(src) };
 };
 const group = <C extends { _id: string; nombre?: unknown }, I extends { categoria?: { _id: string } }>(
   cats: C[], items: I[], map: (i: I) => Row, prefix: string
@@ -60,7 +66,7 @@ const group = <C extends { _id: string; nombre?: unknown }, I extends { categori
     }))
     .filter(cat => cat.rows.length > 0);
 
-const food = group(dishCategories, dishes, d => ({ name: tt(d.nombre), note: tt(d.nota), price: price(d.precio), ...thumb(d.imagen, tt(d.nombre)) }), 'comer');
+const food = group(dishCategories, dishes, d => ({ name: tt(d.nombre), note: tt(d.nota), price: price(d.precio), allergens: d.alergenos, ...thumb(d.imagen, tt(d.nombre)) }), 'comer');
 const drink = group(drinkCategories, drinks, d => ({ name: tt(d.nombre), note: tt(d.nota), price: price(d.precio) }), 'beber');
 const wine = wineCategories
   .map((cat, i) => ({
@@ -77,7 +83,7 @@ const custom = [...ownParts].sort((a, b) => a.orden - b.orden).map((p, i) => ({
   key: `parte-${i + 1}`,
   label: tt(p.nombre),
   eyebrow: '',
-  cats: group(p.categorias, p.platos.filter(d => d.activo !== false), d => ({ name: tt(d.nombre), note: tt(d.nota), price: price(d.precio), ...thumb(d.imagen, tt(d.nombre)) }), `parte-${i + 1}`),
+  cats: group(p.categorias, p.platos.filter(d => d.activo !== false), d => ({ name: tt(d.nombre), note: tt(d.nota), price: price(d.precio), allergens: d.alergenos, ...thumb(d.imagen, tt(d.nombre)) }), `parte-${i + 1}`),
   kind: 'list' as const
 })).filter(p => p.cats.length > 0);
 const parts = [
@@ -85,7 +91,7 @@ const parts = [
   wine.length && { key: 'vinos', label: tt(sections.vinosTitulo) || c.wines, eyebrow: tt(sections.vinosEyebrow), footnote: tt(sections.vinosNotaFinal), cats: wine, kind: 'wine' as const },
   drink.length && { key: 'beber', label: tt(sections.bebidasTitulo) || c.drinks, eyebrow: tt(sections.bebidasEyebrow), cats: drink, kind: 'list' as const },
   ...custom
-].filter(Boolean) as Array<{ key: string; label: string; eyebrow: string; footnote?: string; kind: 'list' | 'wine'; cats: Array<{ id: string; name: string; rows: Array<Record<string, string>> }> }>;
+].filter(Boolean) as Array<{ key: string; label: string; eyebrow: string; footnote?: string; kind: 'list' | 'wine'; cats: Array<{ id: string; name: string; rows: Array<Partial<Row> & { name: string; note: string; region?: string; glass?: string; bottle?: string }> }> }>;
 ---
 
 {
@@ -188,7 +194,11 @@ const parts = [
                     <ul class='mt-2 gap-x-16 md:columns-2'>
                       {cat.rows.map(r => (
                         <li class:list={['dish grid break-inside-avoid items-baseline gap-x-4 border-b border-line py-4', r.image ? 'grid-cols-[auto_1fr_auto]' : 'grid-cols-[1fr_auto]']}>
-                          {r.image && <img src={r.image} alt={r.imageAlt} loading='lazy' decoding='async' class='row-span-2 size-16 self-start rounded-[12px] object-cover' />}
+                          {r.image && (
+                            <ZoomPhoto class='row-span-2 self-start rounded-[12px]' large={r.large} name={r.name} price={r.price || undefined} note={r.note} allergens={r.allergens} locale={locale}>
+                              <img src={r.image} alt={r.imageAlt} loading='lazy' decoding='async' class='size-16 rounded-[12px] object-cover' />
+                            </ZoomPhoto>
+                          )}
                           <span class='font-semibold'>{r.name}</span>
                           <span class='font-semibold tabular-nums'>{r.price}</span>
                           {r.note && <span class:list={['mt-1 text-[15px] leading-snug text-ink-soft', r.image ? 'col-start-2 col-span-2' : 'col-span-2']}>{r.note}</span>}
@@ -203,7 +213,8 @@ const parts = [
           </div>
         ))}
       </div>
-    </section>
+      <DishViewer locale={locale} style='--dv-display: var(--font-display)' />
+</section>
   )
 }
 

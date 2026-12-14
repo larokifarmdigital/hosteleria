@@ -1,5 +1,5 @@
 ---
-import { responsive, fixedWidth } from '../lib/images';
+import { responsive, fixedWidth, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import { resolveBlockLink } from '@hosteleria/utils/blockLink';
 import Rich from '@hosteleria/ui/components/Rich.astro';
@@ -72,7 +72,7 @@ const blocks = (await Promise.all((restaurant.bloquesHome ?? [])
               </span>
               {b.photo && (
                 <span class='reveal block overflow-clip rounded-[var(--radius-card)] min-[860px]:justify-self-end w-full' data-reveal='img'>
-                  <img src={b.photo.src} srcset={b.photo.srcset} sizes={b.photo.sizes} width={b.photo.width} height={b.photo.height} alt={b.alt} loading='lazy' decoding='async' class='w-full aspect-[16/9] object-cover transition-[scale] duration-700 ease-out group-hover:scale-[1.04]' />
+                  <img src={b.photo.src} srcset={b.photo.srcset} style={ph(b.photo)} sizes={b.photo.sizes} width={b.photo.width} height={b.photo.height} alt={b.alt} loading='lazy' decoding='async' class='w-full aspect-[16/9] object-cover transition-[scale] duration-700 ease-out group-hover:scale-[1.04]' />
                 </span>
               )}
             </Tag>

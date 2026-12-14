@@ -1,5 +1,6 @@
 import type { Dish, DishCategory, MenuPart } from '../domain/models/dish';
 import type { I18nValue } from '@/core/shared';
+import { normalizeAllergens } from '../domain/models/allergens';
 import type { dishes, dishCategories, menuParts } from '@/core/shared/infrastructure/drizzle/schema';
 
 export function rowToDish(row: typeof dishes.$inferSelect): Dish {
@@ -13,7 +14,8 @@ export function rowToDish(row: typeof dishes.$inferSelect): Dish {
     order: row.order,
     active: row.active,
     imageAssetId: row.imageAssetId,
-    imageGradient: row.imageGradient
+    imageGradient: row.imageGradient,
+    allergens: normalizeAllergens(row.allergens)
   };
 }
 

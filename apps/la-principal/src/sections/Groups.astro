@@ -1,5 +1,5 @@
 ---
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import type { CampoI18n } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
@@ -84,7 +84,7 @@ import { accentTitle } from '../lib/title';
     <div class='mx-auto max-w-[var(--max)] grid gap-[clamp(36px,6vw,96px)] items-stretch min-[961px]:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]'>
       {photo && (
         <figure class='reveal relative min-h-[320px] overflow-clip rounded-[var(--radius-lg)]' data-reveal='img'>
-          <img src={photo.src} srcset={photo.srcset} sizes={photo.sizes} width={photo.width} height={photo.height} alt={photoAlt} loading='lazy' decoding='async' class='absolute inset-0 h-full w-full object-cover' />
+          <img src={photo.src} srcset={photo.srcset} style={ph(photo)} sizes={photo.sizes} width={photo.width} height={photo.height} alt={photoAlt} loading='lazy' decoding='async' class='absolute inset-0 h-full w-full object-cover' />
         </figure>
       )}
       <div class='reveal flex flex-col'>

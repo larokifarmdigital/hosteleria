@@ -8,7 +8,7 @@ import { copyFor, formatPrice } from '../lib/copy';
 import { bookingOf } from '../lib/booking';
 import { altOf, videoOf } from '../lib/media';
 import { homeHeroImage } from '../lib/site';
-import { responsive, HERO_SIZES } from '../lib/images';
+import { responsive, HERO_SIZES, ph } from '../lib/images';
 import CtaButton from '../components/CtaButton.astro';
 import Rich from '@hosteleria/ui/components/Rich.astro';
 import SplitText from '../components/SplitText.astro';
@@ -70,7 +70,7 @@ const showDay = hours.hasHours && !home;
     <div aria-hidden={heroAlt ? undefined : 'true'} class='hero-parallax absolute inset-x-0 top-0 h-[115%] -z-10'>
     <img
       src={hero.src}
-      srcset={hero.srcset}
+      srcset={hero.srcset} style={ph(hero)}
       sizes={hero.sizes}
       width={hero.width}
       height={hero.height}

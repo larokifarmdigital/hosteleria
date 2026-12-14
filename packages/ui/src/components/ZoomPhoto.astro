@@ -1,0 +1,45 @@
+---
+// Envuelve la foto de un plato en un botón que la abre en grande en el visor (`DishViewer.astro`).
+// La foto grande no se descarga hasta que se toca. El diseño de la foto lo pone cada web (`class` y el slot).
+import { allergenName, normalizeAllergens } from '@hosteleria/utils/allergens';
+import { menuPageCopy } from '@hosteleria/utils/menuPage';
+
+interface Props {
+  /** La foto en grande; sin ella se pinta la foto tal cual, sin botón. */
+  large?: { src: string; srcset?: string };
+  name: string;
+  /** Ya formateado. */
+  price?: string;
+  note?: string;
+  allergens?: string[];
+  locale: string;
+  class?: string;
+}
+
+const { large, name, price, note, allergens, locale, class: className } = Astro.props;
+const copy = menuPageCopy(locale);
+const known = normalizeAllergens(allergens);
+---
+
+{large ? (
+  <button
+    type='button'
+    class:list={['dz-btn', className]}
+    data-zoom
+    data-zoom-src={large.src}
+    data-zoom-srcset={large.srcset}
+    data-zoom-name={name}
+    data-zoom-price={price}
+    data-zoom-note={note}
+    data-zoom-allergens={known && known.length > 0 ? JSON.stringify(known.map(a => allergenName(a, locale))) : undefined}
+    data-zoom-none={known && known.length === 0 ? copy.noAllergens : undefined}
+    aria-label={copy.viewPhoto(name)}
+    aria-haspopup='dialog'
+  >
+    <slot />
+  </button>
+) : <slot />}
+
+<style is:global>
+  .dz-btn { display: block; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: zoom-in; }
+</style>

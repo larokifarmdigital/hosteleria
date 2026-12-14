@@ -221,6 +221,8 @@ export const dishes = pgTable('dishes', {
   // ON DELETE SET NULL: al borrar el asset el plato queda sin foto.
   imageAssetId: text('image_asset_id').references(() => mediaAssets.id, { onDelete: 'set null' }),
   imageGradient: text('image_gradient').notNull().default('var(--gradient-copper)'),
+  // Códigos de los 14 alérgenos de la UE. null = sin informar; [] = no contiene ninguno.
+  allergens: text('allergens').array(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   updatedBy: text('updated_by')
 });
@@ -370,3 +372,27 @@ export const events = pgTable(
     byRestaurant: index('events_restaurant_end_idx').on(t.restaurantId, t.endDate)
   })
 );
+
+/**
+ * Menú del día: uno por espacio. Sale en la web al guardar (no pasa por
+ * «Publicar cambios» ni por la copia publicada). `days`: `{ Mo..Su: { price,
+ * courses: [{ kind, name?, items: [{ name, note?, allergens }] }] } }`.
+ */
+export const dailyMenus = pgTable('daily_menus', {
+  spaceId: text('space_id')
+    .primaryKey()
+    .references(() => spaces.id, { onDelete: 'cascade' }),
+  restaurantId: text('restaurant_id')
+    .notNull()
+    .references(() => restaurants.id, { onDelete: 'cascade' }),
+  enabled: boolean('enabled').notNull().default(false),
+  name: i18nString('name'),
+  price: numeric('price', { precision: 10, scale: 2 }),
+  includes: i18nText('includes'),
+  note: i18nText('note'),
+  serveFrom: text('serve_from'), // "HH:MM"
+  serveTo: text('serve_to'),
+  days: jsonb('days').notNull().default({}),
+  updatedBy: text('updated_by'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+});

@@ -9,7 +9,7 @@ import { copyFor, formatPrice } from '../lib/copy';
 import { bookingOf } from '../lib/booking';
 import { altOf, videoOf } from '../lib/media';
 import { homeHeroImage } from '../lib/site';
-import { fixedWidth, responsive, HERO_SIZES } from '../lib/images';
+import { fixedWidth, responsive, HERO_SIZES, ph } from '../lib/images';
 import CtaButton from '../components/CtaButton.astro';
 import Rich from '@hosteleria/ui/components/Rich.astro';
 import Icon from '../components/Icon.astro';
@@ -119,7 +119,7 @@ const slideLabel = (n: number) => c.slideOf.replace('{n}', String(n)).replace('{
                 ) : (
                   <img
                     src={s.img!.src}
-                    srcset={s.img!.srcset}
+                    srcset={s.img!.srcset} style={ph(s.img)}
                     sizes={s.img!.sizes}
                     width={s.img!.width}
                     height={s.img!.height}

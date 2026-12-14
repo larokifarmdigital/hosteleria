@@ -41,6 +41,7 @@ pnpm check                   # astro check en cada web
 - Iconos: un archivo `.svg` por icono en `src/assets/icons/`, importado uno a uno. Nada de `<svg>` a mano en los componentes.
 - Si un local se aparta de lo compartido, crea su propio componente en `apps/<local>/src/components/` en vez de forzar `packages/ui`.
 - Cada web pinta todo lo que se puede editar en el backoffice, y no deja huecos si un campo está vacío.
+- Carta en mesa (`/carta`, tarjetas NFC): `packages/ui` `TableMenu` + `MenuRoute.astro` por web. Todo `<img>` responsive lleva `style={ph(...)}` (marcador borroso) y las fotos de plato pasan por `DishViewer`/`ZoomPhoto`. Menú del día por espacio: pestaña de «Carta» en el backoffice, se publica con «Publicar cambios».
 
 ## Iconos de la web (favicon)
 
@@ -53,3 +54,4 @@ pnpm check                   # astro check en cada web
 - Nada de push ni despliegues sin que lo pida el responsable del proyecto.
 - Claude no ejecuta pruebas e2e ni auditorías de accesibilidad: las lanza el responsable (gastan cuota de Neon). Se verifica solo con vitest, tsc y `astro check`.
 - Las notas de trabajo detalladas son privadas y están en `.claude/` (ignorada por git).
+- Compilar las webs una a una: seguidas, R2 da 429 y el build pierde el CSS.

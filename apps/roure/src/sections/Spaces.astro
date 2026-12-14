@@ -1,5 +1,5 @@
 ---
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import Rich from '@hosteleria/ui/components/Rich.astro';
 import type { Espacio } from '../lib/queries';
@@ -41,7 +41,7 @@ const titleId = variant === 'home' ? 'spaces-title' : 'other-spaces-title';
           <li>
             <a href={card.href} class='group block rounded-[var(--radius-card)] bg-bg border border-line overflow-clip transition-[border-color,box-shadow] duration-300 hover:border-line-strong hover:shadow-[var(--shadow-card-lift)]'>
               <div class='aspect-[16/10] bg-surface-2 overflow-clip'>
-                {card.photo && <img src={card.photo.src} srcset={card.photo.srcset} sizes={card.photo.sizes} width={card.photo.width} height={card.photo.height} alt='' loading='lazy' decoding='async' class='w-full h-full object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.03]' />}
+                {card.photo && <img src={card.photo.src} srcset={card.photo.srcset} style={ph(card.photo)} sizes={card.photo.sizes} width={card.photo.width} height={card.photo.height} alt='' loading='lazy' decoding='async' class='w-full h-full object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.03]' />}
               </div>
               <div class='flex items-end justify-between gap-4 p-[clamp(20px,2.4vw,28px)]'>
                 <div>

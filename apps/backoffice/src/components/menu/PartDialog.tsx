@@ -15,15 +15,17 @@ import { useCreateMenuPart, usePatchMenuPart } from '@/lib/query/hooks';
 import type { MenuScope } from './types';
 
 export type BuiltInPart = 'dishes' | 'wines' | 'drinks';
-const BUILT_IN_LABEL: Record<BuiltInPart, string> = { dishes: 'Platos', wines: 'Vinos', drinks: 'Bebidas' };
+/** Lo que se puede añadir sin nombre propio: las partes de siempre y el menú del día. */
+export type AddablePart = BuiltInPart | 'daily';
+const BUILT_IN_LABEL: Record<AddablePart, string> = { dishes: 'Platos', wines: 'Vinos', drinks: 'Bebidas', daily: 'Menú del día (uno distinto cada día de la semana)' };
 const OTHER = 'other';
 
 interface Props {
   scope: MenuScope;
   /** Con ella, renombra una parte propia; sin ella, añade. */
   part?: MenuPart;
-  missing?: BuiltInPart[];
-  onAddBuiltIn?: (kind: BuiltInPart) => void;
+  missing?: AddablePart[];
+  onAddBuiltIn?: (kind: AddablePart) => void;
   onAdded?: (part: MenuPart) => void;
   onClose: () => void;
 }
@@ -40,7 +42,7 @@ export function PartDialog({ scope, part, missing = [], onAddBuiltIn, onAdded, o
 
   const onSubmit = handleSubmit(async values => {
     if (choice !== OTHER) {
-      onAddBuiltIn?.(choice as BuiltInPart);
+      onAddBuiltIn?.(choice as AddablePart);
       onClose();
       return;
     }
@@ -83,7 +85,7 @@ export function PartDialog({ scope, part, missing = [], onAddBuiltIn, onAdded, o
                 {[...missing, OTHER].map(value => (
                   <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[8px] border border-[color:var(--color-control)] px-3 text-[14px] text-[color:var(--color-ink-soft)] has-[:checked]:border-[color:var(--color-accent)] has-[:checked]:bg-[color:var(--color-accent-soft)] has-[:checked]:font-semibold has-[:checked]:text-[color:var(--color-ink)]">
                     <input type="radio" name="part-kind" value={value} checked={choice === value} onChange={() => setChoice(value)} className="h-[18px] w-[18px] cursor-pointer" style={{ accentColor: 'var(--color-accent)' }} />
-                    {value === OTHER ? 'Otra parte, con el nombre que quieras' : BUILT_IN_LABEL[value as BuiltInPart]}
+                    {value === OTHER ? 'Otra parte, con el nombre que quieras' : BUILT_IN_LABEL[value as AddablePart]}
                   </label>
                 ))}
               </fieldset>

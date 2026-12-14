@@ -1,5 +1,5 @@
 ---
-import { responsive } from '../lib/images';
+import { responsive, ph } from '../lib/images';
 import { t } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
 import type { Restaurant } from '../lib/queries';
@@ -89,7 +89,7 @@ const place = [restaurant.direccion?.barrio, restaurant.direccion?.ciudad].filte
         {images.map((im, n) => (
           <figure class:list={['reveal', n === 1 && 'min-[961px]:w-[72%] min-[961px]:ml-auto']} style={`--d:${n * 120}ms`}>
             <div class:list={['bg-cream p-[clamp(12px,1.6vw,20px)] shadow-[0_30px_60px_-24px_rgb(0_0_0/0.7)]', n === 0 ? 'rotate-[-0.6deg]' : 'rotate-[0.8deg]']}>
-              <img src={im.src} srcset={im.srcset} sizes={im.sizes} width={im.width} height={im.height} alt='' loading='lazy' decoding='async' class='w-full aspect-[4/3] object-cover' />
+              <img src={im.src} srcset={im.srcset} style={ph(im)} sizes={im.sizes} width={im.width} height={im.height} alt='' loading='lazy' decoding='async' class='w-full aspect-[4/3] object-cover' />
             </div>
             {(alts[n] || place) && (
               <figcaption class='mt-4 inline-block border-l-2 border-[#ffb48a] pl-3 text-[14px] leading-snug text-cream/75'>

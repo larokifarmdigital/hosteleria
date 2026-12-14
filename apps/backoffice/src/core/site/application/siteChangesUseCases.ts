@@ -1,6 +1,6 @@
 import { type RestaurantRepository, RestaurantNotFoundError, type DiscardChangesUseCase } from '@/core/restaurants';
 import type { SpaceRepository, DiscardSpaceChangesUseCase } from '@/core/spaces';
-import type { DishRepository, WineRepository } from '@/core/menu';
+import { EMPTY_DAILY_MENU, type DailyMenuRepository, type DishRepository, type WineRepository } from '@/core/menu';
 import type { LegalPageRepository } from '@/core/legal';
 import { DomainError } from '@/core/shared';
 import { computeSiteChanges, type SiteChanges } from '../domain/models/siteChanges';
@@ -78,7 +78,8 @@ export class DiscardSiteChangesUseCase {
     private readonly wines: WineRepository,
     private readonly legalPages: LegalPageRepository,
     private readonly discardRestaurant: Pick<DiscardChangesUseCase, 'execute'>,
-    private readonly discardSpace: Pick<DiscardSpaceChangesUseCase, 'execute'>
+    private readonly discardSpace: Pick<DiscardSpaceChangesUseCase, 'execute'>,
+    private readonly dailyMenus: DailyMenuRepository
   ) {}
 
   async execute(slug: string, actorId: string): Promise<void> {
@@ -123,6 +124,16 @@ export class DiscardSiteChangesUseCase {
       await this.wines.restore(inSpace(copy.wineCategories), inSpace(copy.wines));
       for (const c of await this.wines.listCategories(space.id)) {
         if (!keepWineCategories.has(c.id)) await this.wines.deleteCategory(c.id);
+      }
+
+      // Menú del día como en la web (una copia anterior a él no lo trae: no se toca).
+      if (copy.dailyMenus) {
+        const published = copy.dailyMenus.find(m => m.spaceId === space.id);
+        const now = await this.dailyMenus.findBySpaceId(space.id);
+        if (published || now) {
+          const { spaceId: _s, restaurantId: _r, updatedAt: _u, ...content } = published ?? { ...EMPTY_DAILY_MENU, spaceId: '', restaurantId: '', updatedAt: null };
+          await this.dailyMenus.save(r.id, space.id, content, actorId);
+        }
       }
 
       // Orden, principal y visible, como en la web.

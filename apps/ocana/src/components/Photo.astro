@@ -3,7 +3,7 @@ import { t } from '@hosteleria/i18n-utils';
 import type { ContentImage } from '../lib/queries';
 import type { CampoI18n } from '@hosteleria/i18n-utils';
 import { img } from '../lib/content';
-import { responsiveImage } from '../lib/responsiveImage';
+import { ph, responsiveImage } from '../lib/responsiveImage';
 
 interface Props {
   image: ContentImage | undefined;
@@ -37,6 +37,7 @@ const pic = original ? await responsiveImage(original, { width: meta.width, heig
         width={pic.width}
         height={pic.height}
         class={className}
+        style={ph(pic)}
         decoding='async'
         sizes={sizes}
       />
@@ -49,6 +50,7 @@ const pic = original ? await responsiveImage(original, { width: meta.width, heig
         width={pic.width}
         height={pic.height}
         class={className}
+        style={ph(pic)}
         loading={priority ? 'eager' : 'lazy'}
         decoding='async'
         fetchpriority={priority ? 'high' : undefined}
